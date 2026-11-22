@@ -6,33 +6,44 @@ A declarative reasoning engine for Formula 1 race strategy and regulations, buil
 
 **F1 RaceReasoner** is a logic-based system designed to model a subset of Formula 1 race scenarios. It allows users to query the legality of on-track actions, determine applicable penalties, and evaluate race strategies. 
 
-Unlike imperative systems, this project focuses on the **"what"** rather than the **"how"**. It leverages Prolog's declarative nature, using facts, rules, and SLD resolution to deduce conclusions. Furthermore, it features a metaprogramming component that returns a **proof tree explanation** for every query, making the reasoning process completely transparent and traceable.
+Unlike imperative systems, this project focuses on the **"what"** rather than the **"how"**. It leverages Prolog's declarative nature, using facts, rules, and SLD resolution to deduce conclusions. It also features a metaprogramming component that returns a **proof tree explanation** for every query, making the reasoning process completely transparent and traceable.
 
 ## Features
 
-- **Race State Modeling:** Represent drivers, laps, tire compounds, stints, and race events (Safety Car, VSC, track limits).
-- **Normative Reasoning:** Evaluate if an action is legal or subject to a penalty based on a simplified F1 rulebook.
-- **Strategy Evaluation:** Generate and compare legal pit stop strategies based on time and tire degradation.
-- **Explainable AI (XAI):** Instead of just returning `true` or `false`, the system generates a readable proof tree using a custom meta-interpreter.
-- **Declarative Core:** Heavy use of logic programming concepts: recursion, lists, negation as failure, cut, and arithmetic.
+- **Race State Modeling:** drivers, laps, tire compounds, stints, and race events (Safety Car, VSC, track limits).
+- **Normative Reasoning:** evaluate if an action is legal or subject to a penalty based on a simplified F1 rulebook.
+- **Strategy Evaluation:** generate and compare legal pit stop strategies based on time and tire degradation.
+- **Explainable AI (XAI):** instead of just returning `true` or `false`, the system generates a readable proof tree using a custom meta-interpreter.
+- **Declarative Core:** facts, rules, lists, recursion, SLD resolution, negation as failure, cut, arithmetic, deductive databases and metaprogramming.
 
 ## Tech Stack
 
 - **Language:** [SWI-Prolog](https://www.swi-prolog.org/)
 - **Paradigm:** Declarative Logic Programming
+- **Testing:** `plunit` (native SWI-Prolog test framework)
 
 ## Project Structure
 
 ```text
 F1-RaceReasoner/
-├── data/                # Prolog facts for synthetic race scenarios
-├── demos/               # Executable demo scripts
-├── docs/                # Project documentation (scope, data model, rules)
-├── presentation/        # Slides and final report
-├── src/                 # Core logic modules
-│   ├── pretty_print.pl  # Formatting the explanation
-│   └── main.pl          # Entry point
-└── tests/               # Automated test suites
+├── data/               
+│   └── base_scenario.pl        # Synthetic race facts (drivers, laps, events)
+├── demos/              
+│   └── demo.pl                 # Guided 5-section demo
+├── docs/               
+│   ├── scope.md                # MVP scope and out-of-scope items
+│   ├── data-model.md           # Entities, predicates and arities
+│   └── rules.md                # Rules, assumptions and limitations
+├── src/                
+│   ├── facts.pl                # Basic access predicates
+│   ├── rules_legality.pl       # Legality rules (with NAF)
+│   ├── rules_penalties.pl      # Penalty assignment (with cut)
+│   ├── strategy.pl             # Strategy generation and evaluation
+│   ├── explanation.pl          # Meta-interpreter (SLD proof trees)
+│   └── pretty_print.pl         # Readable proof tree formatting
+└── tests/              
+    ├── run_tests.pl            # Test suite entry point
+    └── *_tests.pl              # 69 tests across 8 modules
 ```
 
 ## Getting Started
@@ -48,38 +59,62 @@ You need SWI-Prolog installed on your system.
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/F1-RaceReasoner.git
-   cd F1-RaceReasoner
-   ```
-2. Start SWI-Prolog and load the main file:
-   ```bash
-   swipl src/main.pl
+   git clone https://github.com/mayjailerrr/f1-race-reasoner.git
+   cd f1-race-reasoner
    ```
 
 ## Usage 
 
-Once inside the Prolog interactive shell, you can run queries. For example, to check if a driver's action is legal and get an explanation:
-
+Load any module from the repository root, for example:
 ```bash
-?- penalty(lap(32), driver(leclerc), pit_exit, Penalty).
+?- [src/rules_penalties].
+?- penalty(leclerc, 3, P).
+P = five_second_penalty.
 ```
 
-To generate and explain a legal pit startegy: 
+### Legal queries with explanation
 
 ```bash
-?- explain(legal_strategy(driver(verstappen), Strategy), Tree).
+?- [src/explanation].
+?- explain(penalty(hamilton, 7, P), Tree).
+```
+This prints the SLD proof tree to stdout and unifies Tree with the structured term.
+
+### Strategy enumeration
+
+```bash
+?- [src/strategy].
+?- findall(S, legal_strategy(leclerc, S), All), length(All, N).
+N = 30.
+?- best_strategy(verstappen, S, T).
+S = [medium, soft],
+T = 1415.0.
+```
+
+## Demo
+
+A self-contained 5-section tour of the system (scenario, legality, penalties, strategy, explainability):
+```bash
+swipl -g demo -t halt demos/demo.pl
 ```
 
 ## Testing
 
-The project uses SWI-Prolog's native `plunit` framework. To run the full test suite from the repository root:
+The project uses SWI-Prolog's native `plunit` framework. From the repository root:
 
 ```bash
 swipl -g run_tests -t halt tests/run_tests.pl
 ```
+Expected output ends with All 69 tests passed.
 
 ## Documentation
-For detailed information about the project scope, data models, and rules, please refer to the docs/ directory.
+
+- docs/scope.md — MVP scope and out-of-scope items
+
+- docs/data-model.md — entities, predicates and arities
+
+- docs/rules.md — rules, numeric assumptions and meta-interpreter limitations
 
 ## License
+
 This project is for academic purposes.
