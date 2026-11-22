@@ -28,7 +28,7 @@ test(unsafe_release_hamilton_fails) :-
 
 % Illegal overtake
 % Test 12: 
-test(illegal_overtake_under_sc) :-
+test(illegal_overtake_under_sc, [nondet]) :-
     illegal_overtake(hamilton, piastri, 7).
 
 % Test 13:

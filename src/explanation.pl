@@ -69,21 +69,6 @@ solve(Goal, proof(Goal, rule(BodyProof)), D) :-
     D1 is D - 1,
     solve(Body, BodyProof, D1),
     !.
-solve(Goal, proof(Goal, builtin), _) :-
-    \+ has_clause(Goal),
-    call(Goal).
-
-%% is_builtin(+Goal) is semidet.
-%
-%  True if Goal refers to a built-in or system-imported predicate.
-%  Control constructs (`,`, `;`, `->`, `\+`, `!`) have no predicate
-%  properties and are handled by the fallback clause of solve/3.
-%
-is_builtin(Goal) :-
-    catch(predicate_property(Goal, P), _, fail),
-    (   P == built_in
-    ;   P = imported_from(system)
-    ).
 
 %% has_clause(+Goal) is semidet.
 %
@@ -92,24 +77,6 @@ is_builtin(Goal) :-
 %
 has_clause(Goal) :-
     catch(clause(Goal, _), _, fail).
-
-%% print_tree(+Tree) is det.
-%
-%  Minimal tree printer for debugging.
-%
-print_tree(proof(Goal, fact)) :-
-    format("~w [fact]~n", [Goal]).
-print_tree(proof(Goal, builtin)) :-
-    format("~w [builtin]~n", [Goal]).
-print_tree(proof(Goal, rule(Body))) :-
-    format("~w~n", [Goal]),
-    print_tree(Body).
-print_tree(proof((A, B), conj(PA, PB))) :-
-    format("(~w, ~w)~n", [A, B]),
-    print_tree(PA),
-    print_tree(PB).
-print_tree(proof(\+ G, not_provable(G))) :-
-    format("not provable: ~w~n", [G]).
 
 %% explain(+Goal, -Explanation) is det.
 %

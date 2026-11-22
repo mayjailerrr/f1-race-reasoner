@@ -8,6 +8,7 @@
 %%   swipl -g run_tests -t halt tests/run_tests.pl
 %% =====================================================================
 
+:- use_module(library(plunit)).
 :- consult('tests/base_scenario_tests.pl').
 :- consult('tests/facts_tests.pl').
 :- consult('tests/rules_legality_tests.pl').
