@@ -97,28 +97,30 @@ as data via `clause/2`. The implementation is deliberately minimal:
   `not_provable(G)` after a single depth-bounded search for `G`. The
   tree does not explain *why* `G` failed (there may be many failing
   subgoals).
-- **Built-ins are opaque.** Built-in predicates are detected via 
-  `\+ has_clause(Goal)` (a goal is "built-in" if it has no user clause visible via `clause/2`) and executed via `call/1`. The tree tags them as `[builtin]` without further structure.
-- **One proof, not all proofs.** The rule case ends with a cut, so
-  `solve/2` commits to the first derivation it finds. This matches the
-  purpose of the module (explain one derivation) but means
-  `solve/2` is not a proof enumerator.
+- **Built-ins are opaque.** A goal is treated as a built-in when it
+  is imported from a system/library module or has no accessible user
+  clause. Built-ins are executed via `call/1` and tagged `[builtin]`
+  without further structure. Meta-predicates such as `findall/3` are
+  therefore opaque: `best_strategy/3` is explained down to the
+  `findall/3` call, but the enumeration inside it is not expanded.
+- **One proof, not all proofs.** `solve_goal/4` may backtrack through
+  alternative facts and rules until it finds a complete derivation,
+  and `solve/4` wraps that search in `once/1`. The public predicates
+  therefore return exactly one proof and are not proof enumerators.
+  This also means goals with unbound outputs (e.g.
+  `current_tyre(leclerc, 7, C)`) find the first complete derivation
+  instead of committing to a wrong earlier fact.
 - **Depth budget.** `solve/2` defaults to `MaxDepth = 100`.
   Generative goals (e.g. `legal_strategy/2` enumeration) can be cut
   short with `solve/3` and an explicit budget; `solve/3` with
   `MaxDepth = 0` fails cleanly, which is covered by test R3.
-- **Module visibility.** `clause/2` only sees predicates that are
-  visible from the caller's module. `strategy.pl` therefore exports
-  `generate_stints/1`, `all_same_compound/1` and `all_same/2`, which
-  are otherwise private helpers, so that `explain(legal_strategy(...))`
-  can be resolved. This is the only place where internal helpers are
-  exported for the meta-interpreter. It is documented in the module
-  header of `strategy.pl`.
-- **Goals that hit private helpers cannot be fully explained.**
-  For example, `solve(strategy_time([soft,hard], 1, T), _)` fails
-  inside the meta-interpreter because the body of `strategy_time/3`
-  calls `stints_time/4`, which is private to `strategy`. The demo
-  therefore avoids explaining `strategy_time/3` and `best_strategy/3`.
+- **Module-aware resolution.** `solve/4` carries the resolution
+  context and follows each rule body in the module that defines the
+  rule. Private helpers such as `strategy:stints_time/4` therefore
+  remain visible without being exported just for the explanation
+  layer. `strategy.pl` still exports `generate_stints/1`,
+  `all_same_compound/1` and `all_same/2` for backwards compatibility,
+  but the meta-interpreter no longer depends on those exports.
 
 The limitations above are conscious design choices, not bugs. They
 keep the meta-interpreter small enough to fit in the report and are

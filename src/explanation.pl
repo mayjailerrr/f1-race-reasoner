@@ -30,45 +30,103 @@
 :- use_module('../src/strategy').
 :- use_module('../src/pretty_print').
 
-%% solve(+Goal, -Tree) is nondet.
+%% solve(+Goal, -Tree) is semidet.
 %
-%  Tree is a structured proof of Goal obtained by SLD resolution.
-%  Uses the default depth budget of 100.
+%  Tree is a structured proof of the first derivation of Goal obtained
+%  by SLD resolution. Uses the default depth budget of 100 and the
+%  explanation module as the initial resolution context.
 %
 solve(Goal, Tree) :-
     solve(Goal, Tree, 100).
 
-%% solve(+Goal, -Tree, +MaxDepth) is nondet.
+%% solve(+Goal, -Tree, +MaxDepth) is semidet.
 %
-%  Same as solve/2, bounded by MaxDepth recursive steps. Each case
-%  ends with a cut or falls through to a single fallback clause so
-%  solve/3 commits to the first proof found: the module explains one
-%  derivation, it does not enumerate all possible proofs.
+%  Same as solve/2, bounded by MaxDepth recursive steps. Resolution may
+%  backtrack internally until it finds a complete proof, but the public
+%  predicate returns exactly one derivation. This is what the
+%  explanation layer needs: one readable proof, not a proof enumerator.
 %
-solve(_, _, 0) :- !, fail.
-solve(true, true, _) :- !.
-solve((A, B), proof((A, B), conj(PA, PB)), D) :-
+solve(Goal, Tree, MaxDepth) :-
+    solve(explanation, Goal, Tree, MaxDepth).
+
+%% solve(+Context, +Goal, -Tree, +MaxDepth) is semidet.
+%
+%  Internal deterministic entry point. solve_goal/4 performs the
+%  module-aware search and may backtrack through alternative facts and
+%  rules until a complete proof is found; once/1 commits to the first
+%  one.
+%
+solve(Context, Goal, Tree, MaxDepth) :-
+    once(solve_goal(Context, Goal, Tree, MaxDepth)).
+
+%% solve_goal(+Context, +Goal, -Tree, +MaxDepth) is nondet.
+%
+%  Module-aware meta-interpreter. Context is the module in which the
+%  current goal must be resolved. When a rule body is entered,
+%  resolution continues in the module that defines the rule, so private
+%  helpers (e.g. strategy:stints_time/4) remain visible without
+%  exporting them just for the explanation layer.
+%
+solve_goal(_, _, _, 0) :- !, fail.
+solve_goal(_, true, true, _) :- !.
+solve_goal(M, (A, B), proof((A, B), conj(PA, PB)), D) :-
     !,
     D1 is D - 1,
-    solve(A, PA, D1),
-    solve(B, PB, D1).
-solve(\+ G, proof(\+ G, not_provable(G)), D) :-
+    solve_goal(M, A, PA, D1),
+    solve_goal(M, B, PB, D1).
+solve_goal(M, \+ G, proof(\+ G, not_provable(G)), D) :-
     !,
-    \+ solve(G, _, D).
-solve(Goal, proof(Goal, builtin), _) :-
-    \+ has_clause(Goal),
-    call(Goal).
-solve(Goal, proof(Goal, fact), _) :-
-    has_clause(Goal),
-    clause(Goal, true),
-    !.
-solve(Goal, proof(Goal, rule(BodyProof)), D) :-
-    has_clause(Goal),
-    clause(Goal, Body),
+    \+ solve_goal(M, G, _, D).
+solve_goal(M, Goal, proof(Goal, builtin), _) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    is_builtin_goal(Module, PlainGoal),
+    call(Module:PlainGoal).
+solve_goal(M, Goal, proof(Goal, fact), _) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    \+ is_builtin_goal(Module, PlainGoal),
+    clause(Module:PlainGoal, true).
+solve_goal(M, Goal, proof(Goal, rule(BodyProof)), D) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    \+ is_builtin_goal(Module, PlainGoal),
+    clause(Module:PlainGoal, Body),
     Body \== true,
     D1 is D - 1,
-    solve(Body, BodyProof, D1),
-    !.
+    solve_goal(Module, Body, BodyProof, D1).
+
+%% resolve_goal(+Context, +Goal, -Module, -PlainGoal) is det.
+%
+%  Find the module that defines Goal as seen from Context. Explicitly
+%  qualified goals keep their module. Imported predicates resolve to
+%  their source module; local and built-in predicates resolve to
+%  Context. This is what lets the meta-interpreter follow a rule body
+%  into the private helpers of the module that owns the rule.
+%
+resolve_goal(Context, Goal, Module, PlainGoal) :-
+    (   nonvar(Goal),
+        Goal = M0:Plain0
+    ->  Module = M0,
+        PlainGoal = Plain0
+    ;   (   predicate_property(Context:Goal, imported_from(Def)),
+            module_property(Def, class(user))
+        ->  Module = Def
+        ;   Module = Context
+        ),
+        PlainGoal = Goal
+    ).
+
+%% is_builtin_goal(+Context, +Goal) is semidet.
+%
+%  True if Goal must be executed opaquely rather than expanded through
+%  clause/2. This covers true built-ins, meta-predicates imported from
+%  system modules (findall/3, sort/2, ...) and undefined predicates.
+%  User predicates imported from project modules are not built-ins:
+%  the meta-interpreter follows their bodies.
+%
+is_builtin_goal(Context, Goal) :-
+    (   catch(predicate_property(Context:Goal, imported_from(Def)), _, fail)
+    ->  \+ module_property(Def, class(user))
+    ;   \+ has_clause(Context:Goal)
+    ).
 
 %% has_clause(+Goal) is semidet.
 %

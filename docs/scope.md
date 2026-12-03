@@ -16,7 +16,6 @@ The project will be considered **complete and functional** (MVP achieved) when t
 To ensure a high-quality, focused deliverable, the following features are explicitly **out of scope** and will not be implemented:
 - **Full FIA Regulations:** The system uses a simplified, synthetic subset of F1 rules (e.g., a basic track limits rule, a basic SC overtaking rule). It is not a legal simulator.
 - **Real-time Data Integration:** The system will not connect to live timing APIs or real telemetry feeds. Data will be static Prolog facts.
-- **Graphical User Interface (GUI):** The interaction will be strictly CLI-based (Command Line Interface) using the SWI-Prolog interactive shell.
 - **Probabilistic Reasoning:** The system uses deterministic logic. It will not calculate probabilities of rain or the likelihood of a mechanical failure.
 
 ## 4. Declarative Coverage (Academic Requirements)
@@ -39,3 +38,7 @@ For the project to be submitted, the following criteria must be met:
 - The automated test suite runs successfully (`All tests passed`).
 - The `README.md` provides clear instructions on how to run the demo.
 - The final report and presentation slides are completed.
+
+## 6. Post-MVP Extension
+- **Graphical User Interface (GUI):** The MVP remains the CLI-only declarative reasoning engine documented in
+the original scope. The web UI is an engineering extension that demonstrates the domain modules can be consumed by a real client without modifying src/ or data/.

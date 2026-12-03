@@ -60,4 +60,26 @@ test(explain_legal_strategy) :-
                    explain(legal_strategy(leclerc, [soft, hard]), E)),
     E = proof(_, _).
 
+% Test 57b: the meta-interpreter follows private helpers, so
+% strategy_time/3 can be explained end to end.
+test(explain_strategy_time) :-
+    with_output_to(string(_),
+                   explain(strategy_time([soft, hard], 1, T), E)),
+    abs(T - 1419.1) < 0.01,
+    E = proof(_, _).
+
+% Test 57c: best_strategy/3 can be explained even though it uses
+% findall/3 and the private strategy_candidate/3 helper.
+test(explain_best_strategy) :-
+    with_output_to(string(_),
+                   explain(best_strategy(verstappen, S, _), E)),
+    S == [medium, soft],
+    E = proof(_, _).
+
+% Test 57d: solve/2 backtracks through alternative facts until it finds
+% a complete proof for a goal with an unbound output.
+test(solve_unbound_output) :-
+    solve(current_tyre(leclerc, 7, Compound), _),
+    Compound == hard.
+
 :- end_tests(explain).
