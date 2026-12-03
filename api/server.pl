@@ -1,0 +1,117 @@
+%% =====================================================================
+%% F1 Race Reasoner - HTTP Server
+%% =====================================================================
+%% Entry point for the HTTP/JSON adapter. The domain modules are loaded
+%% unchanged; this file only starts the SWI-Prolog HTTP server, configures
+%% CORS and registers the routes declared in handlers.pl.
+%%
+%% Usage:
+%%   swipl -g http_server -t halt api/server.pl
+%%   PORT=9000 swipl -g http_server -t halt api/server.pl
+%% =====================================================================
+
+:- module(server, [
+    http_server/0,
+    serve/0,
+    start_server/0,
+    start_server/1,
+    stop_server/0,
+    server_port/1
+]).
+
+:- use_module(library(http/thread_httpd)).
+:- use_module(library(http/http_dispatch)).
+:- use_module(library(http/http_cors)).
+:- use_module(library(http/http_error)).
+:- use_module(library(http/http_json)).
+:- use_module(library(settings)).
+:- use_module(handlers).
+
+
+%% http_server/0 is det.
+%
+%  Start the server on $PORT (default 8080) and block until stopped.
+%  FRONTEND_ORIGIN is added to the CORS allow-list alongside
+%  http://localhost:5173.
+%
+http_server :-
+    resolve_port(Port),
+    start_server(Port),
+    wait_forever.
+
+%% serve/0 is det.
+%
+%  Backwards-compatible alias for http_server/0.
+%
+serve :-
+    http_server.
+
+%% start_server/0 is det.
+%
+start_server :-
+    resolve_port(Port),
+    start_server(Port).
+
+%% start_server(+Port) is det.
+%
+start_server(Port) :-
+    configure_cors,
+    http_server(http_dispatch, [port(Port)]),
+    (   http_current_server(http_dispatch, ActualPort)
+    ->  format(user_error,
+               "F1 RaceReasoner API listening on http://localhost:~w~n",
+               [ActualPort])
+    ;   true
+    ).
+
+%% stop_server/0 is det.
+%
+stop_server :-
+    (   http_current_server(http_dispatch, Port)
+    ->  http_stop_server(Port, [])
+    ;   true
+    ).
+
+%% server_port(-Port) is semidet.
+%
+server_port(Port) :-
+    http_current_server(http_dispatch, Port).
+
+resolve_port(Port) :-
+    (   env_port('PORT', Port)
+    ->  true
+    ;   env_port('F1_API_PORT', Port)
+    ->  true
+    ;   argv_port(Port)
+    ->  true
+    ;   Port = 8080
+    ).
+
+env_port(Name, Port) :-
+    catch(getenv(Name, Value), _, fail),
+    Value \== '',
+    atom_number(Value, Port),
+    integer(Port).
+
+argv_port(Port) :-
+    current_prolog_flag(argv, Argv),
+    append(_, ['--port', PortAtom|_], Argv),
+    atom_number(PortAtom, Port),
+    integer(Port).
+
+configure_cors :-
+    cors_origins(Origins),
+    set_setting(http:cors, Origins).
+
+cors_origins(Origins) :-
+    findall(Origin, cors_origin(Origin), Candidates),
+    sort(Candidates, Origins).
+
+cors_origin('http://localhost:5173').
+cors_origin(Origin) :-
+    catch(getenv('FRONTEND_ORIGIN', Value), _, fail),
+    Value \== '',
+    atom_string(Origin, Value).
+
+wait_forever :-
+    thread_get_message(_).
