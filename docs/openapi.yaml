@@ -1,0 +1,573 @@
+openapi: 3.1.0
+info:
+  title: F1 RaceReasoner API
+  version: 1.0.0
+  description: |
+    HTTP/JSON adapter over the declarative F1 RaceReasoner core. The API
+    exposes read-only race facts, legality/penalty reasoning, strategy
+    evaluation and proof-tree explanations. It never accepts free-form
+    Prolog goals.
+servers:
+  - url: http://localhost:8080
+    description: Local SWI-Prolog HTTP server
+
+paths:
+  /api/v1/health:
+    get:
+      operationId: health
+      summary: Service health
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /api/drivers:
+    get:
+      operationId: listDrivers
+      summary: List drivers with team and total time
+      responses:
+        '200':
+          description: Driver summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [drivers]
+                properties:
+                  drivers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DriverSummary'
+
+  /api/drivers/{driver}:
+    get:
+      operationId: getDriver
+      summary: Driver detail with stints, pit stops and events
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+      responses:
+        '200':
+          description: Driver detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Driver'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/drivers/{driver}/laps/{lap}:
+    get:
+      operationId: getDriverLap
+      summary: Lap report for one driver
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+        - $ref: '#/components/parameters/Lap'
+      responses:
+        '200':
+          description: Lap report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverLapReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/drivers/{driver}/strategies:
+    get:
+      operationId: listStrategies
+      summary: Enumerate legal strategies ordered by total time
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+      responses:
+        '200':
+          description: Legal strategies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategiesResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/drivers/{driver}/best-strategy:
+    get:
+      operationId: getBestStrategy
+      summary: Best legal strategy for a driver
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+      responses:
+        '200':
+          description: Best strategy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BestStrategyResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/compounds:
+    get:
+      operationId: listCompounds
+      summary: List tyre compounds and pace
+      responses:
+        '200':
+          description: Tyre compounds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [compounds]
+                properties:
+                  compounds:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Compound'
+
+  /api/events:
+    get:
+      operationId: listEvents
+      summary: List race events
+      responses:
+        '200':
+          description: Race events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+
+  /api/laps/{lap}:
+    get:
+      operationId: getLap
+      summary: Track status and events for one lap
+      parameters:
+        - $ref: '#/components/parameters/Lap'
+      responses:
+        '200':
+          description: Lap status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LapReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/explain:
+    post:
+      operationId: explain
+      summary: Explain a typed domain query with an SLD proof tree
+      description: |
+        The request body selects a query kind and supplies only typed
+        inputs. No arbitrary Prolog goal is accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainRequest'
+      responses:
+        '200':
+          description: Explanation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    Driver:
+      name: driver
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/DriverName'
+    Lap:
+      name: lap
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 15
+
+  responses:
+    BadRequest:
+      description: Invalid request input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    MethodNotAllowed:
+      description: HTTP method not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    DriverName:
+      type: string
+      enum: [leclerc, sainz, verstappen, hamilton, piastri]
+
+    CompoundName:
+      type: string
+      enum: [soft, medium, hard]
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          const: ok
+
+    DriverSummary:
+      type: object
+      required: [driver, team, totalTime]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        team:
+          type: string
+        totalTime:
+          type: number
+          format: float
+
+    Driver:
+      allOf:
+        - $ref: '#/components/schemas/DriverSummary'
+        - type: object
+          required: [stints, pitStops, events]
+          properties:
+            stints:
+              type: array
+              items:
+                type: object
+                required: [compound, startLap, endLap]
+                properties:
+                  compound:
+                    $ref: '#/components/schemas/CompoundName'
+                  startLap:
+                    type: integer
+                  endLap:
+                    type: integer
+            pitStops:
+              type: array
+              items:
+                type: object
+                required: [lap, duration]
+                properties:
+                  lap:
+                    type: integer
+                  duration:
+                    type: number
+                    format: float
+            events:
+              type: array
+              items:
+                $ref: '#/components/schemas/Event'
+
+    Compound:
+      type: object
+      required: [compound, baseTime, degradationPerLap]
+      properties:
+        compound:
+          $ref: '#/components/schemas/CompoundName'
+        baseTime:
+          type: number
+          format: float
+        degradationPerLap:
+          type: number
+          format: float
+
+    Event:
+      type: object
+      required: [lap, type, driver, details]
+      properties:
+        lap:
+          type: integer
+        type:
+          type: string
+          enum: [track_limits, unsafe_release, overtake, collision]
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        details:
+          type: string
+
+    Action:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [track_limits, unsafe_release, illegal_overtake]
+        victim:
+          $ref: '#/components/schemas/DriverName'
+
+    DriverLapReport:
+      type: object
+      required:
+        - driver
+        - lap
+        - onTrack
+        - status
+        - compound
+        - tyreAge
+        - legal
+        - actions
+        - penalty
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+        onTrack:
+          type: boolean
+        status:
+          type: string
+          enum: [green, sc, vsc]
+        compound:
+          oneOf:
+            - $ref: '#/components/schemas/CompoundName'
+            - type: 'null'
+        tyreAge:
+          oneOf:
+            - type: integer
+            - type: 'null'
+        legal:
+          type: boolean
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+        penalty:
+          oneOf:
+            - type: string
+              enum: [five_second_penalty, drive_through, ten_second_penalty]
+            - type: 'null'
+
+    LapReport:
+      type: object
+      required: [lap, status, events]
+      properties:
+        lap:
+          type: integer
+        status:
+          type: string
+          enum: [green, sc, vsc]
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+
+    Strategy:
+      type: object
+      required: [strategy, pitStops, totalTime]
+      properties:
+        strategy:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/CompoundName'
+        pitStops:
+          type: integer
+        totalTime:
+          type: number
+          format: float
+
+    StrategiesResponse:
+      type: object
+      required: [driver, strategies]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        strategies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Strategy'
+
+    BestStrategyResponse:
+      allOf:
+        - type: object
+          required: [driver]
+          properties:
+            driver:
+              $ref: '#/components/schemas/DriverName'
+        - $ref: '#/components/schemas/Strategy'
+
+    ExplainRequest:
+      oneOf:
+        - type: object
+          required: [kind, driver, lap]
+          properties:
+            kind:
+              const: penalty
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, lap]
+          properties:
+            kind:
+              const: legality
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, lap]
+          properties:
+            kind:
+              const: illegal_action
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, lap]
+          properties:
+            kind:
+              const: track_limits
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, lap]
+          properties:
+            kind:
+              const: unsafe_release
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, victim, lap]
+          properties:
+            kind:
+              const: illegal_overtake
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            victim:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+              minimum: 1
+              maximum: 15
+        - type: object
+          required: [kind, driver, strategy]
+          properties:
+            kind:
+              const: strategy
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            strategy:
+              type: array
+              minItems: 1
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/CompoundName'
+        - type: object
+          required: [kind, strategy]
+          properties:
+            kind:
+              const: strategy_time
+            strategy:
+              type: array
+              minItems: 1
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/CompoundName'
+        - type: object
+          required: [kind, driver]
+          properties:
+            kind:
+              const: best_strategy
+            driver:
+              $ref: '#/components/schemas/DriverName'
+
+    ProofNode:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [true, fact, builtin, rule, conjunction, negation, unknown]
+        goal:
+          type: string
+        status:
+          type: string
+          enum: [not_provable]
+        body:
+          $ref: '#/components/schemas/ProofNode'
+        left:
+          type: string
+        right:
+          type: string
+        leftProof:
+          $ref: '#/components/schemas/ProofNode'
+        rightProof:
+          $ref: '#/components/schemas/ProofNode'
+        term:
+          type: string
+
+    ExplainResponse:
+      type: object
+      required: [kind, goal, provable, proof, text]
+      properties:
+        kind:
+          type: string
+        goal:
+          type: string
+        provable:
+          type: boolean
+        proof:
+          oneOf:
+            - $ref: '#/components/schemas/ProofNode'
+            - type: 'null'
+        text:
+          type: string
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [BAD_REQUEST, NOT_FOUND, VALIDATION_ERROR, TIMEOUT, INTERNAL_ERROR]
+            message:
+              type: string

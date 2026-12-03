@@ -26,6 +26,13 @@ Unlike imperative systems, this project focuses on the **"what"** rather than th
 
 ```text
 F1-RaceReasoner/
+├── api/                        # HTTP/JSON adapter (extension)
+│   ├── server.pl               # SWI-Prolog HTTP server entry point
+│   ├── handlers.pl             # Routes, validation and JSON builders
+│   ├── json_codec.pl           # Proof/event/strategy JSON encoding
+│   ├── errors.pl               # Uniform JSON error envelope
+│   ├── timeouts.pl             # Request time budget
+│   └── tests/                  # API adapter tests
 ├── data/               
 │   └── base_scenario.pl        # Synthetic race facts (drivers, laps, events)
 ├── demos/              
@@ -33,7 +40,8 @@ F1-RaceReasoner/
 ├── docs/               
 │   ├── scope.md                # MVP scope and out-of-scope items
 │   ├── data-model.md           # Entities, predicates and arities
-│   └── rules.md                # Rules, assumptions and limitations
+│   ├── rules.md                # Rules, assumptions and limitations
+│   └── openapi.yaml            # HTTP API contract
 ├── src/                
 │   ├── facts.pl                # Basic access predicates
 │   ├── rules_legality.pl       # Legality rules (with NAF)
@@ -43,7 +51,7 @@ F1-RaceReasoner/
 │   └── pretty_print.pl         # Readable proof tree formatting
 └── tests/              
     ├── run_tests.pl            # Test suite entry point
-    └── *_tests.pl              # 69 tests across 8 modules
+    └── *_tests.pl              # 72 tests across 8 modules
 ```
 
 ## Getting Started
@@ -98,14 +106,40 @@ A self-contained 5-section tour of the system (scenario, legality, penalties, st
 swipl -g demo -t halt demos/demo.pl
 ```
 
+## HTTP API (extension)
+
+The `api/` directory is an HTTP/JSON adapter over the unchanged domain
+modules. It exposes typed endpoints for drivers, laps, events,
+strategies and proof-tree explanations. It never accepts arbitrary
+Prolog goals. The full contract lives in `docs/openapi.yaml`.
+
+```bash
+# Start on port 8080 (or set PORT / pass --port)
+swipl -g http_server -t halt api/server.pl
+
+curl http://localhost:8080/api/v1/health
+curl http://localhost:8080/api/drivers
+curl http://localhost:8080/api/drivers/leclerc/laps/3
+curl http://localhost:8080/api/drivers/verstappen/best-strategy
+
+curl -X POST http://localhost:8080/api/explain \
+  -H 'Content-Type: application/json' \
+  -d '{"kind":"penalty","driver":"leclerc","lap":3}'
+```
+
+CORS allows `http://localhost:5173` and the origin in
+`FRONTEND_ORIGIN`. See `api/README.md` for API-specific details.
+
 ## Testing
 
 The project uses SWI-Prolog's native `plunit` framework. From the repository root:
 
 ```bash
 swipl -g run_tests -t halt tests/run_tests.pl
+swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
-Expected output ends with All 69 tests passed.
+Expected output ends with All 72 tests passed for the domain suite and
+All 26 tests passed for the API adapter suite.
 
 ## Documentation
 
