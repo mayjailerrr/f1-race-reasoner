@@ -7,16 +7,52 @@ info:
     exposes read-only race facts, legality/penalty reasoning, strategy
     evaluation and proof-tree explanations. It never accepts free-form
     Prolog goals.
+
+    All current endpoints are under `/api/v1`. The legacy `/api/...`
+    paths are retained for backwards compatibility and are documented
+    below.
+
+    Known limitations:
+    - `strategy_time/3` and `best_strategy/3` are not explainable through
+      the HTTP API. `/api/v1/explain/strategy` explains `legal_strategy/2`
+      only; the CLI meta-interpreter can follow private helpers. See
+      `docs/rules.md` section 4 for the full meta-interpreter limitations.
+    - Race data is static; the API does not consume live timing data.
+    - Proof trees show one derivation, not every possible derivation.
+  license:
+    name: Academic project
+    identifier: LicenseRef-Academic
 servers:
-  - url: http://localhost:8080
-    description: Local SWI-Prolog HTTP server
+  - url: /
+    description: Same origin; the SWI-Prolog adapter defaults to localhost:8080
+security: []
 
 paths:
+  /health:
+    get:
+      operationId: healthLegacy
+      summary: Legacy health alias
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
   /api/v1/health:
     get:
       operationId: health
       summary: Service health
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Service is running
           content:
@@ -29,6 +65,10 @@ paths:
       operationId: listTeamsV1
       summary: List teams
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Teams
           content:
@@ -41,6 +81,10 @@ paths:
       operationId: listDriversV1
       summary: List drivers with their team
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Driver summaries
           content:
@@ -55,6 +99,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Driver'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Driver detail
           content:
@@ -71,6 +117,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Driver'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Driver lap times
           content:
@@ -85,6 +133,10 @@ paths:
       operationId: listEventsV1
       summary: List race events
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Race events
           content:
@@ -97,6 +149,10 @@ paths:
       operationId: getTrackStatusV1
       summary: List explicitly declared SC/VSC laps
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Track status changes
           content:
@@ -109,6 +165,10 @@ paths:
       operationId: listCompoundsV1
       summary: List tyre compounds and pace
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Tyre compounds
           content:
@@ -127,6 +187,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DriverLapRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Legality result
           content:
@@ -151,13 +213,15 @@ paths:
             schema:
               $ref: '#/components/schemas/DriverLapRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Penalty result
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/PenaltyQueryResult'
+                  - $ref: '#/components/schemas/Penalty'
                   - type: 'null'
         '404':
           $ref: '#/components/responses/NotFound'
@@ -177,6 +241,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LegalStrategiesRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Paginated legal strategies
           content:
@@ -201,6 +267,8 @@ paths:
             schema:
               $ref: '#/components/schemas/StrategyEvaluateRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Strategy evaluation
           content:
@@ -223,6 +291,8 @@ paths:
             schema:
               $ref: '#/components/schemas/BestStrategyRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Best strategy
           content:
@@ -247,6 +317,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ExplainDriverLapRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Legality explanation
           content:
@@ -271,6 +343,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ExplainDriverLapRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Penalty explanation
           content:
@@ -295,6 +369,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ExplainStrategyRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Strategy explanation
           content:
@@ -313,6 +389,10 @@ paths:
       operationId: listDrivers
       summary: List drivers with team and total time
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Driver summaries
           content:
@@ -333,6 +413,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Driver'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Driver detail
           content:
@@ -350,6 +432,8 @@ paths:
         - $ref: '#/components/parameters/Driver'
         - $ref: '#/components/parameters/Lap'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Lap report
           content:
@@ -368,6 +452,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Driver'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Legal strategies
           content:
@@ -384,6 +470,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Driver'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Best strategy
           content:
@@ -398,6 +486,10 @@ paths:
       operationId: listCompounds
       summary: List tyre compounds and pace
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Tyre compounds
           content:
@@ -416,6 +508,10 @@ paths:
       operationId: listEvents
       summary: List race events
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
         '200':
           description: Race events
           content:
@@ -436,6 +532,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Lap'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Lap status
           content:
@@ -459,6 +557,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ExplainRequest'
       responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Explanation result
           content:
@@ -492,6 +592,12 @@ components:
   responses:
     BadRequest:
       description: Invalid request input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ClientError:
+      description: Client error
       content:
         application/json:
           schema:
@@ -824,7 +930,7 @@ components:
       properties:
         type:
           type: string
-          enum: [true, fact, builtin, rule, conjunction, negation, unknown]
+          enum: ['true', fact, builtin, rule, conjunction, negation, unknown]
         goal:
           type: string
         status:
@@ -940,7 +1046,7 @@ components:
       type: string
       enum: [five_second_penalty, drive_through, ten_second_penalty]
 
-    PenaltyQueryResult:
+    Penalty:
       type: object
       required: [penalty, reason]
       properties:
@@ -1101,16 +1207,19 @@ components:
           items:
             $ref: '#/components/schemas/Compound'
 
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [BAD_REQUEST, NOT_FOUND, VALIDATION_ERROR, TIMEOUT, INTERNAL_ERROR]
+        message:
+          type: string
+
     ErrorEnvelope:
       type: object
       required: [error]
       properties:
         error:
-          type: object
-          required: [code, message]
-          properties:
-            code:
-              type: string
-              enum: [BAD_REQUEST, NOT_FOUND, VALIDATION_ERROR, TIMEOUT, INTERNAL_ERROR]
-            message:
-              type: string
+          $ref: '#/components/schemas/Error'
