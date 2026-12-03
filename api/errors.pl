@@ -86,10 +86,10 @@ status_for_code(Code, Status) :-
     ).
 
 status_for(bad_request, 400).
-status_for(validation_error, 400).
+status_for(validation_error, 422).
 status_for(not_found, 404).
 status_for(method_not_allowed, 405).
-status_for(timeout, 503).
+status_for(timeout, 408).
 status_for(internal_error, 500).
 
 reply_error_payload(Status, Code, Message) :-

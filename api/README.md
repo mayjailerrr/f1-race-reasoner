@@ -32,6 +32,20 @@ curl http://localhost:8080/api/v1/health
 
 Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 
+## Query endpoints
+
+| Method | Path | Body |
+|---|---|---|
+| POST | `/api/v1/legality/check` | `{ "driver": "...", "lap": 3 }` |
+| POST | `/api/v1/penalty` | `{ "driver": "...", "lap": 3 }` |
+| POST | `/api/v1/strategy/legal` | `{ "driver": "...", "page": 1, "pageSize": 10 }` |
+| POST | `/api/v1/strategy/evaluate` | `{ "strategy": ["soft", "hard"] }` |
+| POST | `/api/v1/strategy/best` | `{ "driver": "..." }` |
+
+Domain work runs inside the five-second request budget. Invalid fields
+return `422 VALIDATION_ERROR`; unknown drivers return `404 NOT_FOUND`;
+timeouts return `408 TIMEOUT`.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -78,8 +92,10 @@ with `http_open/3`.
 
 ## Layout
 
-- `server.pl` — server lifecycle, port resolution, CORS configuration and v1 routes.
-- `handlers.pl` — route handlers, request validation and JSON builders.
+- `server.pl` — server lifecycle, port resolution, CORS configuration and all routes.
+- `handlers.pl` — HTTP handlers and exception-to-error translation.
+- `validation.pl` — typed request/path validation helpers.
+- `views.pl` — pure JSON response builders.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.
 - `json_codec.pl` — proof-tree and domain-term JSON encoding.

@@ -116,6 +116,126 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompoundsResponse'
 
+  /api/v1/legality/check:
+    post:
+      operationId: checkLegalityV1
+      summary: Check whether a driver's lap is legal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverLapRequest'
+      responses:
+        '200':
+          description: Legality result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalityResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/penalty:
+    post:
+      operationId: queryPenaltyV1
+      summary: Return the penalty for a driver's lap, or null
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DriverLapRequest'
+      responses:
+        '200':
+          description: Penalty result
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PenaltyQueryResult'
+                  - type: 'null'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/strategy/legal:
+    post:
+      operationId: listLegalStrategiesV1
+      summary: Paginated legal strategies for a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalStrategiesRequest'
+      responses:
+        '200':
+          description: Paginated legal strategies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalStrategiesResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/strategy/evaluate:
+    post:
+      operationId: evaluateStrategyV1
+      summary: Evaluate a compound strategy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StrategyEvaluateRequest'
+      responses:
+        '200':
+          description: Strategy evaluation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyEvaluationResponse'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/strategy/best:
+    post:
+      operationId: bestStrategyV1
+      summary: Best legal strategy for a driver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BestStrategyRequest'
+      responses:
+        '200':
+          description: Best strategy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BestStrategyQueryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/drivers:
     get:
       operationId: listDrivers
@@ -164,8 +284,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DriverLapReport'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -250,8 +370,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LapReport'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /api/explain:
     post:
@@ -275,6 +395,8 @@ paths:
                 $ref: '#/components/schemas/ExplainResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -310,6 +432,18 @@ components:
             $ref: '#/components/schemas/ErrorEnvelope'
     MethodNotAllowed:
       description: HTTP method not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ValidationError:
+      description: Invalid request input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Timeout:
+      description: Request timed out
       content:
         application/json:
           schema:
@@ -653,6 +787,113 @@ components:
             - type: 'null'
         text:
           type: string
+
+    DriverLapRequest:
+      type: object
+      required: [driver, lap]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+          minimum: 1
+          maximum: 15
+
+    LegalityResponse:
+      type: object
+      required: [legal, violations]
+      properties:
+        legal:
+          type: boolean
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Action'
+
+    PenaltyName:
+      type: string
+      enum: [five_second_penalty, drive_through, ten_second_penalty]
+
+    PenaltyQueryResult:
+      type: object
+      required: [penalty, reason]
+      properties:
+        penalty:
+          $ref: '#/components/schemas/PenaltyName'
+        reason:
+          type: string
+
+    LegalStrategiesRequest:
+      type: object
+      required: [driver, page, pageSize]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+
+    LegalStrategiesResponse:
+      type: object
+      required: [strategies, page, pageSize, total, totalPages]
+      properties:
+        strategies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Strategy'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
+    StrategyEvaluateRequest:
+      type: object
+      required: [strategy]
+      properties:
+        strategy:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/CompoundName'
+
+    StrategyEvaluationResponse:
+      type: object
+      required: [totalTime, pitStops]
+      properties:
+        totalTime:
+          type: number
+          format: float
+        pitStops:
+          type: integer
+
+    BestStrategyRequest:
+      type: object
+      required: [driver]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+
+    BestStrategyQueryResponse:
+      type: object
+      required: [strategy, time]
+      properties:
+        strategy:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/CompoundName'
+        time:
+          type: number
+          format: float
 
     Team:
       type: string

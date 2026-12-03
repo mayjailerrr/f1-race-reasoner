@@ -3,7 +3,7 @@
 %% =====================================================================
 %% Entry point for the HTTP/JSON adapter. The domain modules are loaded
 %% unchanged; this file only starts the SWI-Prolog HTTP server, configures
-%% CORS and registers the routes declared in handlers.pl.
+%% CORS and registers every HTTP route.
 %%
 %% Usage:
 %%   swipl -g http_server -t halt api/server.pl
@@ -28,6 +28,26 @@
 :- use_module(handlers).
 
 %% ---------------------------------------------------------------------
+%% Legacy and health routes
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/health), handle_health, [method(*)]).
+:- http_handler(root(health), handle_health, [method(*)]).
+:- http_handler(root(api/drivers), handle_drivers, [method(*)]).
+:- http_handler(root(api/drivers/Driver), handle_driver(Driver),
+                [method(*)]).
+:- http_handler(root(api/drivers/Driver/laps/Lap), handle_driver_lap(Driver, Lap),
+                [method(*)]).
+:- http_handler(root(api/drivers/Driver/strategies), handle_strategies(Driver),
+                [method(*)]).
+:- http_handler(root(api/drivers/Driver/'best-strategy'), handle_best_strategy(Driver),
+                [method(*)]).
+:- http_handler(root(api/compounds), handle_compounds, [method(*)]).
+:- http_handler(root(api/events), handle_events, [method(*)]).
+:- http_handler(root(api/laps/Lap), handle_lap(Lap), [method(*)]).
+:- http_handler(root(api/explain), handle_explain, [method(*)]).
+
+%% ---------------------------------------------------------------------
 %% Read-only v1 routes
 %% ---------------------------------------------------------------------
 
@@ -40,6 +60,23 @@
 :- http_handler(root(api/v1/events), handle_events, [method(*)]).
 :- http_handler(root(api/v1/'track-status'), handle_track_status, [method(*)]).
 :- http_handler(root(api/v1/compounds), handle_compounds, [method(*)]).
+
+%% ---------------------------------------------------------------------
+%% Typed query routes
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/legality/check), handle_legality_check,
+                [method(post)]).
+:- http_handler(root(api/v1/penalty), handle_penalty_query, [method(post)]).
+:- http_handler(root(api/v1/strategy/legal), handle_legal_strategies,
+                [method(post)]).
+:- http_handler(root(api/v1/strategy/evaluate), handle_strategy_evaluate,
+                [method(post)]).
+:- http_handler(root(api/v1/strategy/best), handle_strategy_best,
+                [method(post)]).
+
+%% Catch-all must stay last.
+:- http_handler(root(.), handle_not_found, [method(*), prefix]).
 
 
 %% http_server/0 is det.

@@ -27,8 +27,10 @@ Unlike imperative systems, this project focuses on the **"what"** rather than th
 ```text
 F1-RaceReasoner/
 ├── api/                        # HTTP/JSON adapter (extension)
-│   ├── server.pl               # SWI-Prolog HTTP server entry point
-│   ├── handlers.pl             # Routes, validation and JSON builders
+│   ├── server.pl               # SWI-Prolog HTTP server and all routes
+│   ├── handlers.pl             # HTTP handlers and error translation
+│   ├── validation.pl           # Typed request/path validation
+│   ├── views.pl                # Pure JSON response builders
 │   ├── json_codec.pl           # Proof/event/strategy JSON encoding
 │   ├── errors.pl               # Uniform JSON error envelope
 │   ├── timeouts.pl             # Request time budget
@@ -110,8 +112,8 @@ swipl -g demo -t halt demos/demo.pl
 
 The `api/` directory is an HTTP/JSON adapter over the unchanged domain
 modules. It exposes typed endpoints for drivers, laps, events,
-strategies and proof-tree explanations. It never accepts arbitrary
-Prolog goals. The full contract lives in `docs/openapi.yaml`.
+strategies, legality, penalties and proof-tree explanations. It never
+accepts arbitrary Prolog goals. The full contract lives in `docs/openapi.yaml`.
 
 ```bash
 # Start on port 8080 (or set PORT / pass --port)
@@ -126,6 +128,10 @@ curl http://localhost:8080/api/v1/events
 curl http://localhost:8080/api/v1/track-status
 curl http://localhost:8080/api/v1/compounds
 curl http://localhost:8080/api/drivers/verstappen/best-strategy
+
+curl -X POST http://localhost:8080/api/v1/legality/check \
+  -H 'Content-Type: application/json' \
+  -d '{"driver":"leclerc","lap":3}'
 
 curl -X POST http://localhost:8080/api/explain \
   -H 'Content-Type: application/json' \
@@ -144,7 +150,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 Expected output ends with All 72 tests passed for the domain suite and
-All 53 tests passed for the API adapter suite.
+All 69 tests passed for the API adapter suite.
 
 ## Documentation
 

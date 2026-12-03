@@ -1,0 +1,269 @@
+%% =====================================================================
+%% F1 Race Reasoner - API JSON Views
+%% =====================================================================
+%% Pure JSON builders for race facts and query results. Handlers pass
+%% validated domain values in; these predicates know how the response
+%% bodies look.
+%% =====================================================================
+
+:- module(views, [
+    teams_json/1,
+    drivers_json/1,
+    driver_json/2,
+    driver_laps_json/2,
+    compounds_json/1,
+    events_json/1,
+    track_status_json/1,
+    lap_json/2,
+    driver_lap_json/3,
+    strategies_json/2,
+    best_strategy_json/2,
+    legality_check_json/3,
+    penalty_query_json/3,
+    legal_strategies_page_json/4,
+    strategy_evaluate_json/2,
+    strategy_best_json/2
+]).
+
+:- use_module(library(lists)).
+:- use_module('../data/base_scenario').
+:- use_module('../src/facts').
+:- use_module('../src/rules_legality').
+:- use_module('../src/rules_penalties').
+:- use_module('../src/strategy').
+:- use_module(json_codec).
+:- use_module(errors).
+:- use_module(validation).
+
+%% ---------------------------------------------------------------------
+%% Pure JSON builders
+%% ---------------------------------------------------------------------
+
+teams_json(_{teams: Teams}) :-
+    findall(Team, team(Team), Teams).
+
+drivers_json(_{drivers: Drivers}) :-
+    findall(Json, driver_summary_json(_, Json), Drivers).
+
+driver_summary_json(Driver, Json) :-
+    driver_team(Driver, Team),
+    total_time(Driver, TotalTime),
+    driver_to_json(driver(Driver, Team), BaseJson),
+    put_dict(_{totalTime: TotalTime}, BaseJson, Json).
+
+driver_json(Driver, Json) :-
+    driver_team(Driver, Team),
+    total_time(Driver, TotalTime),
+    findall(Lap-Time,
+            lap_time(Driver, Lap, Time),
+            LapPairs),
+    keysort(LapPairs, SortedLaps),
+    findall(_{lap: Lap, time: Time},
+            member(Lap-Time, SortedLaps),
+            Laps),
+    findall(_{compound: Compound, startLap: StartLap, endLap: EndLap},
+            stint(Driver, Compound, StartLap, EndLap),
+            Stints),
+    findall(_{lap: Lap, duration: Duration},
+            pit_stop(Driver, Lap, Duration),
+            PitStops),
+    findall(EventJson,
+            ( event(Lap, Type, Driver, Details),
+              event_to_json(event(Lap, Type, Driver, Details), EventJson) ),
+            Events),
+    driver_to_json(driver(Driver, Team), BaseJson),
+    put_dict(_{totalTime: TotalTime,
+               laps: Laps,
+               stints: Stints,
+               pitStops: PitStops,
+               events: Events},
+             BaseJson,
+             Json).
+
+driver_laps_json(Driver, Json) :-
+    findall(Lap-Time,
+            lap_time(Driver, Lap, Time),
+            LapPairs),
+    keysort(LapPairs, SortedLaps),
+    findall(_{lap: Lap, time: Time},
+            member(Lap-Time, SortedLaps),
+            Laps),
+    Json = _{driver: Driver, laps: Laps}.
+
+compounds_json(_{compounds: Compounds}) :-
+    findall(_{compound: Compound,
+              baseTime: BaseTime,
+              degradationPerLap: Degradation},
+            compound_pace(Compound, BaseTime, Degradation),
+            Compounds).
+
+events_json(_{events: Events}) :-
+    findall(Json,
+            ( event(Lap, Type, Driver, Details),
+              event_to_json(event(Lap, Type, Driver, Details), Json) ),
+            Events).
+
+track_status_json(_{trackStatus: Statuses}) :-
+    findall(Lap-Status,
+            track_status(Lap, Status),
+            Pairs),
+    keysort(Pairs, SortedPairs),
+    findall(_{lap: Lap, status: Status},
+            member(Lap-Status, SortedPairs),
+            Statuses).
+
+lap_json(Lap, Json) :-
+    valid_lap(Lap),
+    lap_status(Lap, Status),
+    findall(EventJson,
+            ( event(Lap, Type, Driver, Details),
+              event_to_json(event(Lap, Type, Driver, Details), EventJson) ),
+            Events),
+    Json = _{lap: Lap, status: Status, events: Events}.
+
+driver_lap_json(Driver, Lap, Json) :-
+    valid_lap(Lap),
+    lap_status(Lap, Status),
+    (   current_tyre(Driver, Lap, Compound)
+    ->  true
+    ;   Compound = null
+    ),
+    (   tire_age(Driver, Lap, TyreAge)
+    ->  true
+    ;   TyreAge = null
+    ),
+    (   is_on_track(Driver, Lap)
+    ->  OnTrack = true
+    ;   OnTrack = false
+    ),
+    findall(ActionJson,
+            ( illegal_action(Driver, Lap, Reason),
+              action_to_json(Reason, ActionJson) ),
+            Actions),
+    (   fully_legal_lap(Driver, Lap)
+    ->  Legal = true
+    ;   Legal = false
+    ),
+    (   penalty(Driver, Lap, Penalty)
+    ->  true
+    ;   Penalty = null
+    ),
+    Json = _{driver: Driver,
+             lap: Lap,
+             onTrack: OnTrack,
+             status: Status,
+             compound: Compound,
+             tyreAge: TyreAge,
+             legal: Legal,
+             actions: Actions,
+             penalty: Penalty}.
+
+strategies_json(Driver, Json) :-
+    findall(TotalTime-Strategy-PitStops,
+            ( legal_strategy(Driver, Strategy),
+              length(Strategy, NumStints),
+              PitStops is NumStints - 1,
+              strategy_time(Strategy, PitStops, TotalTime)
+            ),
+            Pairs),
+    keysort(Pairs, Sorted),
+    findall(StrategyJson,
+            ( member(TotalTime-Strategy-PitStops, Sorted),
+              strategy_to_json(Strategy, PitStops, TotalTime, StrategyJson)
+            ),
+            Strategies),
+    Json = _{driver: Driver, strategies: Strategies}.
+
+best_strategy_json(Driver, Json) :-
+    (   best_strategy(Driver, Strategy, TotalTime)
+    ->  true
+    ;   api_error(not_found,
+                    "No legal strategy was found for this driver.")
+    ),
+    length(Strategy, NumStints),
+    PitStops is NumStints - 1,
+    strategy_to_json(Strategy, StrategyJson),
+    Json = _{driver: Driver,
+             strategy: StrategyJson,
+             pitStops: PitStops,
+             totalTime: TotalTime}.
+
+%% ---------------------------------------------------------------------
+%% Typed query builders
+%% ---------------------------------------------------------------------
+
+legality_check_json(Driver, Lap, Json) :-
+    findall(ActionJson,
+            ( illegal_action(Driver, Lap, Reason),
+              action_to_json(Reason, ActionJson) ),
+            Violations),
+    (   Violations == []
+    ->  Legal = true
+    ;   Legal = false
+    ),
+    Json = _{legal: Legal, violations: Violations}.
+
+penalty_query_json(Driver, Lap, Json) :-
+    (   penalty(Driver, Lap, Penalty)
+    ->  once(illegal_action(Driver, Lap, Reason)),
+        goal_text(Reason, ReasonText),
+        Json = _{penalty: Penalty, reason: ReasonText}
+    ;   Json = null
+    ).
+
+legal_strategies_page_json(Driver, Page, PageSize, Json) :-
+    strategies_json(Driver, StrategiesJson),
+    get_dict(strategies, StrategiesJson, AllStrategies),
+    length(AllStrategies, Total),
+    total_pages(Total, PageSize, TotalPages),
+    paginate(AllStrategies, Page, PageSize, Strategies),
+    Json = _{strategies: Strategies,
+             page: Page,
+             pageSize: PageSize,
+             total: Total,
+             totalPages: TotalPages}.
+
+total_pages(0, _, 0) :-
+    !.
+total_pages(Total, PageSize, Pages) :-
+    Pages is (Total + PageSize - 1) // PageSize.
+
+paginate(Items, Page, PageSize, PageItems) :-
+    Start is (Page - 1) * PageSize,
+    skip(Start, Items, Rest),
+    take(PageSize, Rest, PageItems).
+
+skip(0, Items, Items) :-
+    !.
+skip(N, [_|Items], Rest) :-
+    N > 0,
+    Next is N - 1,
+    skip(Next, Items, Rest).
+skip(_, [], []).
+
+take(0, _, []) :-
+    !.
+take(_, [], []) :-
+    !.
+take(N, [Item|Items], [Item|Taken]) :-
+    N > 0,
+    Next is N - 1,
+    take(Next, Items, Taken).
+
+strategy_evaluate_json(Strategy, Json) :-
+    length(Strategy, NumStints),
+    PitStops is NumStints - 1,
+    (   strategy_time(Strategy, PitStops, TotalTime)
+    ->  Json = _{totalTime: TotalTime, pitStops: PitStops}
+    ;   api_error(not_found,
+                    "No evaluation could be computed for this strategy.")
+    ).
+
+strategy_best_json(Driver, Json) :-
+    (   best_strategy(Driver, Strategy, Time)
+    ->  strategy_to_json(Strategy, StrategyJson),
+        Json = _{strategy: StrategyJson, time: Time}
+    ;   api_error(not_found,
+                    "No legal strategy was found for this driver.")
+    ).
+

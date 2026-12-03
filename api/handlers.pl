@@ -1,9 +1,9 @@
 %% =====================================================================
 %% F1 Race Reasoner - HTTP Handlers
 %% =====================================================================
-%% HTTP adapter for the declarative core. Every endpoint validates its
-%% typed inputs (driver, lap, compound list, query kind) before calling
-%% the domain. No endpoint accepts a free-form Prolog goal.
+%% HTTP adapter for the declarative core. Handlers only validate typed
+%% inputs, call the views/domain, and translate exceptions to the
+%% documented error envelope. Routes live in server.pl.
 %% =====================================================================
 
 :- module(handlers, [
@@ -19,8 +19,14 @@
     handle_events/1,
     handle_track_status/1,
     handle_lap/2,
+    handle_legality_check/1,
+    handle_penalty_query/1,
+    handle_legal_strategies/1,
+    handle_strategy_evaluate/1,
+    handle_strategy_best/1,
     handle_explain/1,
     handle_not_found/1,
+    explain_json/2,
     teams_json/1,
     drivers_json/1,
     driver_json/2,
@@ -32,7 +38,11 @@
     driver_lap_json/3,
     strategies_json/2,
     best_strategy_json/2,
-    explain_json/2
+    legality_check_json/3,
+    penalty_query_json/3,
+    legal_strategies_page_json/4,
+    strategy_evaluate_json/2,
+    strategy_best_json/2
 ]).
 
 :- use_module(library(http/http_json)).
@@ -40,38 +50,13 @@
 :- use_module(library(http/http_cors)).
 :- use_module(library(lists)).
 :- use_module(library(settings)).
-:- use_module('../data/base_scenario').
-:- use_module('../src/facts').
-:- use_module('../src/rules_legality').
-:- use_module('../src/rules_penalties').
-:- use_module('../src/strategy').
 :- use_module('../src/explanation').
 :- use_module('../src/pretty_print').
 :- use_module(json_codec).
+:- use_module(validation).
+:- use_module(views).
 :- use_module(errors).
 :- use_module(timeouts).
-
-%% ---------------------------------------------------------------------
-%% Routes
-%% ---------------------------------------------------------------------
-
-:- http_handler(root(api/v1/health), handle_health, [method(*)]).
-:- http_handler(root(health), handle_health, [method(*)]).
-:- http_handler(root(api/drivers), handle_drivers, [method(*)]).
-:- http_handler(root(api/drivers/Driver), handle_driver(Driver),
-                [method(*)]).
-:- http_handler(root(api/drivers/Driver/laps/Lap), handle_driver_lap(Driver, Lap),
-                [method(*)]).
-:- http_handler(root(api/drivers/Driver/strategies), handle_strategies(Driver),
-                [method(*)]).
-:- http_handler(root(api/drivers/Driver/'best-strategy'), handle_best_strategy(Driver),
-                [method(*)]).
-:- http_handler(root(api/compounds), handle_compounds, [method(*)]).
-:- http_handler(root(api/events), handle_events, [method(*)]).
-:- http_handler(root(api/laps/Lap), handle_lap(Lap), [method(*)]).
-:- http_handler(root(api/explain), handle_explain, [method(*)]).
-:- http_handler(root(.), handle_not_found,
-                [method(*), prefix]).
 
 %% ---------------------------------------------------------------------
 %% HTTP handlers
@@ -136,6 +121,45 @@ handle_lap(Lap, Request) :-
     api_endpoint(Request, [get],
                  ( parse_lap(Lap, ValidLap),
                    lap_json(ValidLap, Json),
+                   reply_json_dict(Json) )).
+
+handle_legality_check(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_lap_field(lap, Body, Lap),
+                   legality_check_json(Driver, Lap, Json),
+                   reply_json_dict(Json) )).
+
+handle_penalty_query(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_lap_field(lap, Body, Lap),
+                   penalty_query_json(Driver, Lap, Json),
+                   reply_json_dict(Json) )).
+
+handle_legal_strategies(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_positive_int_field(page, Body, Page),
+                   body_positive_int_field(pageSize, Body, PageSize),
+                   legal_strategies_page_json(Driver, Page, PageSize, Json),
+                   reply_json_dict(Json) )).
+
+handle_strategy_evaluate(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_strategy(Body, Strategy),
+                   strategy_evaluate_json(Strategy, Json),
+                   reply_json_dict(Json) )).
+
+handle_strategy_best(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   strategy_best_json(Driver, Json),
                    reply_json_dict(Json) )).
 
 handle_explain(Request) :-
@@ -209,159 +233,6 @@ method_list(Methods, MethodText) :-
     atomic_list_concat(Upper, ', ', MethodText).
 
 %% ---------------------------------------------------------------------
-%% Pure JSON builders
-%% ---------------------------------------------------------------------
-
-teams_json(_{teams: Teams}) :-
-    findall(Team, team(Team), Teams).
-
-drivers_json(_{drivers: Drivers}) :-
-    findall(Json, driver_summary_json(_, Json), Drivers).
-
-driver_summary_json(Driver, Json) :-
-    driver_team(Driver, Team),
-    total_time(Driver, TotalTime),
-    driver_to_json(driver(Driver, Team), BaseJson),
-    put_dict(_{totalTime: TotalTime}, BaseJson, Json).
-
-driver_json(Driver, Json) :-
-    driver_team(Driver, Team),
-    total_time(Driver, TotalTime),
-    findall(Lap-Time,
-            lap_time(Driver, Lap, Time),
-            LapPairs),
-    keysort(LapPairs, SortedLaps),
-    findall(_{lap: Lap, time: Time},
-            member(Lap-Time, SortedLaps),
-            Laps),
-    findall(_{compound: Compound, startLap: StartLap, endLap: EndLap},
-            stint(Driver, Compound, StartLap, EndLap),
-            Stints),
-    findall(_{lap: Lap, duration: Duration},
-            pit_stop(Driver, Lap, Duration),
-            PitStops),
-    findall(EventJson,
-            ( event(Lap, Type, Driver, Details),
-              event_to_json(event(Lap, Type, Driver, Details), EventJson) ),
-            Events),
-    driver_to_json(driver(Driver, Team), BaseJson),
-    put_dict(_{totalTime: TotalTime,
-               laps: Laps,
-               stints: Stints,
-               pitStops: PitStops,
-               events: Events},
-             BaseJson,
-             Json).
-
-driver_laps_json(Driver, Json) :-
-    findall(Lap-Time,
-            lap_time(Driver, Lap, Time),
-            LapPairs),
-    keysort(LapPairs, SortedLaps),
-    findall(_{lap: Lap, time: Time},
-            member(Lap-Time, SortedLaps),
-            Laps),
-    Json = _{driver: Driver, laps: Laps}.
-
-compounds_json(_{compounds: Compounds}) :-
-    findall(_{compound: Compound,
-              baseTime: BaseTime,
-              degradationPerLap: Degradation},
-            compound_pace(Compound, BaseTime, Degradation),
-            Compounds).
-
-events_json(_{events: Events}) :-
-    findall(Json,
-            ( event(Lap, Type, Driver, Details),
-              event_to_json(event(Lap, Type, Driver, Details), Json) ),
-            Events).
-
-track_status_json(_{trackStatus: Statuses}) :-
-    findall(Lap-Status,
-            track_status(Lap, Status),
-            Pairs),
-    keysort(Pairs, SortedPairs),
-    findall(_{lap: Lap, status: Status},
-            member(Lap-Status, SortedPairs),
-            Statuses).
-
-lap_json(Lap, Json) :-
-    valid_lap(Lap),
-    lap_status(Lap, Status),
-    findall(EventJson,
-            ( event(Lap, Type, Driver, Details),
-              event_to_json(event(Lap, Type, Driver, Details), EventJson) ),
-            Events),
-    Json = _{lap: Lap, status: Status, events: Events}.
-
-driver_lap_json(Driver, Lap, Json) :-
-    valid_lap(Lap),
-    lap_status(Lap, Status),
-    (   current_tyre(Driver, Lap, Compound)
-    ->  true
-    ;   Compound = null
-    ),
-    (   tire_age(Driver, Lap, TyreAge)
-    ->  true
-    ;   TyreAge = null
-    ),
-    (   is_on_track(Driver, Lap)
-    ->  OnTrack = true
-    ;   OnTrack = false
-    ),
-    findall(ActionJson,
-            ( illegal_action(Driver, Lap, Reason),
-              action_to_json(Reason, ActionJson) ),
-            Actions),
-    (   fully_legal_lap(Driver, Lap)
-    ->  Legal = true
-    ;   Legal = false
-    ),
-    (   penalty(Driver, Lap, Penalty)
-    ->  true
-    ;   Penalty = null
-    ),
-    Json = _{driver: Driver,
-             lap: Lap,
-             onTrack: OnTrack,
-             status: Status,
-             compound: Compound,
-             tyreAge: TyreAge,
-             legal: Legal,
-             actions: Actions,
-             penalty: Penalty}.
-
-strategies_json(Driver, Json) :-
-    findall(TotalTime-Strategy-PitStops,
-            ( legal_strategy(Driver, Strategy),
-              length(Strategy, NumStints),
-              PitStops is NumStints - 1,
-              strategy_time(Strategy, PitStops, TotalTime)
-            ),
-            Pairs),
-    keysort(Pairs, Sorted),
-    findall(StrategyJson,
-            ( member(TotalTime-Strategy-PitStops, Sorted),
-              strategy_to_json(Strategy, PitStops, TotalTime, StrategyJson)
-            ),
-            Strategies),
-    Json = _{driver: Driver, strategies: Strategies}.
-
-best_strategy_json(Driver, Json) :-
-    (   best_strategy(Driver, Strategy, TotalTime)
-    ->  true
-    ;   api_error(not_found,
-                    "No legal strategy was found for this driver.")
-    ),
-    length(Strategy, NumStints),
-    PitStops is NumStints - 1,
-    strategy_to_json(Strategy, StrategyJson),
-    Json = _{driver: Driver,
-             strategy: StrategyJson,
-             pitStops: PitStops,
-             totalTime: TotalTime}.
-
-%% ---------------------------------------------------------------------
 %% Typed explanation queries
 %% ---------------------------------------------------------------------
 
@@ -416,93 +287,3 @@ explain_goal(best_strategy, Body, best_strategy(Driver, _, _)) :-
 explain_goal(Kind, _, _) :-
     format(string(Message), "Unknown query kind: ~w", [Kind]),
     api_error(validation_error, Message).
-
-%% ---------------------------------------------------------------------
-%% Input validation
-%% ---------------------------------------------------------------------
-
-require_field(Key, Dict, Value) :-
-    (   get_dict(Key, Dict, Value)
-    ->  true
-    ;   format(string(Message), "Missing required field: ~w", [Key]),
-        api_error(validation_error, Message)
-    ).
-
-to_atom(Value, Atom) :-
-    (   atom(Value)
-    ->  Atom = Value
-    ;   string(Value)
-    ->  atom_string(Atom, Value)
-    ;   api_error(validation_error, "Expected a string value.")
-    ).
-
-parse_driver(Raw, Driver) :-
-    to_atom(Raw, Atom),
-    (   driver(Atom, _)
-    ->  Driver = Atom
-    ;   format(string(Message), "Unknown driver: ~w", [Atom]),
-        api_error(not_found, Message)
-    ).
-
-parse_lap(Raw, Lap) :-
-    (   integer(Raw)
-    ->  Lap = Raw
-    ;   (   atom(Raw)
-        ;   string(Raw)
-        )
-    ->  (   catch(atom_number(Raw, Parsed), _, fail)
-        ->  Lap = Parsed
-        ;   api_error(validation_error, "Lap must be an integer.")
-        )
-    ;   api_error(validation_error, "Lap must be an integer.")
-    ),
-    (   valid_lap(Lap)
-    ->  true
-    ;   api_error(validation_error,
-                     "Lap is outside the race scenario.")
-    ).
-
-valid_lap(Lap) :-
-    integer(Lap),
-    Lap >= 1,
-    lap_time(_, Lap, _).
-
-parse_strategy(Raw, Strategy) :-
-    (   is_list(Raw)
-    ->  true
-    ;   api_error(validation_error,
-                     "Strategy must be a list of compounds.")
-    ),
-    Raw \== [],
-    maplist(strategy_compound, Raw, Strategy),
-    length(Strategy, NumStints),
-    max_stints(MaxStints),
-    (   NumStints =< MaxStints
-    ->  true
-    ;   format(string(Message),
-               "Strategy must contain at most ~w stints.", [MaxStints]),
-        api_error(validation_error, Message)
-    ).
-
-strategy_compound(Raw, Compound) :-
-    to_atom(Raw, Compound),
-    (   compound_pace(Compound, _, _)
-    ->  true
-    ;   format(string(Message), "Unknown tyre compound: ~w", [Compound]),
-        api_error(validation_error, Message)
-    ).
-
-body_driver(Body, Driver) :-
-    body_driver_field(driver, Body, Driver).
-
-body_driver_field(Key, Body, Driver) :-
-    require_field(Key, Body, Raw),
-    parse_driver(Raw, Driver).
-
-body_lap(Body, Lap) :-
-    require_field(lap, Body, Raw),
-    parse_lap(Raw, Lap).
-
-body_strategy(Body, Strategy) :-
-    require_field(strategy, Body, Raw),
-    parse_strategy(Raw, Strategy).

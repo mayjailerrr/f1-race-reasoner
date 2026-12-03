@@ -4,6 +4,7 @@
 
 :- use_module(library(lists)).
 :- use_module('../../api/handlers').
+:- use_module('../../api/views').
 :- use_module('../../api/json_codec').
 :- use_module('../../src/explanation').
 
