@@ -25,6 +25,9 @@
     handle_strategy_evaluate/1,
     handle_strategy_best/1,
     handle_explain/1,
+    handle_explain_legality/1,
+    handle_explain_penalty/1,
+    handle_explain_strategy/1,
     handle_not_found/1,
     explain_json/2,
     teams_json/1,
@@ -42,7 +45,8 @@
     penalty_query_json/3,
     legal_strategies_page_json/4,
     strategy_evaluate_json/2,
-    strategy_best_json/2
+    strategy_best_json/2,
+    explain_proof_json/2
 ]).
 
 :- use_module(library(http/http_json)).
@@ -166,6 +170,30 @@ handle_explain(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
                    explain_json(Body, Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_legality(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_positive_int_field(lap, Body, Lap),
+                   explain_proof_json(fully_legal_lap(Driver, Lap), Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_penalty(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_positive_int_field(lap, Body, Lap),
+                   explain_proof_json(penalty(Driver, Lap, _), Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_strategy(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_strategy(Body, Strategy),
+                   explain_proof_json(legal_strategy(Driver, Strategy), Json),
                    reply_json_dict(Json) )).
 
 handle_not_found(Request) :-

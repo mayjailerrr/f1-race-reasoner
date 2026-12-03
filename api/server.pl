@@ -75,6 +75,17 @@
 :- http_handler(root(api/v1/strategy/best), handle_strategy_best,
                 [method(post)]).
 
+%% ---------------------------------------------------------------------
+%% Proof-tree explanation routes
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/explain/legality), handle_explain_legality,
+                [method(post)]).
+:- http_handler(root(api/v1/explain/penalty), handle_explain_penalty,
+                [method(post)]).
+:- http_handler(root(api/v1/explain/strategy), handle_explain_strategy,
+                [method(post)]).
+
 %% Catch-all must stay last.
 :- http_handler(root(.), handle_not_found, [method(*), prefix]).
 

@@ -22,7 +22,8 @@
     penalty_query_json/3,
     legal_strategies_page_json/4,
     strategy_evaluate_json/2,
-    strategy_best_json/2
+    strategy_best_json/2,
+    explain_proof_json/2
 ]).
 
 :- use_module(library(lists)).
@@ -31,6 +32,7 @@
 :- use_module('../src/rules_legality').
 :- use_module('../src/rules_penalties').
 :- use_module('../src/strategy').
+:- use_module('../src/explanation').
 :- use_module(json_codec).
 :- use_module(errors).
 :- use_module(validation).
@@ -267,3 +269,36 @@ strategy_best_json(Driver, Json) :-
                     "No legal strategy was found for this driver.")
     ).
 
+%% ---------------------------------------------------------------------
+%% Proof-tree explanations
+%% ---------------------------------------------------------------------
+
+%% explain_proof_json(+Goal, -Json) is det.
+%
+%  Solve Goal and return a proof-tree response. An unprovable goal yields
+%  a no_proof reason; a provable goal whose tree cannot be explained (or
+%  whose resolution raises an existence error) yields not_explainable.
+%
+explain_proof_json(Goal, Json) :-
+    catch(explain_proof_result(Goal, Json),
+          Error,
+          explain_proof_exception(Error, Json)).
+
+explain_proof_result(Goal, Json) :-
+    (   solve(Goal, Tree)
+    ->  (   proof_tree_to_json(Tree, ProofTree)
+        ->  Json = _{proofTree: ProofTree}
+        ;   not_explainable_json(Json)
+        )
+    ;   no_proof_json(Json)
+    ).
+
+explain_proof_exception(error(existence_error(_, _), _), Json) :-
+    !,
+    not_explainable_json(Json).
+explain_proof_exception(Error, _) :-
+    throw(Error).
+
+no_proof_json(_{proofTree: null, reason: no_proof}).
+
+not_explainable_json(_{proofTree: null, reason: not_explainable}).

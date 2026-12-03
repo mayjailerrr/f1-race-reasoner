@@ -136,6 +136,10 @@ curl -X POST http://localhost:8080/api/v1/legality/check \
 curl -X POST http://localhost:8080/api/explain \
   -H 'Content-Type: application/json' \
   -d '{"kind":"penalty","driver":"leclerc","lap":3}'
+
+curl -X POST http://localhost:8080/api/v1/explain/penalty \
+  -H 'Content-Type: application/json' \
+  -d '{"driver":"hamilton","lap":7}'
 ```
 
 CORS allows `http://localhost:5173` and the origin in
@@ -150,7 +154,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 Expected output ends with All 72 tests passed for the domain suite and
-All 69 tests passed for the API adapter suite.
+All 77 tests passed for the API adapter suite.
 
 ## Documentation
 

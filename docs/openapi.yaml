@@ -236,6 +236,78 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/v1/explain/legality:
+    post:
+      operationId: explainLegalityV1
+      summary: Explain a legality goal with an SLD proof tree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainDriverLapRequest'
+      responses:
+        '200':
+          description: Legality explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/explain/penalty:
+    post:
+      operationId: explainPenaltyV1
+      summary: Explain a penalty goal with an SLD proof tree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainDriverLapRequest'
+      responses:
+        '200':
+          description: Penalty explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/explain/strategy:
+    post:
+      operationId: explainStrategyV1
+      summary: Explain a legal-strategy goal with an SLD proof tree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainStrategyRequest'
+      responses:
+        '200':
+          description: Strategy explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/drivers:
     get:
       operationId: listDrivers
@@ -787,6 +859,60 @@ components:
             - type: 'null'
         text:
           type: string
+
+    ExplainDriverLapRequest:
+      type: object
+      required: [driver, lap]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+          minimum: 1
+          description: Positive lap number; it need not exist in the scenario.
+
+    ExplainStrategyRequest:
+      type: object
+      required: [driver, strategy]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        strategy:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/CompoundName'
+
+    ProofTree:
+      type: object
+      required: [goal, kind, children]
+      properties:
+        goal:
+          type: string
+        kind:
+          type: string
+          enum: [fact, builtin, rule, conjunction, negation]
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProofTree'
+
+    ExplainProofResponse:
+      oneOf:
+        - type: object
+          required: [proofTree]
+          properties:
+            proofTree:
+              $ref: '#/components/schemas/ProofTree'
+        - type: object
+          required: [proofTree, reason]
+          properties:
+            proofTree:
+              type: 'null'
+            reason:
+              type: string
+              enum: [no_proof, not_explainable]
 
     DriverLapRequest:
       type: object

@@ -46,6 +46,35 @@ Domain work runs inside the five-second request budget. Invalid fields
 return `422 VALIDATION_ERROR`; unknown drivers return `404 NOT_FOUND`;
 timeouts return `408 TIMEOUT`.
 
+## Explain endpoints
+
+| Method | Path | Body | Success payload |
+|---|---|---|---|
+| POST | `/api/v1/explain/legality` | `{ "driver": "...", "lap": 3 }` | `{ "proofTree": {...} }` |
+| POST | `/api/v1/explain/penalty` | `{ "driver": "...", "lap": 7 }` | `{ "proofTree": {...} }` |
+| POST | `/api/v1/explain/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
+
+Proof trees are built with `json_codec:proof_tree_to_json/2`. Nodes have
+`goal`, `kind`, and `children`; `kind` is one of `fact`, `builtin`,
+`rule`, `conjunction` or `negation`.
+
+When the goal is not provable the response is:
+
+```json
+{"proofTree": null, "reason": "no_proof"}
+```
+
+When a proof is found but cannot be serialised, or resolution throws an
+existence error, the response is:
+
+```json
+{"proofTree": null, "reason": "not_explainable"}
+```
+
+Explanation requests accept any positive lap number, including laps
+outside the scenario, so `penalty(leclerc, 32, _)` is reported as
+`no_proof` instead of a validation error.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
