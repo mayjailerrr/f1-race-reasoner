@@ -139,7 +139,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 Expected output ends with All 72 tests passed for the domain suite and
-All 26 tests passed for the API adapter suite.
+All 45 tests passed for the API adapter suite.
 
 ## Documentation
 

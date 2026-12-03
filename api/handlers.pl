@@ -198,7 +198,8 @@ drivers_json(_{drivers: Drivers}) :-
 driver_summary_json(Driver, Json) :-
     driver_team(Driver, Team),
     total_time(Driver, TotalTime),
-    Json = _{driver: Driver, team: Team, totalTime: TotalTime}.
+    driver_to_json(driver(Driver, Team), BaseJson),
+    put_dict(_{totalTime: TotalTime}, BaseJson, Json).
 
 driver_json(Driver, Json) :-
     driver_team(Driver, Team),
@@ -213,12 +214,13 @@ driver_json(Driver, Json) :-
             ( event(Lap, Type, Driver, Details),
               event_to_json(event(Lap, Type, Driver, Details), EventJson) ),
             Events),
-    Json = _{driver: Driver,
-             team: Team,
-             totalTime: TotalTime,
-             stints: Stints,
-             pitStops: PitStops,
-             events: Events}.
+    driver_to_json(driver(Driver, Team), BaseJson),
+    put_dict(_{totalTime: TotalTime,
+               stints: Stints,
+               pitStops: PitStops,
+               events: Events},
+             BaseJson,
+             Json).
 
 compounds_json(_{compounds: Compounds}) :-
     findall(_{compound: Compound,
@@ -303,8 +305,9 @@ best_strategy_json(Driver, Json) :-
     ),
     length(Strategy, NumStints),
     PitStops is NumStints - 1,
+    strategy_to_json(Strategy, StrategyJson),
     Json = _{driver: Driver,
-             strategy: Strategy,
+             strategy: StrategyJson,
              pitStops: PitStops,
              totalTime: TotalTime}.
 

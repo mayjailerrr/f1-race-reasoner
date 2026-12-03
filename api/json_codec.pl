@@ -1,24 +1,236 @@
 %% =====================================================================
 %% F1 Race Reasoner - JSON Codec
 %% =====================================================================
-%% Converts the domain terms consumed by the API (proof trees, events,
-%% illegal actions and strategies) into dicts that json_write_dict/3
-%% can serialize directly.
+%% Converts domain terms into JSON-friendly dicts and back. This module
+%% is the only place that knows the wire format of drivers, events,
+%% penalties, strategies and proof trees.
 %% =====================================================================
 
 :- module(json_codec, [
-    proof_to_json/2,
+    driver_to_json/2,
+    driver_from_json/2,
     event_to_json/2,
+    event_from_json/2,
+    penalty_to_json/2,
+    penalty_from_json/2,
+    strategy_to_json/2,
+    strategy_from_json/2,
+    proof_tree_to_json/2,
+    proof_tree_from_json/2,
+    proof_to_json/2,
     action_to_json/2,
     strategy_to_json/4,
     goal_text/2
 ]).
 
+:- use_module('../data/base_scenario').
+
+%% ---------------------------------------------------------------------
+%% Drivers
+%% ---------------------------------------------------------------------
+
+%% driver_to_json(+Driver, -Json) is semidet.
+%
+%  Driver is a base_scenario:driver/2 term.
+%
+driver_to_json(driver(Driver, Team), Json) :-
+    atom(Driver),
+    atom(Team),
+    Json = _{driver: Driver, team: Team}.
+
+%% driver_from_json(+Json, -Driver) is semidet.
+%
+%  Accepts both the canonical "driver" key and the "name" alias. The
+%  predicate fails, rather than throwing, on malformed input.
+%
+driver_from_json(Json0, driver(Driver, Team)) :-
+    json_normalize(Json0, Json),
+    is_dict(Json),
+    driver_name(Json, RawDriver),
+    get_dict(team, Json, RawTeam),
+    text_atom(RawDriver, Driver),
+    text_atom(RawTeam, Team).
+
+driver_name(Json, RawDriver) :-
+    (   get_dict(driver, Json, RawDriver)
+    ->  true
+    ;   get_dict(name, Json, RawDriver)
+    ).
+
+%% ---------------------------------------------------------------------
+%% Events
+%% ---------------------------------------------------------------------
+
+%% event_to_json(+Event, -Json) is semidet.
+%
+%  Event is a base_scenario:event/4 term. Details are rendered as text.
+%
+event_to_json(event(Lap, Type, Driver, Details), Json) :-
+    integer(Lap),
+    atom(Type),
+    atom(Driver),
+    goal_text(Details, DetailsText),
+    Json = _{lap: Lap, type: Type, driver: Driver, details: DetailsText}.
+
+%% event_from_json(+Json, -Event) is semidet.
+%
+%  Parses the textual Details field back into its Prolog term.
+%
+event_from_json(Json0, event(Lap, Type, Driver, Details)) :-
+    json_normalize(Json0, Json),
+    is_dict(Json),
+    get_dict(lap, Json, Lap),
+    integer(Lap),
+    get_dict(type, Json, RawType),
+    get_dict(driver, Json, RawDriver),
+    get_dict(details, Json, RawDetails),
+    text_atom(RawType, Type),
+    text_atom(RawDriver, Driver),
+    text_to_term(RawDetails, Details).
+
+%% ---------------------------------------------------------------------
+%% Penalties
+%% ---------------------------------------------------------------------
+
+%% penalty_to_json(+Penalty, -Json) is semidet.
+%
+%  Penalty is a rules_penalties:penalty/3 term.
+%
+penalty_to_json(penalty(Driver, Lap, Penalty), Json) :-
+    atom(Driver),
+    integer(Lap),
+    atom(Penalty),
+    Json = _{driver: Driver, lap: Lap, penalty: Penalty}.
+
+%% penalty_from_json(+Json, -Penalty) is semidet.
+%
+%  Accepts both the canonical "penalty" key and the "type" alias.
+%
+penalty_from_json(Json0, penalty(Driver, Lap, Penalty)) :-
+    json_normalize(Json0, Json),
+    is_dict(Json),
+    get_dict(driver, Json, RawDriver),
+    get_dict(lap, Json, Lap),
+    integer(Lap),
+    penalty_type(Json, RawPenalty),
+    text_atom(RawDriver, Driver),
+    text_atom(RawPenalty, Penalty).
+
+penalty_type(Json, RawPenalty) :-
+    (   get_dict(penalty, Json, RawPenalty)
+    ->  true
+    ;   get_dict(type, Json, RawPenalty)
+    ).
+
+%% ---------------------------------------------------------------------
+%% Strategies
+%% ---------------------------------------------------------------------
+
+%% strategy_to_json(+Strategy, -Json) is semidet.
+%
+%  Strategy is a non-empty list of tyre compound atoms.
+%
+strategy_to_json(Strategy, Json) :-
+    is_list(Strategy),
+    Strategy \== [],
+    maplist(atom, Strategy),
+    Json = Strategy.
+
+%% strategy_from_json(+Json, -Strategy) is semidet.
+%
+%  Validates every compound against base_scenario:compound_pace/3.
+%  Strings are accepted for convenience and converted to atoms.
+%
+strategy_from_json(Json0, Strategy) :-
+    json_normalize(Json0, Json),
+    is_list(Json),
+    Json \== [],
+    maplist(strategy_compound, Json, Strategy).
+
+strategy_compound(Raw, Compound) :-
+    text_atom(Raw, Compound),
+    compound_pace(Compound, _, _).
+
+%% ---------------------------------------------------------------------
+%% Proof trees
+%% ---------------------------------------------------------------------
+
+%% proof_tree_to_json(+Tree, -Json) is semidet.
+%
+%  Converts a proof/2 tree into a flat node of the form
+%  {goal: Text, kind: Kind, children: Children}. Kind is one of fact,
+%  builtin, rule, conjunction or negation.
+%
+proof_tree_to_json(true, Json) :-
+    !,
+    Json = _{goal: "true", kind: fact, children: []}.
+proof_tree_to_json(proof(Goal, fact), Json) :-
+    !,
+    goal_text(Goal, Text),
+    Json = _{goal: Text, kind: fact, children: []}.
+proof_tree_to_json(proof(Goal, builtin), Json) :-
+    !,
+    goal_text(Goal, Text),
+    Json = _{goal: Text, kind: builtin, children: []}.
+proof_tree_to_json(proof(Goal, rule(Body)), Json) :-
+    !,
+    goal_text(Goal, Text),
+    proof_tree_to_json(Body, BodyJson),
+    Json = _{goal: Text, kind: rule, children: [BodyJson]}.
+proof_tree_to_json(proof((A, B), conj(ProofA, ProofB)), Json) :-
+    !,
+    goal_text((A, B), Text),
+    proof_tree_to_json(ProofA, JsonA),
+    proof_tree_to_json(ProofB, JsonB),
+    Json = _{goal: Text, kind: conjunction, children: [JsonA, JsonB]}.
+proof_tree_to_json(proof(\+ Goal, not_provable(Goal)), Json) :-
+    !,
+    goal_text(\+ Goal, Text),
+    Json = _{goal: Text, kind: negation, children: []}.
+
+%% proof_tree_from_json(+Json, -Tree) is semidet.
+%
+%  Reconstructs a proof/2 tree from the flat representation. Goal text
+%  is parsed back with atom_to_term/3; malformed text fails instead of
+%  raising a syntax error.
+%
+proof_tree_from_json(Json0, Tree) :-
+    json_normalize(Json0, Json),
+    is_dict(Json),
+    get_dict(goal, Json, RawGoal),
+    get_dict(kind, Json, RawKind),
+    get_dict(children, Json, Children),
+    is_list(Children),
+    text_atom(RawKind, Kind),
+    text_to_term(RawGoal, Goal),
+    proof_tree_from_json(Kind, Goal, Children, Tree).
+
+proof_tree_from_json(fact, true, [], true) :-
+    !.
+proof_tree_from_json(fact, Goal, [], proof(Goal, fact)) :-
+    !.
+proof_tree_from_json(builtin, Goal, [], proof(Goal, builtin)) :-
+    !.
+proof_tree_from_json(rule, Goal, [Child], proof(Goal, rule(Body))) :-
+    !,
+    proof_tree_from_json(Child, Body).
+proof_tree_from_json(conjunction, Goal, [Left, Right],
+                     proof(Goal, conj(ProofLeft, ProofRight))) :-
+    !,
+    proof_tree_from_json(Left, ProofLeft),
+    proof_tree_from_json(Right, ProofRight).
+proof_tree_from_json(negation, Ground, [], proof(\+ Goal, not_provable(Goal))) :-
+    !,
+    Ground = (\+ Goal).
+
+%% ---------------------------------------------------------------------
+%% Legacy proof representation
+%% ---------------------------------------------------------------------
+
 %% proof_to_json(+Tree, -Json) is det.
 %
-%  Json is a JSON-friendly representation of a proof tree produced by
-%  explanation:solve/2. Goal terms are rendered as text so the client
-%  never receives raw Prolog variables or operators.
+%  Legacy nested proof representation kept for existing API consumers.
+%  New code should use proof_tree_to_json/2.
 %
 proof_to_json(true, _{type: true}) :- !.
 proof_to_json(proof(Goal, fact), Json) :-
@@ -53,13 +265,9 @@ proof_to_json(Tree, Json) :-
     goal_text(Tree, Text),
     Json = _{type: unknown, term: Text}.
 
-%% event_to_json(+Event, -Json) is det.
-%
-%  Event is a base_scenario:event/4 term.
-%
-event_to_json(event(Lap, Type, Driver, Details), Json) :-
-    goal_text(Details, DetailsText),
-    Json = _{lap: Lap, type: Type, driver: Driver, details: DetailsText}.
+%% ---------------------------------------------------------------------
+%% Other API terms
+%% ---------------------------------------------------------------------
 
 %% action_to_json(+Reason, -Json) is det.
 %
@@ -72,8 +280,14 @@ action_to_json(illegal_overtake(Victim),
 
 %% strategy_to_json(+Strategy, +PitStops, +TotalTime, -Json) is det.
 %
+%  Legacy strategy summary with timing information.
+%
 strategy_to_json(Strategy, PitStops, TotalTime, Json) :-
     Json = _{strategy: Strategy, pitStops: PitStops, totalTime: TotalTime}.
+
+%% ---------------------------------------------------------------------
+%% Shared helpers
+%% ---------------------------------------------------------------------
 
 %% goal_text(+Term, -Text) is det.
 %
@@ -85,3 +299,47 @@ goal_text(Term, Text) :-
     numbervars(Copy, 0, _),
     with_output_to(string(Text),
                    write_term(Copy, [quoted(true), numbervars(true)])).
+
+%% json_normalize(+Term, -Normalized) is semidet.
+%
+%  atom_json_term/3 uses the classic json(NameValueList) representation
+%  when reading, while handlers work with dicts. This normalizes either
+%  representation, recursively, into dicts.
+%
+json_normalize(Term, Normalized) :-
+    (   is_dict(Term)
+    ->  dict_pairs(Term, Tag, Pairs),
+        normalize_pairs(Pairs, NormalizedPairs),
+        dict_pairs(Normalized, Tag, NormalizedPairs)
+    ;   nonvar(Term),
+        Term = json(Pairs),
+        is_list(Pairs)
+    ->  normalize_pairs(Pairs, NormalizedPairs),
+        dict_pairs(Normalized, json, NormalizedPairs)
+    ;   is_list(Term)
+    ->  maplist(json_normalize, Term, Normalized)
+    ;   Normalized = Term
+    ).
+
+normalize_pairs([], []).
+normalize_pairs([Pair|Pairs], [NormalizedPair|NormalizedPairs]) :-
+    normalize_pair(Pair, NormalizedPair),
+    normalize_pairs(Pairs, NormalizedPairs).
+
+normalize_pair(Key-Value, Key-Normalized) :-
+    json_normalize(Value, Normalized).
+normalize_pair(Key=Value, Key-Normalized) :-
+    json_normalize(Value, Normalized).
+
+%% text_atom(+Text, -Atom) is semidet.
+text_atom(Value, Atom) :-
+    (   atom(Value)
+    ->  Atom = Value
+    ;   string(Value)
+    ->  atom_string(Atom, Value)
+    ).
+
+%% text_to_term(+Text, -Term) is semidet.
+text_to_term(Text, Term) :-
+    text_atom(Text, Atom),
+    catch(atom_to_term(Atom, Term, _), _, fail).
