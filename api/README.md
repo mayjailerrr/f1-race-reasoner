@@ -18,6 +18,20 @@ curl http://localhost:8080/api/v1/health
 # {"status":"ok"}
 ```
 
+## Read endpoints
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/v1/teams` | Team names. |
+| GET | `/api/v1/drivers` | Drivers with team and total time. |
+| GET | `/api/v1/drivers/{driver}` | Driver detail with laps, stints, pit stops and events. |
+| GET | `/api/v1/drivers/{driver}/laps` | Ordered lap times for one driver. |
+| GET | `/api/v1/events` | All race events. |
+| GET | `/api/v1/track-status` | Explicitly declared SC/VSC laps only. |
+| GET | `/api/v1/compounds` | Compounds with base time and degradation. |
+
+Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -64,8 +78,8 @@ with `http_open/3`.
 
 ## Layout
 
-- `server.pl` — server lifecycle, port resolution, CORS configuration.
-- `handlers.pl` — routes, request validation and JSON builders.
+- `server.pl` — server lifecycle, port resolution, CORS configuration and v1 routes.
+- `handlers.pl` — route handlers, request validation and JSON builders.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.
 - `json_codec.pl` — proof-tree and domain-term JSON encoding.

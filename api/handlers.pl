@@ -8,20 +8,26 @@
 
 :- module(handlers, [
     handle_health/1,
+    handle_teams/1,
     handle_drivers/1,
     handle_driver/2,
+    handle_driver_laps/2,
     handle_driver_lap/3,
     handle_strategies/2,
     handle_best_strategy/2,
     handle_compounds/1,
     handle_events/1,
+    handle_track_status/1,
     handle_lap/2,
     handle_explain/1,
     handle_not_found/1,
+    teams_json/1,
     drivers_json/1,
     driver_json/2,
+    driver_laps_json/2,
     compounds_json/1,
     events_json/1,
+    track_status_json/1,
     lap_json/2,
     driver_lap_json/3,
     strategies_json/2,
@@ -75,6 +81,10 @@ handle_health(Request) :-
     api_endpoint(Request, [get],
                  reply_json_dict(_{status: ok})).
 
+handle_teams(Request) :-
+    api_endpoint(Request, [get],
+                 ( teams_json(Json), reply_json_dict(Json) )).
+
 handle_drivers(Request) :-
     api_endpoint(Request, [get],
                  ( drivers_json(Json), reply_json_dict(Json) )).
@@ -83,6 +93,12 @@ handle_driver(Driver, Request) :-
     api_endpoint(Request, [get],
                  ( parse_driver(Driver, ValidDriver),
                    driver_json(ValidDriver, Json),
+                   reply_json_dict(Json) )).
+
+handle_driver_laps(Driver, Request) :-
+    api_endpoint(Request, [get],
+                 ( parse_driver(Driver, ValidDriver),
+                   driver_laps_json(ValidDriver, Json),
                    reply_json_dict(Json) )).
 
 handle_driver_lap(Driver, Lap, Request) :-
@@ -111,6 +127,10 @@ handle_compounds(Request) :-
 handle_events(Request) :-
     api_endpoint(Request, [get],
                  ( events_json(Json), reply_json_dict(Json) )).
+
+handle_track_status(Request) :-
+    api_endpoint(Request, [get],
+                 ( track_status_json(Json), reply_json_dict(Json) )).
 
 handle_lap(Lap, Request) :-
     api_endpoint(Request, [get],
@@ -192,6 +212,9 @@ method_list(Methods, MethodText) :-
 %% Pure JSON builders
 %% ---------------------------------------------------------------------
 
+teams_json(_{teams: Teams}) :-
+    findall(Team, team(Team), Teams).
+
 drivers_json(_{drivers: Drivers}) :-
     findall(Json, driver_summary_json(_, Json), Drivers).
 
@@ -204,6 +227,13 @@ driver_summary_json(Driver, Json) :-
 driver_json(Driver, Json) :-
     driver_team(Driver, Team),
     total_time(Driver, TotalTime),
+    findall(Lap-Time,
+            lap_time(Driver, Lap, Time),
+            LapPairs),
+    keysort(LapPairs, SortedLaps),
+    findall(_{lap: Lap, time: Time},
+            member(Lap-Time, SortedLaps),
+            Laps),
     findall(_{compound: Compound, startLap: StartLap, endLap: EndLap},
             stint(Driver, Compound, StartLap, EndLap),
             Stints),
@@ -216,11 +246,22 @@ driver_json(Driver, Json) :-
             Events),
     driver_to_json(driver(Driver, Team), BaseJson),
     put_dict(_{totalTime: TotalTime,
+               laps: Laps,
                stints: Stints,
                pitStops: PitStops,
                events: Events},
              BaseJson,
              Json).
+
+driver_laps_json(Driver, Json) :-
+    findall(Lap-Time,
+            lap_time(Driver, Lap, Time),
+            LapPairs),
+    keysort(LapPairs, SortedLaps),
+    findall(_{lap: Lap, time: Time},
+            member(Lap-Time, SortedLaps),
+            Laps),
+    Json = _{driver: Driver, laps: Laps}.
 
 compounds_json(_{compounds: Compounds}) :-
     findall(_{compound: Compound,
@@ -234,6 +275,15 @@ events_json(_{events: Events}) :-
             ( event(Lap, Type, Driver, Details),
               event_to_json(event(Lap, Type, Driver, Details), Json) ),
             Events).
+
+track_status_json(_{trackStatus: Statuses}) :-
+    findall(Lap-Status,
+            track_status(Lap, Status),
+            Pairs),
+    keysort(Pairs, SortedPairs),
+    findall(_{lap: Lap, status: Status},
+            member(Lap-Status, SortedPairs),
+            Statuses).
 
 lap_json(Lap, Json) :-
     valid_lap(Lap),

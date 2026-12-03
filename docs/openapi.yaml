@@ -24,6 +24,98 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
 
+  /api/v1/teams:
+    get:
+      operationId: listTeamsV1
+      summary: List teams
+      responses:
+        '200':
+          description: Teams
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamsResponse'
+
+  /api/v1/drivers:
+    get:
+      operationId: listDriversV1
+      summary: List drivers with their team
+      responses:
+        '200':
+          description: Driver summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriversResponse'
+
+  /api/v1/drivers/{driver}:
+    get:
+      operationId: getDriverV1
+      summary: Driver detail with lap times and stints
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+      responses:
+        '200':
+          description: Driver detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Driver'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/drivers/{driver}/laps:
+    get:
+      operationId: getDriverLapsV1
+      summary: Lap times for one driver
+      parameters:
+        - $ref: '#/components/parameters/Driver'
+      responses:
+        '200':
+          description: Driver lap times
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverLapsResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/events:
+    get:
+      operationId: listEventsV1
+      summary: List race events
+      responses:
+        '200':
+          description: Race events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsResponse'
+
+  /api/v1/track-status:
+    get:
+      operationId: getTrackStatusV1
+      summary: List explicitly declared SC/VSC laps
+      responses:
+        '200':
+          description: Track status changes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackStatusResponse'
+
+  /api/v1/compounds:
+    get:
+      operationId: listCompoundsV1
+      summary: List tyre compounds and pace
+      responses:
+        '200':
+          description: Tyre compounds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompoundsResponse'
+
   /api/drivers:
     get:
       operationId: listDrivers
@@ -255,8 +347,12 @@ components:
       allOf:
         - $ref: '#/components/schemas/DriverSummary'
         - type: object
-          required: [stints, pitStops, events]
+          required: [laps, stints, pitStops, events]
           properties:
+            laps:
+              type: array
+              items:
+                $ref: '#/components/schemas/LapTime'
             stints:
               type: array
               items:
@@ -557,6 +653,86 @@ components:
             - type: 'null'
         text:
           type: string
+
+    Team:
+      type: string
+      enum: [ferrari, red_bull, mercedes, mclaren]
+
+    TeamsResponse:
+      type: object
+      required: [teams]
+      properties:
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/Team'
+
+    DriversResponse:
+      type: object
+      required: [drivers]
+      properties:
+        drivers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriverSummary'
+
+    LapTime:
+      type: object
+      required: [lap, time]
+      properties:
+        lap:
+          type: integer
+        time:
+          type: number
+          format: float
+
+    DriverLapsResponse:
+      type: object
+      required: [driver, laps]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        laps:
+          type: array
+          items:
+            $ref: '#/components/schemas/LapTime'
+
+    EventsResponse:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+
+    TrackStatusEntry:
+      type: object
+      required: [lap, status]
+      properties:
+        lap:
+          type: integer
+        status:
+          type: string
+          enum: [sc, vsc]
+
+    TrackStatusResponse:
+      type: object
+      required: [trackStatus]
+      properties:
+        trackStatus:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackStatusEntry'
+
+    CompoundsResponse:
+      type: object
+      required: [compounds]
+      properties:
+        compounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Compound'
 
     ErrorEnvelope:
       type: object

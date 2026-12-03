@@ -118,8 +118,13 @@ Prolog goals. The full contract lives in `docs/openapi.yaml`.
 swipl -g http_server -t halt api/server.pl
 
 curl http://localhost:8080/api/v1/health
-curl http://localhost:8080/api/drivers
-curl http://localhost:8080/api/drivers/leclerc/laps/3
+curl http://localhost:8080/api/v1/teams
+curl http://localhost:8080/api/v1/drivers
+curl http://localhost:8080/api/v1/drivers/leclerc
+curl http://localhost:8080/api/v1/drivers/leclerc/laps
+curl http://localhost:8080/api/v1/events
+curl http://localhost:8080/api/v1/track-status
+curl http://localhost:8080/api/v1/compounds
 curl http://localhost:8080/api/drivers/verstappen/best-strategy
 
 curl -X POST http://localhost:8080/api/explain \
@@ -139,7 +144,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 Expected output ends with All 72 tests passed for the domain suite and
-All 45 tests passed for the API adapter suite.
+All 53 tests passed for the API adapter suite.
 
 ## Documentation
 

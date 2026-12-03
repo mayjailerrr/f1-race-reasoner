@@ -27,6 +27,20 @@
 :- use_module(library(settings)).
 :- use_module(handlers).
 
+%% ---------------------------------------------------------------------
+%% Read-only v1 routes
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/teams), handle_teams, [method(*)]).
+:- http_handler(root(api/v1/drivers), handle_drivers, [method(*)]).
+:- http_handler(root(api/v1/drivers/Driver/laps), handle_driver_laps(Driver),
+                [method(*)]).
+:- http_handler(root(api/v1/drivers/Driver), handle_driver(Driver),
+                [method(*)]).
+:- http_handler(root(api/v1/events), handle_events, [method(*)]).
+:- http_handler(root(api/v1/'track-status'), handle_track_status, [method(*)]).
+:- http_handler(root(api/v1/compounds), handle_compounds, [method(*)]).
+
 
 %% http_server/0 is det.
 %
