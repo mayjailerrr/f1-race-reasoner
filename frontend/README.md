@@ -30,9 +30,10 @@ Vite proxies `/api` to `http://localhost:8080`. Copy `.env.example` to
 
 ```text
 src/
-├── app/                  # App shell, routing and bootstrap
+├── app/                  # App shell, providers, error boundary, routing
 ├── features/             # Feature modules
 └── shared/
+    ├── api/              # Typed fetch client and TanStack Query hooks
     ├── components/ui/    # shadcn/ui primitives
     └── lib/              # Shared utilities
 ```

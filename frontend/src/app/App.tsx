@@ -1,7 +1,8 @@
 import { Code2, Flag, Trophy } from 'lucide-react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
-import { Toaster, toast } from 'sonner'
+import { toast } from 'sonner'
 
+import { useHealth } from '@/shared/api/health'
 import { Button, buttonVariants } from '@/shared/components/ui/button'
 import {
   Card,
@@ -10,8 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/components/ui/card'
+import { Skeleton } from '@/shared/components/ui/skeleton'
 
 function HomePage() {
+  const health = useHealth()
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-6 py-16">
       <div className="flex flex-col gap-4">
@@ -62,6 +66,26 @@ function HomePage() {
             </Link>
           </CardContent>
         </Card>
+
+        <Card className="sm:col-span-2">
+          <CardHeader>
+            <CardTitle>Backend health</CardTitle>
+            <CardDescription>
+              Live response from <code className="font-mono">GET /api/v1/health</code>.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {health.isPending ? (
+              <Skeleton className="h-9 w-40" />
+            ) : health.isError ? (
+              <p className="text-sm text-destructive">{health.error.message}</p>
+            ) : (
+              <pre className="rounded-md bg-muted p-3 font-mono text-sm">
+                {JSON.stringify(health.data)}
+              </pre>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
@@ -99,8 +123,6 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
-
-        <Toaster richColors position="top-right" />
       </div>
     </BrowserRouter>
   )
