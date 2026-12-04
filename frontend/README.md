@@ -44,6 +44,7 @@ src/
 ├── features/explain/     # Penalty explanations and proof tree
 ├── features/legality/    # Lap legality form and violation results
 ├── features/race/        # Driver list and lap/stint detail
+├── features/strategy/    # Strategy explorer and comparison chart
 └── shared/
     ├── api/              # Typed fetch client and TanStack Query hooks
     ├── components/       # App-level and shadcn/ui components

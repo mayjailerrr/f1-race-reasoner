@@ -2,10 +2,10 @@ import { createBrowserRouter } from 'react-router-dom'
 
 import { AppLayout } from './layout'
 import { NotFoundPage } from './pages/not-found'
-import { StrategyPage } from './pages/strategy'
 import { ExplainPage } from '@/features/explain'
 import { LegalityPage } from '@/features/legality'
 import { RacePage } from '@/features/race'
+import { StrategyPage } from '@/features/strategy'
 
 export const router = createBrowserRouter([
   {

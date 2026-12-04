@@ -1,0 +1,407 @@
+import { AlertCircle, Check, Plus, RefreshCw, Timer, TrendingUp, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+
+import { useDrivers } from '@/features/race'
+import { Button } from '@/shared/components/ui/button'
+import { Label } from '@/shared/components/ui/label'
+import { Skeleton } from '@/shared/components/ui/skeleton'
+import { cn } from '@/shared/lib/utils'
+import { StrategyComparisonChart, type ComparisonStrategy } from './StrategyComparisonChart'
+import { StrategyTable } from './StrategyTable'
+import { compoundLabel, formatRaceTime, strategyKey, strategyLabel } from './format'
+import { useBestStrategy, useEvaluateStrategy, useLegalStrategies, type Strategy } from './hooks'
+
+const PAGE_SIZE = 20
+const MAX_COMPARISON = 5
+
+const COMPOUND_CLASSES: Record<string, string> = {
+  soft: 'bg-red-600/15 text-red-700 ring-red-600/25 dark:text-red-400',
+  medium: 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-400',
+  hard: 'bg-zinc-500/15 text-zinc-700 ring-zinc-500/25 dark:text-zinc-300',
+}
+
+const selectClassName =
+  'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
+
+function driverName(driver: string): string {
+  return driver
+    .split('_')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+function StrategyPills({ strategy }: { strategy: Strategy['strategy'] }) {
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {strategy.map((compound, index) => (
+        <span key={`${compound}-${index}`} className="inline-flex items-center gap-1.5">
+          {index > 0 ? <span className="text-xs text-muted-foreground">→</span> : null}
+          <span
+            className={cn(
+              'inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1',
+              COMPOUND_CLASSES[compound],
+            )}
+          >
+            {compoundLabel(compound)}
+          </span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function SelectedStrategyPanel({
+  selected,
+  evaluation,
+  isEvaluating,
+  evaluationError,
+  onRetry,
+  onAdd,
+  canAdd,
+  addDisabledReason,
+}: {
+  selected: Strategy | null
+  evaluation: { totalTime: number; pitStops: number } | undefined
+  isEvaluating: boolean
+  evaluationError: Error | null
+  onRetry: () => void
+  onAdd: () => void
+  canAdd: boolean
+  addDisabledReason: string | null
+}) {
+  if (!selected) {
+    return (
+      <section
+        aria-label="Selected strategy evaluation"
+        className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center"
+      >
+        <Timer className="size-8 text-muted-foreground" aria-hidden />
+        <div>
+          <h2 className="font-medium">Select a strategy</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Pick a row in the table to evaluate its total race time and pit stops.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  return (
+    <section
+      aria-label="Selected strategy evaluation"
+      aria-live="polite"
+      className="rounded-xl border bg-card p-5"
+    >
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        Selected strategy
+      </p>
+      <div className="mt-1">
+        <StrategyPills strategy={selected.strategy} />
+      </div>
+
+      {isEvaluating ? (
+        <div className="mt-5 flex flex-col gap-2" aria-busy="true">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="mt-2 h-8 w-full" />
+          <p className="text-sm text-muted-foreground">Evaluating strategy…</p>
+        </div>
+      ) : evaluationError ? (
+        <div
+          role="alert"
+          className="mt-5 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+            <p className="text-sm text-muted-foreground">{evaluationError.message}</p>
+          </div>
+          <Button className="mt-3" variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCw aria-hidden />
+            Try again
+          </Button>
+        </div>
+      ) : evaluation ? (
+        <div className="mt-5">
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg bg-muted/50 p-3">
+              <dt className="text-xs text-muted-foreground">Total time</dt>
+              <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">
+                {formatRaceTime(evaluation.totalTime)}
+              </dd>
+            </div>
+            <div className="rounded-lg bg-muted/50 p-3">
+              <dt className="text-xs text-muted-foreground">Pit stops</dt>
+              <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">
+                {evaluation.pitStops}
+              </dd>
+            </div>
+          </dl>
+
+          <Button className="mt-4 w-full" onClick={onAdd} disabled={!canAdd}>
+            <Plus aria-hidden />
+            Add to comparison
+          </Button>
+          {!canAdd && addDisabledReason ? (
+            <p className="mt-2 text-xs text-muted-foreground">{addDisabledReason}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function ComparisonPanel({
+  items,
+  onRemove,
+}: {
+  items: ComparisonStrategy[]
+  onRemove: (key: string) => void
+}) {
+  return (
+    <div className="rounded-xl border bg-card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="size-4 text-red-600" aria-hidden />
+          <h2 className="font-semibold tracking-tight">Comparison</h2>
+        </div>
+        <span className="font-mono text-xs text-muted-foreground">
+          {items.length} / {MAX_COMPARISON}
+        </span>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          Evaluate a strategy, then add it here. Up to {MAX_COMPARISON} strategies can be compared.
+        </p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-2" aria-label="Strategies in comparison">
+          {items.map((item) => {
+            const key = strategyKey(item.strategy)
+            return (
+              <li
+                key={key}
+                className="flex items-center gap-3 rounded-lg border bg-background/50 px-3 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <StrategyPills strategy={item.strategy} />
+                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                    {formatRaceTime(item.totalTime)}, {item.pitStops} pit
+                    {item.pitStops === 1 ? '' : 's'}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${strategyLabel(item.strategy)} from comparison`}
+                  onClick={() => onRemove(key)}
+                >
+                  <X aria-hidden />
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {items.length >= 2 ? (
+        <div className="mt-4">
+          <StrategyComparisonChart items={items} />
+        </div>
+      ) : (
+        <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+          <Check className="size-3.5" aria-hidden />
+          Add {2 - items.length} more strateg{items.length === 1 ? 'y' : 'ies'} to render the chart.
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function StrategyPage() {
+  const driversQuery = useDrivers()
+  const drivers = useMemo(() => driversQuery.data?.drivers ?? [], [driversQuery.data])
+  const [driverId, setDriverId] = useState('')
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<Strategy | null>(null)
+  const [comparison, setComparison] = useState<ComparisonStrategy[]>([])
+  const evaluate = useEvaluateStrategy()
+  const strategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE)
+  const bestQuery = useBestStrategy(driverId)
+
+  useEffect(() => {
+    if (!driverId && drivers.length > 0) {
+      setDriverId(drivers[0]!.driver)
+    }
+  }, [driverId, drivers])
+
+  const selectedKey = selected ? strategyKey(selected.strategy) : null
+  const evaluationError = evaluate.error instanceof Error ? evaluate.error : null
+  const comparisonKeys = new Set(comparison.map((item) => strategyKey(item.strategy)))
+  const isDuplicate = selected ? comparisonKeys.has(strategyKey(selected.strategy)) : false
+  const canAdd =
+    Boolean(selected && evaluate.data) && !isDuplicate && comparison.length < MAX_COMPARISON
+  const addDisabledReason =
+    comparison.length >= MAX_COMPARISON
+      ? `You can compare at most ${MAX_COMPARISON} strategies. Remove one first.`
+      : isDuplicate
+        ? 'This strategy is already in the comparison.'
+        : null
+
+  function handleDriverChange(event: ChangeEvent<HTMLSelectElement>) {
+    setDriverId(event.target.value)
+    setPage(1)
+    setSelected(null)
+    setComparison([])
+    evaluate.reset()
+  }
+
+  function handleSelect(strategy: Strategy) {
+    setSelected(strategy)
+    evaluate.mutate(strategy.strategy)
+  }
+
+  function handleAdd() {
+    if (!selected || !evaluate.data || !canAdd) {
+      return
+    }
+    setComparison((current) => [
+      ...current,
+      {
+        strategy: selected.strategy,
+        totalTime: evaluate.data.totalTime,
+        pitStops: evaluate.data.pitStops,
+      },
+    ])
+  }
+
+  function handleRemove(key: string) {
+    setComparison((current) => current.filter((item) => strategyKey(item.strategy) !== key))
+  }
+
+  const strategiesError = strategiesQuery.isError
+    ? strategiesQuery.error instanceof Error
+      ? strategiesQuery.error
+      : new Error('The strategy list could not be loaded.')
+    : null
+
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+      <header className="flex max-w-3xl flex-col gap-5 border-l-2 border-red-600 pl-5 sm:pl-7">
+        <div className="flex items-center gap-2 text-sm font-medium text-red-700 dark:text-red-400">
+          <Timer className="size-4" aria-hidden />
+          <code className="font-mono">/strategy</code>
+        </div>
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Strategy</h1>
+        <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          Browse the legal pit stop strategies for a driver, evaluate one, and compare the projected
+          total race times side by side.
+        </p>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+        <div className="flex flex-col gap-6">
+          <div className="rounded-xl border bg-card p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="strategy-driver">Driver</Label>
+                <select
+                  id="strategy-driver"
+                  className={cn(selectClassName)}
+                  value={driverId}
+                  onChange={handleDriverChange}
+                  disabled={driversQuery.isPending || driversQuery.isError}
+                >
+                  <option value="">
+                    {driversQuery.isPending ? 'Loading drivers…' : 'Select a driver'}
+                  </option>
+                  {drivers.map((driver) => (
+                    <option key={driver.driver} value={driver.driver}>
+                      {driverName(driver.driver)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm">
+                <p className="text-xs text-muted-foreground">Best legal strategy</p>
+                {bestQuery.isPending && driverId ? (
+                  <Skeleton className="mt-1 h-5 w-36" />
+                ) : bestQuery.data ? (
+                  <p className="mt-0.5 font-medium">
+                    {strategyLabel(bestQuery.data.strategy)}{' '}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {formatRaceTime(bestQuery.data.time)}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-muted-foreground">Unavailable</p>
+                )}
+              </div>
+            </div>
+
+            {driversQuery.isError ? (
+              <div
+                role="alert"
+                className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm"
+              >
+                <AlertCircle className="size-4 shrink-0 text-destructive" aria-hidden />
+                <span className="text-muted-foreground">
+                  {driversQuery.error instanceof Error
+                    ? driversQuery.error.message
+                    : 'Drivers could not be loaded.'}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="ml-auto"
+                  onClick={() => void driversQuery.refetch()}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          <StrategyTable
+            strategies={strategiesQuery.data?.strategies ?? []}
+            selectedKey={selectedKey}
+            onSelect={handleSelect}
+            isLoading={driversQuery.isPending || strategiesQuery.isFetching}
+            error={strategiesError}
+            onRetry={() => void strategiesQuery.refetch()}
+            page={page}
+            totalPages={strategiesQuery.data?.totalPages ?? 0}
+            total={strategiesQuery.data?.total ?? 0}
+            pageSize={PAGE_SIZE}
+            onPreviousPage={() => setPage((current) => Math.max(1, current - 1))}
+            onNextPage={() =>
+              setPage((current) =>
+                Math.min(strategiesQuery.data?.totalPages ?? current, current + 1),
+              )
+            }
+          />
+        </div>
+
+        <aside className="flex flex-col gap-6">
+          <SelectedStrategyPanel
+            selected={selected}
+            evaluation={evaluate.data}
+            isEvaluating={evaluate.isPending}
+            evaluationError={evaluationError}
+            onRetry={() => {
+              if (selected) {
+                evaluate.mutate(selected.strategy)
+              }
+            }}
+            onAdd={handleAdd}
+            canAdd={canAdd}
+            addDisabledReason={addDisabledReason}
+          />
+
+          <ComparisonPanel items={comparison} onRemove={handleRemove} />
+        </aside>
+      </div>
+    </section>
+  )
+}
