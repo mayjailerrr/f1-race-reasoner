@@ -8,6 +8,7 @@
 
 :- module(strategy, [
     max_stints/1,
+    race_laps/1,
     tire_age/3,
     legal_strategy/2,
     strategy_time/3,
