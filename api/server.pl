@@ -66,25 +66,26 @@
 %% ---------------------------------------------------------------------
 
 :- http_handler(root(api/v1/legality/check), handle_legality_check,
-                [method(post)]).
-:- http_handler(root(api/v1/penalty), handle_penalty_query, [method(post)]).
+                [method(post), method(options)]).
+:- http_handler(root(api/v1/penalty), handle_penalty_query,
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/legal), handle_legal_strategies,
-                [method(post)]).
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/evaluate), handle_strategy_evaluate,
-                [method(post)]).
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/best), handle_strategy_best,
-                [method(post)]).
+                [method(post), method(options)]).
 
 %% ---------------------------------------------------------------------
 %% Proof-tree explanation routes
 %% ---------------------------------------------------------------------
 
 :- http_handler(root(api/v1/explain/legality), handle_explain_legality,
-                [method(post)]).
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/penalty), handle_explain_penalty,
-                [method(post)]).
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/strategy), handle_explain_strategy,
-                [method(post)]).
+                [method(post), method(options)]).
 
 %% Catch-all must stay last.
 :- http_handler(root(.), handle_not_found, [method(*), prefix]).

@@ -10,6 +10,7 @@ React + TypeScript frontend for the F1 RaceReasoner HTTP API.
 - TanStack Query v5
 - Recharts + lucide-react + sonner
 - Vitest + Testing Library + MSW
+- Playwright + Chromium
 - ESLint + Prettier
 
 ## Scripts
@@ -19,11 +20,27 @@ npm run dev          # Vite dev server on http://localhost:5173
 npm run lint         # ESLint
 npm run check        # TypeScript check (tsc --noEmit)
 npm run test         # Vitest run with V8 coverage
+npm run test:e2e     # Playwright flows against docker compose
 npm run test:watch   # Vitest in watch mode
 npm run build        # Type-check and production build
 npm run format       # Prettier write
 npm run format:check # Prettier check
 ```
+
+## End-to-end tests
+
+Playwright starts the full stack from the repository root with
+`docker compose up --build -d --wait`, runs the five browser flows, and
+tears it down with `docker compose down -v`. Install Chromium once:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+The default target is `http://localhost:3000`. Host port overrides are
+available through `FRONTEND_PORT`, `PORT`, `VITE_API_URL`, and
+`FRONTEND_ORIGIN`; `E2E_BASE_URL` overrides the Playwright base URL.
 
 ## Testing
 

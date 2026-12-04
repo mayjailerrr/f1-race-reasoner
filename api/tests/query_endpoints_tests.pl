@@ -161,6 +161,28 @@ test(strategy_best_not_found) :-
     assert_error_code(Dict, "NOT_FOUND").
 
 %% ---------------------------------------------------------------------
+%% CORS preflight
+%% ---------------------------------------------------------------------
+
+test(cors_preflight_options) :-
+    test_url('/api/v1/strategy/legal', URL),
+    http_open(URL, Stream,
+              [ method(options),
+                request_header('Origin' = 'http://localhost:5173'),
+                request_header('Access-Control-Request-Method' = 'POST'),
+                request_header('Access-Control-Request-Headers' = 'content-type'),
+                status_code(Status),
+                header(access_control_allow_origin, Origin),
+                header(access_control_allow_methods, Methods),
+                header(access_control_allow_headers, AllowHeaders)
+              ]),
+    close(Stream),
+    Status == 200,
+    Origin == 'http://localhost:5173',
+    sub_atom(Methods, _, _, _, 'POST'),
+    sub_atom(AllowHeaders, _, _, _, 'content-type').
+
+%% ---------------------------------------------------------------------
 %% Error status mapping
 %% ---------------------------------------------------------------------
 
