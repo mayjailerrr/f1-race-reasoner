@@ -1,0 +1,25 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -f Dockerfile.backend -t f1-backend:ci .
+
+      - name: Build frontend image
+        run: docker build -f Dockerfile.frontend -t f1-frontend:ci ./frontend

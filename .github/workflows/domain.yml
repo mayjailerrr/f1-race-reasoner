@@ -1,0 +1,43 @@
+name: Domain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Domain tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install SWI-Prolog (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y swi-prolog
+
+      - name: Install SWI-Prolog (macOS)
+        if: runner.os == 'macOS'
+        run: brew install swi-prolog
+
+      - name: Install SWI-Prolog (Windows)
+        if: runner.os == 'Windows'
+        run: choco install swi-prolog --no-progress -y
+
+      - name: Verify SWI-Prolog
+        run: swipl --version
+
+      - name: Run domain tests
+        run: swipl -g run_tests -t halt tests/run_tests.pl

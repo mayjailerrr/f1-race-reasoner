@@ -1,0 +1,30 @@
+name: API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: API tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install SWI-Prolog
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y swi-prolog
+
+      - name: Verify SWI-Prolog
+        run: swipl --version
+
+      - name: Run API tests
+        run: swipl -g run_tests -t halt api/tests/run_api_tests.pl
