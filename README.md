@@ -145,6 +145,30 @@ curl -X POST http://localhost:8080/api/v1/explain/penalty \
 CORS allows `http://localhost:5173` and the origin in
 `FRONTEND_ORIGIN`. See `api/README.md` for API-specific details.
 
+## Docker Compose
+
+The full stack can be built and started with one command. Copy the
+example environment first, then bring both services up:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The frontend is available at http://localhost:3000 and the API at
+http://localhost:8080. The frontend waits for the backend healthcheck
+before starting. The example `.env` points the browser directly at the
+backend; leave `VITE_API_URL` empty to use the nginx `/api/` proxy
+instead.
+
+Stop and remove the stack with:
+
+```bash
+docker compose down
+```
+
+See [docker-compose.yml](docker-compose.yml) for the service definitions.
+
 ## Testing
 
 The project uses SWI-Prolog's native `plunit` framework. From the repository root:
