@@ -99,7 +99,7 @@ F1-RaceReasoner/
 │   ├── rules_legality.pl       # Legality rules with NAF
 │   ├── rules_penalties.pl      # Penalty assignment with cut
 │   ├── strategy.pl             # Strategy generation and evaluation
-│   ├── strategy_clpfd.pl       # CLP(FD) durations and decisecond time table
+│   ├── strategy_clpfd.pl       # CLP(FD) durations, time table, and optimizer
 │   ├── explanation.pl          # Meta-interpreter and SLD proof trees
 │   └── pretty_print.pl         # Readable proof-tree formatting
 ├── tests/                      # Domain plunit suites
@@ -232,7 +232,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 83 domain tests and 78 API tests.
+Expected counts: 87 domain tests and 78 API tests.
 
 Frontend checks and browser tests:
 

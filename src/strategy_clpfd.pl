@@ -11,14 +11,18 @@
     stint_time_table/3,
     compound_index/2,
     index_compound/2,
-    duration_indexed_stint_time/4
+    duration_indexed_stint_time/4,
+    minimize_strategy_time/3,
+    best_strategy_clpfd/3
 ]).
 
 :- use_module(library(clpfd)).
+:- use_module(library(lists)).
 :- use_module('../src/strategy', [
     race_laps/1,
     max_stints/1,
-    stint_time/3
+    stint_time/3,
+    legal_strategy/2
 ]).
 
 %% valid_durations(+NumStints, -Durations) is nondet.
@@ -128,3 +132,54 @@ stint_time_row(Compound, TotalLaps, Row) :-
         ),
         Row
     ).
+
+%% minimize_strategy_time(+Strategy, -Durations, -Time) is semidet.
+%
+%  Durations is the duration split for Strategy that minimizes the
+%  scaled race time, and Time is that total time in seconds including
+%  pit stops. The comparison is performed in integer deciseconds and
+%  converted to seconds only at the boundary.
+%
+%  Fails when Strategy has no valid duration model.
+%
+minimize_strategy_time(Strategy, Durations, Time) :-
+    minimize_strategy_scaled_time(Strategy, Durations, ScaledTime),
+    Time is ScaledTime / 10.
+
+minimize_strategy_scaled_time(Strategy, Durations, ScaledTime) :-
+    length(Strategy, NumStints),
+    NumStints > 0,
+    duration_indexed_stint_time(NumStints, Strategy, Indices, Times),
+    strategy:pit_stop_loss(Loss),
+    PitStopLossDs is round(10 * Loss),
+    findall(
+        TotalScaled-Durations,
+        ( valid_durations(NumStints, Durations),
+          Indices = Durations,
+          sum_list(Times, StintsScaled),
+          TotalScaled is StintsScaled + (NumStints - 1) * PitStopLossDs
+        ),
+        Candidates
+    ),
+    Candidates \= [],
+    sort(Candidates, [ScaledTime-Durations|_]).
+
+%% best_strategy_clpfd(+Driver, -Strategy, -Time) is semidet.
+%
+%  Strategy is the legal compound sequence for Driver with the minimum
+%  total race time under the CLP(FD) duration model, and Time is that
+%  time in seconds. This is a pedagogical alternative to
+%  strategy:best_strategy/3; it does not replace the existing even-split
+%  strategy model.
+%
+best_strategy_clpfd(Driver, Strategy, Time) :-
+    findall(
+        ScaledTime-Strategy,
+        ( legal_strategy(Driver, Strategy),
+          minimize_strategy_scaled_time(Strategy, _, ScaledTime)
+        ),
+        Candidates
+    ),
+    Candidates \= [],
+    sort(Candidates, [ScaledTime-Strategy|_]),
+    Time is ScaledTime / 10.

@@ -81,6 +81,12 @@ Rationale:
   `element/3` lookups. The floating-point formula remains the single
   source of truth; rounding error is at most 0.05 s. Compound rows are
   indexed `soft=1`, `medium=2`, `hard=3`.
+- **CLP(FD) alternative** `strategy_clpfd:best_strategy_clpfd/3` is a
+  pedagogical pipeline that minimizes over duration splits as well as
+  compound sequences. It is not a replacement for `best_strategy/3`,
+  which keeps the even-split model. For the base scenario it returns the
+  same optimal compound sequence; its time can differ by up to 0.1 s
+  because durations are optimized in deciseconds.
 
 `best_strategy/3` uses `findall/3` to collect every `Time-Strategy`
 pair and `sort/2` to order them. Because `Time` is the first argument

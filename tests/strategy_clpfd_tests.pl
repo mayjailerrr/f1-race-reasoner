@@ -3,6 +3,7 @@
 %% =====================================================================
 
 :- use_module('../src/strategy_clpfd').
+:- use_module('../data/base_scenario').
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 
@@ -92,5 +93,31 @@ test(element_lookup_matches_strategy_time) :-
     duration_indexed_stint_time(100, Compounds, Indices, Times),
     Indices = Durations,
     maplist(scaled_time_matches, Pairs, Times).
+
+% Test 12: The CLP(FD) optimum matches the existing optimum for every driver.
+test(best_strategy_clpfd_matches_existing_for_every_driver) :-
+    forall(
+        driver(Driver, _),
+        ( best_strategy_clpfd(Driver, Strategy, Time),
+          strategy:best_strategy(Driver, ExistingStrategy, ExistingTime),
+          Strategy == ExistingStrategy,
+          abs(Time - ExistingTime) =< 0.1
+        )
+    ).
+
+% Test 13: The returned strategy is legal according to the domain rules.
+test(best_strategy_clpfd_returns_legal_strategy) :-
+    once(best_strategy_clpfd(verstappen, Strategy, _)),
+    once(strategy:legal_strategy(verstappen, Strategy)).
+
+% Test 14: An unknown driver fails cleanly.
+test(best_strategy_clpfd_unknown_driver_fails) :-
+    \+ best_strategy_clpfd(unknown, _, _).
+
+% Test 15: The helper minimizes [medium, soft] to 9/6 and 1414.9 s.
+test(minimize_strategy_time_medium_soft) :-
+    minimize_strategy_time([medium, soft], Durations, Time),
+    Durations == [9, 6],
+    abs(Time - 1414.9) =< 0.1.
 
 :- end_tests(strategy_clpfd).
