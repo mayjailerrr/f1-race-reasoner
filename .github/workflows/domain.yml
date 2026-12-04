@@ -34,7 +34,14 @@ jobs:
 
       - name: Install SWI-Prolog (Windows)
         if: runner.os == 'Windows'
-        run: choco install swi-prolog --no-progress -y
+        shell: pwsh
+        run: |
+          choco install swi-prolog --no-progress -y
+          $swiplBin = 'C:\Program Files\swipl\bin'
+          if (-not (Test-Path (Join-Path $swiplBin 'swipl.exe'))) {
+            throw "SWI-Prolog was not found at $swiplBin"
+          }
+          $swiplBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - name: Verify SWI-Prolog
         run: swipl --version
