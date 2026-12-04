@@ -95,6 +95,33 @@ head of the sorted list is the optimum. `sort/2` also removes
 duplicates, which is harmless here (different strategies can have the
 same time, e.g. `[soft]` and `[hard,soft,medium]` both give 1434.0 s).
 
+### 3.1 CLP(FD) trade-off
+
+`demos/benchmark_clpfd.pl` compares `best_strategy/3` (generate-and-test
+over compound sequences with an even lap split) with
+`best_strategy_clpfd/3` (the same compound sequences plus enumeration of
+all valid duration splits). Run it from the repository root:
+
+```bash
+swipl -g run_benchmarks -t halt demos/benchmark_clpfd.pl
+```
+
+The benchmark is a one-shot report tool and is deliberately excluded
+from CI.
+
+The benchmark was written to test the hypothesis that CLP(FD) would be
+comparable at 15 laps and clearly faster at 50 laps because the search
+space grows with `laps^stints`. The measured numbers do not support that
+hypothesis for this implementation. `best_strategy/3` keeps the even
+split and is effectively constant-time, while `best_strategy_clpfd/3`
+enumerates `valid_durations/2` for every legal compound sequence. Its
+runtime therefore grows with the number of duration compositions:
+roughly 0.6 s per driver at 15 laps, 4.7 s at 30, and 22 s at 50 on the
+development machine, versus about 0.1 ms for the original pipeline. The
+CLP(FD) value here is declarative modelling and an explicit duration
+search, not a speedup. The trade-off is expressiveness and constraint
+reuse against runtime and a one-way dependency on `strategy.pl`.
+
 ## 4. Meta-interpreter limitations (`src/explanation.pl`)
 
 `solve/2` and `solve/3` build an SLD proof tree by treating clauses

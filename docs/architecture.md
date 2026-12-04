@@ -59,6 +59,23 @@ flowchart LR
 Dependencies point from clients and adapters toward the core and data. There is
 no arrow from `src/` or `data/` back to `api/` or `frontend/`.
 
+### 2.1 CLP(FD) alternative solver
+
+`src/strategy_clpfd.pl` is an optional, pedagogical solver. It imports
+`legal_strategy/2`, `race_laps/1`, `max_stints/1`, and `stint_time/3`
+from `src/strategy.pl`; `strategy.pl` never imports or calls the CLP(FD)
+module. The dependency is one-way:
+
+```text
+strategy_clpfd -> strategy -> data
+```
+
+The CLI, API, and frontend keep using `strategy:best_strategy/3`. The
+CLP(FD) path is exercised by its own tests and by the one-shot benchmark
+in `demos/benchmark_clpfd.pl`, which is not part of CI. This keeps the
+alternative solver isolated from the graded MVP and from the HTTP
+adapter.
+
 ## 3. Layer responsibilities
 
 | Layer             | Location                                                              | Responsibility                                                                                 | May depend on                                                   |

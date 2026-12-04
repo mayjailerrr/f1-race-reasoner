@@ -82,7 +82,8 @@ F1-RaceReasoner/
 ├── data/
 │   └── base_scenario.pl        # Synthetic race facts
 ├── demos/
-│   └── demo.pl                 # Guided 5-section CLI demo
+│   ├── demo.pl                 # Guided 5-section CLI demo
+│   └── benchmark_clpfd.pl      # One-shot CLP(FD) benchmark
 ├── docs/
 │   ├── architecture.md         # Hexagonal architecture and limitations
 │   ├── scope.md                # MVP scope and out-of-scope items
@@ -192,6 +193,12 @@ Run the self-contained 5-section tour:
 
 ```bash
 swipl -g demo -t halt demos/demo.pl
+```
+
+Run the one-shot CLP(FD) benchmark (not part of CI):
+
+```bash
+swipl -g run_benchmarks -t halt demos/benchmark_clpfd.pl
 ```
 
 ## HTTP API
