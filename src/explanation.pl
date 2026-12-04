@@ -19,6 +19,7 @@
 :- module(explanation, [
     solve/2,
     solve/3,
+    solve_with_subs/2,
     explain/2
     
 ]).
@@ -58,6 +59,63 @@ solve(Goal, Tree, MaxDepth) :-
 %
 solve(Context, Goal, Tree, MaxDepth) :-
     once(solve_goal(Context, Goal, Tree, MaxDepth)).
+
+%% solve_with_subs(+Goal, -EnrichedTree) is semidet.
+%
+%  EnrichedTree is the first proof of Goal in the v2 format:
+%
+%    proof_subs(OriginalGoal, BoundGoal, Kind, Children)
+%
+%  OriginalGoal is a copy of the goal before resolution, BoundGoal is the
+%  same term after success, Kind is one of fact, builtin, rule, conj, or
+%  neg, and Children is the list of child proofs. This predicate is
+%  additive: solve/2, solve/3, and explain/2 keep the original tree
+%  format.
+%
+solve_with_subs(Goal, EnrichedTree) :-
+    copy_term(Goal, OriginalGoal),
+    once(solve_subs(explanation, Goal, OriginalGoal, EnrichedTree, 100)).
+
+%% solve_subs(+Context, +Goal, +OriginalGoal, -EnrichedTree, +MaxDepth) is nondet.
+%
+%  Parallel meta-interpreter that preserves the original goal at every
+%  node. It follows the same control flow as solve_goal/4 but does not
+%  replace it.
+%
+solve_subs(_, _, _, _, 0) :- !, fail.
+solve_subs(_, true, OriginalGoal, proof_subs(OriginalGoal, true, builtin, []), _) :-
+    !.
+solve_subs(M, (A, B), OriginalGoal,
+           proof_subs(OriginalGoal, (A, B), conj, [PA, PB]), D) :-
+    !,
+    OriginalGoal = (OriginalA, OriginalB),
+    D1 is D - 1,
+    solve_subs(M, A, OriginalA, PA, D1),
+    solve_subs(M, B, OriginalB, PB, D1).
+solve_subs(M, \+ G, OriginalGoal,
+           proof_subs(OriginalGoal, \+ G, neg, []), D) :-
+    !,
+    OriginalGoal = (\+ OriginalG),
+    \+ solve_subs(M, G, OriginalG, _, D).
+solve_subs(M, Goal, OriginalGoal,
+           proof_subs(OriginalGoal, Goal, builtin, []), _) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    is_builtin_goal(Module, PlainGoal),
+    call(Module:PlainGoal).
+solve_subs(M, Goal, OriginalGoal,
+           proof_subs(OriginalGoal, Goal, fact, []), _) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    \+ is_builtin_goal(Module, PlainGoal),
+    clause(Module:PlainGoal, true).
+solve_subs(M, Goal, OriginalGoal,
+           proof_subs(OriginalGoal, Goal, rule, [BodyProof]), D) :-
+    resolve_goal(M, Goal, Module, PlainGoal),
+    \+ is_builtin_goal(Module, PlainGoal),
+    clause(Module:PlainGoal, Body),
+    Body \== true,
+    D1 is D - 1,
+    copy_term(Body, OriginalBody),
+    solve_subs(Module, Body, OriginalBody, BodyProof, D1).
 
 %% solve_goal(+Context, +Goal, -Tree, +MaxDepth) is nondet.
 %

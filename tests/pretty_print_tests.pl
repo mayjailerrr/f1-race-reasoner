@@ -7,22 +7,22 @@
 
 :- begin_tests(pretty_print).
 
-% Test 58: pretty_print/1 handles a fact leaf without crashing.
+% Test 1: pretty_print/1 handles a fact leaf without crashing.
 test(pretty_print_fact) :-
     solve(driver(leclerc, ferrari), Tree),
     with_output_to(string(_), pretty_print(Tree)).
 
-% Test 59: pretty_print/1 handles a rule with negation as failure.
+% Test 2: pretty_print/1 handles a rule with negation as failure.
 test(pretty_print_rule_negation) :-
     solve(is_legal_lap(leclerc, 32), Tree),
     with_output_to(string(_), pretty_print(Tree)).
 
-% Test 60: pretty_print/1 handles a conjunction node.
+% Test 3: pretty_print/1 handles a conjunction node.
 test(pretty_print_conjunction) :-
     solve((driver(leclerc, ferrari), team(ferrari)), Tree),
     with_output_to(string(_), pretty_print(Tree)).
 
-% Test 61: pretty_print/2 accepts a custom starting indent level.
+% Test 4: pretty_print/2 accepts a custom starting indent level.
 test(pretty_print_with_indent) :-
     solve(driver(leclerc, ferrari), Tree),
     with_output_to(string(_), pretty_print(Tree, 2)).
