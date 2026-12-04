@@ -47,9 +47,9 @@ first applicable penalty wins and Prolog does not backtrack into
 alternative penalty clauses. This models the FIA "one penalty per
 incident" convention and demonstrates cut for determinism.
 
-## 3. Strategy assumptions (`src/strategy.pl`)
+## 3. Strategy assumptions (`src/strategy.pl`, `src/strategy_clpfd.pl`)
 
-The strategy module works on the **synthetic** scenario, not on real
+The strategy modules work on the **synthetic** scenario, not on real
 FIA data. The following constants and modelling decisions apply:
 
 | Assumption | Value | Where |
@@ -60,6 +60,7 @@ FIA data. The following constants and modelling decisions apply:
 | Two-compound rule | Required | `legal_strategy/2` (NAF on `all_same_compound/1`) |
 | Lap split across stints | Even, extra lap(s) go to earlier stints | `stints_time/4` |
 | Degradation | Linear per lap, closed form `Laps*Base + Deg*Laps*(Laps-1)/2` | `stint_time/3` |
+| CLP(FD) time scale | Deciseconds: `round(10 * Time)` | `strategy_clpfd:stint_time_table/3` |
 
 Rationale:
 
@@ -76,6 +77,10 @@ Rationale:
 - **Linear degradation** avoids probabilistic/curved models (out of
   scope) while still penalising long stints on softs. The closed form
   is used instead of a loop to stay declarative and O(1).
+- **Integer time table** converts `stint_time/3` to deciseconds for
+  `element/3` lookups. The floating-point formula remains the single
+  source of truth; rounding error is at most 0.05 s. Compound rows are
+  indexed `soft=1`, `medium=2`, `hard=3`.
 
 `best_strategy/3` uses `findall/3` to collect every `Time-Strategy`
 pair and `sort/2` to order them. Because `Time` is the first argument

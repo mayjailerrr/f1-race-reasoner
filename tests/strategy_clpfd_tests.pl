@@ -3,30 +3,48 @@
 %% =====================================================================
 
 :- use_module('../src/strategy_clpfd').
+:- use_module(library(apply)).
 :- use_module(library(lists)).
+
+random_stint_pair(Compound-Duration) :-
+    random_between(1, 3, Index),
+    index_compound(Compound, Index),
+    random_between(1, 15, Duration).
+
+pairs_compounds([], []).
+pairs_compounds([Compound-_|Pairs], [Compound|Compounds]) :-
+    pairs_compounds(Pairs, Compounds).
+
+pairs_durations([], []).
+pairs_durations([_-Duration|Pairs], [Duration|Durations]) :-
+    pairs_durations(Pairs, Durations).
+
+scaled_time_matches(Compound-Duration, ScaledTime) :-
+    strategy:stint_time(Compound, Duration, Time),
+    abs(ScaledTime / 10 - Time) =< 0.1.
 
 :- begin_tests(strategy_clpfd).
 
-% Test 70: Two stints have 14 positive integer compositions of 15 laps.
+% Test 1: Two stints have 14 positive integer compositions of 15 laps.
 test(two_stints_have_fourteen_compositions) :-
     findall(D, valid_durations(2, D), All),
     length(All, 14),
     forall(member(Durations, All), length(Durations, 2)).
 
-% Test 71: Three stints have 91 positive integer compositions of 15 laps.
+% Test 2: Three stints have 91 positive integer compositions of 15 laps.
 test(three_stints_have_ninety_one_compositions) :-
     findall(D, valid_durations(3, D), All),
     length(All, 91),
     forall(member(Durations, All), length(Durations, 3)).
 
-% Test 72: Every generated duration list sums to the race length.
+% Test 3: Every generated duration list sums to the race length.
 test(durations_sum_to_race_laps) :-
     forall(
         ( member(NumStints, [1, 2, 3]), valid_durations(NumStints, Durations) ),
         ( sum_list(Durations, Total), Total =:= 15 )
     ).
 
-% Test 73: Every duration is an integer between 1 and the race length.
+% Test 4: Every duration is an integer between 1 and the race length.
 test(durations_are_bounded_integers) :-
     forall(
         ( member(NumStints, [1, 2, 3]), valid_durations(NumStints, Durations) ),
@@ -36,12 +54,43 @@ test(durations_are_bounded_integers) :-
         )
     ).
 
-% Test 74: A single stint covers the whole race.
+% Test 5: A single stint covers the whole race.
 test(single_stint_covers_race) :-
     once(valid_durations(1, [15])).
 
-% Test 75: More stints than max_stints/1 is rejected.
+% Test 6: More stints than max_stints/1 is rejected.
 test(rejects_more_than_max_stints) :-
     \+ valid_durations(4, _).
+
+% Test 7: One soft lap is 900 deciseconds.
+test(stint_time_table_soft_one_lap) :-
+    stint_time_table(soft, 1, ScaledTime),
+    ScaledTime =:= round(10 * 90.0).
+
+% Test 8: Eight soft laps match the closed-form degradation formula.
+test(stint_time_table_soft_eight_laps) :-
+    stint_time_table(soft, 8, ScaledTime),
+    ScaledTime =:= round(10 * (8 * 90.0 + 0.8 * 28)).
+
+% Test 9: Compound indices and their inverse agree.
+test(compound_index_roundtrip) :-
+    forall(compound_index(Compound, Index), index_compound(Compound, Index)).
+
+% Test 10: The element chain unifies when indices are ground.
+test(duration_indexed_unifies_without_label) :-
+    duration_indexed_stint_time(2, [soft, hard], Indices, Times),
+    Indices = [1, 14],
+    Times = [900, 13132].
+
+% Test 11: 100 random element lookups agree with strategy:stint_time/3.
+test(element_lookup_matches_strategy_time) :-
+    set_random(seed(20261204)),
+    length(Pairs, 100),
+    maplist(random_stint_pair, Pairs),
+    pairs_compounds(Pairs, Compounds),
+    pairs_durations(Pairs, Durations),
+    duration_indexed_stint_time(100, Compounds, Indices, Times),
+    Indices = Durations,
+    maplist(scaled_time_matches, Pairs, Times).
 
 :- end_tests(strategy_clpfd).
