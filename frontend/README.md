@@ -7,7 +7,9 @@ React + TypeScript frontend for the F1 RaceReasoner HTTP API.
 - Vite 5 + React 18 + TypeScript 5 (strict)
 - TailwindCSS 4 + shadcn/ui
 - React Router v6
+- TanStack Query v5
 - lucide-react + sonner
+- Vitest + Testing Library + MSW
 - ESLint + Prettier
 
 ## Scripts
@@ -16,10 +18,18 @@ React + TypeScript frontend for the F1 RaceReasoner HTTP API.
 npm run dev          # Vite dev server on http://localhost:5173
 npm run lint         # ESLint
 npm run check        # TypeScript check (tsc --noEmit)
+npm run test         # Vitest run with V8 coverage
+npm run test:watch   # Vitest in watch mode
 npm run build        # Type-check and production build
 npm run format       # Prettier write
 npm run format:check # Prettier check
 ```
+
+## Testing
+
+Tests use Vitest, Testing Library, and MSW. Unhandled API requests fail
+the test, so unit and integration tests do not touch the network. Coverage
+is written to `coverage/`.
 
 ## API proxy
 
