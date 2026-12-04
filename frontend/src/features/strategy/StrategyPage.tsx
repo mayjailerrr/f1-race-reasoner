@@ -6,19 +6,15 @@ import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
+import { BestStrategyPanel } from './BestStrategyPanel'
+import { CompoundChips } from './CompoundChips'
 import { StrategyComparisonChart, type ComparisonStrategy } from './StrategyComparisonChart'
 import { StrategyTable } from './StrategyTable'
-import { compoundLabel, formatRaceTime, strategyKey, strategyLabel } from './format'
-import { useBestStrategy, useEvaluateStrategy, useLegalStrategies, type Strategy } from './hooks'
+import { formatRaceTime, strategyKey, strategyLabel } from './format'
+import { useEvaluateStrategy, useLegalStrategies, type Strategy } from './hooks'
 
 const PAGE_SIZE = 20
 const MAX_COMPARISON = 5
-
-const COMPOUND_CLASSES: Record<string, string> = {
-  soft: 'bg-red-600/15 text-red-700 ring-red-600/25 dark:text-red-400',
-  medium: 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-400',
-  hard: 'bg-zinc-500/15 text-zinc-700 ring-zinc-500/25 dark:text-zinc-300',
-}
 
 const selectClassName =
   'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
@@ -28,26 +24,6 @@ function driverName(driver: string): string {
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
-}
-
-function StrategyPills({ strategy }: { strategy: Strategy['strategy'] }) {
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      {strategy.map((compound, index) => (
-        <span key={`${compound}-${index}`} className="inline-flex items-center gap-1.5">
-          {index > 0 ? <span className="text-xs text-muted-foreground">→</span> : null}
-          <span
-            className={cn(
-              'inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1',
-              COMPOUND_CLASSES[compound],
-            )}
-          >
-            {compoundLabel(compound)}
-          </span>
-        </span>
-      ))}
-    </span>
-  )
 }
 
 function SelectedStrategyPanel({
@@ -96,7 +72,7 @@ function SelectedStrategyPanel({
         Selected strategy
       </p>
       <div className="mt-1">
-        <StrategyPills strategy={selected.strategy} />
+        <CompoundChips strategy={selected.strategy} />
       </div>
 
       {isEvaluating ? (
@@ -183,7 +159,7 @@ function ComparisonPanel({
                 className="flex items-center gap-3 rounded-lg border bg-background/50 px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <StrategyPills strategy={item.strategy} />
+                  <CompoundChips strategy={item.strategy} />
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
                     {formatRaceTime(item.totalTime)}, {item.pitStops} pit
                     {item.pitStops === 1 ? '' : 's'}
@@ -226,7 +202,6 @@ export function StrategyPage() {
   const [comparison, setComparison] = useState<ComparisonStrategy[]>([])
   const evaluate = useEvaluateStrategy()
   const strategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE)
-  const bestQuery = useBestStrategy(driverId)
 
   useEffect(() => {
     if (!driverId && drivers.length > 0) {
@@ -301,42 +276,24 @@ export function StrategyPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
         <div className="flex flex-col gap-6">
           <div className="rounded-xl border bg-card p-5 sm:p-6">
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="strategy-driver">Driver</Label>
-                <select
-                  id="strategy-driver"
-                  className={cn(selectClassName)}
-                  value={driverId}
-                  onChange={handleDriverChange}
-                  disabled={driversQuery.isPending || driversQuery.isError}
-                >
-                  <option value="">
-                    {driversQuery.isPending ? 'Loading drivers…' : 'Select a driver'}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="strategy-driver">Driver</Label>
+              <select
+                id="strategy-driver"
+                className={cn(selectClassName)}
+                value={driverId}
+                onChange={handleDriverChange}
+                disabled={driversQuery.isPending || driversQuery.isError}
+              >
+                <option value="">
+                  {driversQuery.isPending ? 'Loading drivers…' : 'Select a driver'}
+                </option>
+                {drivers.map((driver) => (
+                  <option key={driver.driver} value={driver.driver}>
+                    {driverName(driver.driver)}
                   </option>
-                  {drivers.map((driver) => (
-                    <option key={driver.driver} value={driver.driver}>
-                      {driverName(driver.driver)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="rounded-lg border bg-muted/30 px-3 py-2 text-sm">
-                <p className="text-xs text-muted-foreground">Best legal strategy</p>
-                {bestQuery.isPending && driverId ? (
-                  <Skeleton className="mt-1 h-5 w-36" />
-                ) : bestQuery.data ? (
-                  <p className="mt-0.5 font-medium">
-                    {strategyLabel(bestQuery.data.strategy)}{' '}
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {formatRaceTime(bestQuery.data.time)}
-                    </span>
-                  </p>
-                ) : (
-                  <p className="mt-0.5 text-muted-foreground">Unavailable</p>
-                )}
-              </div>
+                ))}
+              </select>
             </div>
 
             {driversQuery.isError ? (
@@ -362,6 +319,8 @@ export function StrategyPage() {
               </div>
             ) : null}
           </div>
+
+          <BestStrategyPanel driver={driverId} />
 
           <StrategyTable
             strategies={strategiesQuery.data?.strategies ?? []}

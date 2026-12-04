@@ -21,14 +21,18 @@ function buildStrategies(): Strategy[] {
 
   for (const first of compounds) {
     for (const second of compounds) {
-      sets.push([first, second])
+      if (first !== second) {
+        sets.push([first, second])
+      }
     }
   }
 
   for (const first of compounds) {
     for (const second of compounds) {
       for (const third of compounds) {
-        sets.push([first, second, third])
+        if (new Set([first, second, third]).size > 1) {
+          sets.push([first, second, third])
+        }
       }
     }
   }
@@ -57,12 +61,14 @@ describe('StrategyPage', () => {
           totalPages: Math.ceil(strategies.length / body.pageSize),
         })
       }),
-      http.post('*/api/v1/strategy/best', () =>
-        HttpResponse.json({
-          strategy: strategies[0]!.strategy,
-          time: strategies[0]!.totalTime,
-        }),
-      ),
+      http.post('*/api/v1/strategy/best', async ({ request }) => {
+        const body = (await request.json()) as { driver: string }
+        const best = strategies[body.driver === 'hamilton' ? 1 : 0]!
+        return HttpResponse.json({
+          strategy: best.strategy,
+          time: best.totalTime,
+        })
+      }),
       http.post('*/api/v1/strategy/evaluate', async ({ request }) => {
         const body = (await request.json()) as { strategy: Compound[] }
         const key = body.strategy.join('>')
@@ -88,6 +94,23 @@ describe('StrategyPage', () => {
       expect(screen.getAllByRole('button', { name: /^Select / })).toHaveLength(10),
     )
     expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument()
+  })
+
+  it('shows the optimal strategy for the selected driver', async () => {
+    const user = userEvent.setup()
+    render(<StrategyPage />, { wrapper: createTestWrapper() })
+
+    const panel = await screen.findByRole('region', { name: 'Best legal strategy' })
+    expect(
+      await within(panel).findByText(formatRaceTime(strategies[0]!.totalTime)),
+    ).toBeInTheDocument()
+    expect(within(panel).getByText(/Explanation not available for this query/)).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Driver'), 'hamilton')
+
+    expect(
+      await within(panel).findByText(formatRaceTime(strategies[1]!.totalTime)),
+    ).toBeInTheDocument()
   })
 
   it('shows the evaluated time when a row is selected', async () => {
