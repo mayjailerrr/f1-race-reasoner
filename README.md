@@ -1,99 +1,184 @@
-# F1 RaceReasoner 🏎️
+# F1 RaceReasoner
 
-A declarative reasoning engine for Formula 1 race strategy and regulations, built with SWI-Prolog.
+A declarative reasoning engine for Formula 1 race strategy and regulations,
+built with SWI-Prolog and shipped with an HTTP/JSON API and a React web UI.
 
 ## Overview
 
-**F1 RaceReasoner** is a logic-based system designed to model a subset of Formula 1 race scenarios. It allows users to query the legality of on-track actions, determine applicable penalties, and evaluate race strategies. 
+**F1 RaceReasoner** models a synthetic Formula 1 race as a deductive database.
+It evaluates the legality of on-track actions, assigns penalties, generates and
+ranks pit-stop strategies, and explains every conclusion with an SLD proof tree
+produced by a custom meta-interpreter.
 
-Unlike imperative systems, this project focuses on the **"what"** rather than the **"how"**. It leverages Prolog's declarative nature, using facts, rules, and SLD resolution to deduce conclusions. It also features a metaprogramming component that returns a **proof tree explanation** for every query, making the reasoning process completely transparent and traceable.
+Unlike imperative systems, the project focuses on the **"what"** rather than the
+**"how"**. It uses facts, rules, lists, recursion, negation as failure, cut,
+arithmetic, and metaprogramming to derive answers. The web application and API
+are adapters over the same unchanged domain modules: they do not contain race
+logic and cannot execute arbitrary Prolog goals.
+
+The graded MVP is the Prolog CLI engine plus its tests and documentation. The
+HTTP API and React frontend are a post-MVP engineering extension.
 
 ## Features
 
-- **Race State Modeling:** drivers, laps, tire compounds, stints, and race events (Safety Car, VSC, track limits).
-- **Normative Reasoning:** evaluate if an action is legal or subject to a penalty based on a simplified F1 rulebook.
-- **Strategy Evaluation:** generate and compare legal pit stop strategies based on time and tire degradation.
-- **Explainable AI (XAI):** instead of just returning `true` or `false`, the system generates a readable proof tree using a custom meta-interpreter.
-- **Declarative Core:** facts, rules, lists, recursion, SLD resolution, negation as failure, cut, arithmetic, deductive databases and metaprogramming.
+- **Race state modeling:** drivers, teams, laps, tyre compounds, stints, pit
+  stops, race events, and Safety Car/VSC status.
+- **Normative reasoning:** legal/illegal lap checks, track limits, unsafe
+  releases, and overtaking under Safety Car or VSC.
+- **Penalty assignment:** deterministic penalty mapping using cut.
+- **Strategy evaluation:** legal pit-stop strategy generation, race-time
+  calculation, comparison, and optimal strategy search.
+- **Explainable AI (XAI):** structured SLD proof trees instead of only
+  `true`/`false` answers.
+- **HTTP/JSON API:** typed read, query, and explanation endpoints with
+  validation, timeouts, CORS, and a uniform error envelope.
+- **Web UI:** race overview, legality console, strategy explorer, and proof-tree
+  viewer with responsive and accessible layouts.
 
-## Tech Stack
+## Stack
 
-- **Language:** [SWI-Prolog](https://www.swi-prolog.org/)
-- **Paradigm:** Declarative Logic Programming
-- **Testing:** `plunit` (native SWI-Prolog test framework)
+| Layer                    | Technology                                                                |
+| ------------------------ | ------------------------------------------------------------------------- |
+| Domain                   | SWI-Prolog 9.0, `plunit`                                                  |
+| API                      | SWI-Prolog `http/http_server`, `http/json`, `http/http_cors`; OpenAPI 3.1 |
+| Frontend                 | React 18, TypeScript 5, Vite 5, React Router 6                            |
+| Frontend state and forms | TanStack Query 5, React Hook Form, Zod                                    |
+| Frontend UI              | TailwindCSS 4, shadcn/ui, lucide-react, Recharts                          |
+| Frontend tests           | Vitest, Testing Library, MSW, axe-core, Playwright                        |
+| Tooling                  | ESLint, Prettier, Docker, Docker Compose, GitHub Actions                  |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React frontend] -->|HTTP /api/v1| API[HTTP/JSON API]
+  CLI[Prolog CLI and demo] --> CORE[Domain core]
+  API --> CORE
+  API --> XAI[Meta-interpreter]
+  CLI --> XAI
+  CORE --> DATA[(data/base_scenario.pl)]
+  XAI --> CORE
+  XAI --> DATA
+```
+
+The domain core is inside the hexagon. The API and frontend are adapters around
+it. Dependencies point from adapters toward the core and static data; the core
+never imports the API or frontend. See [docs/architecture.md](docs/architecture.md)
+for the full layer map, dependency rules, and request flow.
 
 ## Project Structure
 
 ```text
 F1-RaceReasoner/
 ├── api/                        # HTTP/JSON adapter (extension)
-│   ├── server.pl               # SWI-Prolog HTTP server and all routes
+│   ├── server.pl               # Server lifecycle, CORS, and routes
 │   ├── handlers.pl             # HTTP handlers and error translation
 │   ├── validation.pl           # Typed request/path validation
-│   ├── views.pl                # Pure JSON response builders
+│   ├── views.pl                # Domain-query response builders
 │   ├── json_codec.pl           # Proof/event/strategy JSON encoding
 │   ├── errors.pl               # Uniform JSON error envelope
 │   ├── timeouts.pl             # Request time budget
 │   └── tests/                  # API adapter tests
-├── data/               
-│   └── base_scenario.pl        # Synthetic race facts (drivers, laps, events)
-├── demos/              
-│   └── demo.pl                 # Guided 5-section demo
-├── docs/               
+├── data/
+│   └── base_scenario.pl        # Synthetic race facts
+├── demos/
+│   └── demo.pl                 # Guided 5-section CLI demo
+├── docs/
+│   ├── architecture.md         # Hexagonal architecture and limitations
 │   ├── scope.md                # MVP scope and out-of-scope items
-│   ├── data-model.md           # Entities, predicates and arities
-│   ├── rules.md                # Rules, assumptions and limitations
+│   ├── data-model.md           # Entities, predicates, and arities
+│   ├── rules.md                # Rules, assumptions, and limitations
 │   ├── a11y.md                 # Responsive and accessibility baseline
 │   └── openapi.yaml            # HTTP API contract
-├── src/                
+├── frontend/                   # React + TypeScript web client (extension)
+│   ├── src/                    # App shell, features, shared UI, and tests
+│   ├── e2e/                    # Playwright browser flows
+│   └── README.md               # Frontend-specific commands
+├── src/                        # Declarative domain core
 │   ├── facts.pl                # Basic access predicates
-│   ├── rules_legality.pl       # Legality rules (with NAF)
-│   ├── rules_penalties.pl      # Penalty assignment (with cut)
+│   ├── rules_legality.pl       # Legality rules with NAF
+│   ├── rules_penalties.pl      # Penalty assignment with cut
 │   ├── strategy.pl             # Strategy generation and evaluation
-│   ├── explanation.pl          # Meta-interpreter (SLD proof trees)
-│   └── pretty_print.pl         # Readable proof tree formatting
-└── tests/              
-    ├── run_tests.pl            # Test suite entry point
-    └── *_tests.pl              # 72 tests across 8 modules
+│   ├── explanation.pl          # Meta-interpreter and SLD proof trees
+│   └── pretty_print.pl         # Readable proof-tree formatting
+├── tests/                      # Domain plunit suites
+├── docker-compose.yml          # Full-stack local deployment
+├── Dockerfile.backend
+└── Dockerfile.frontend
 ```
 
-## Getting Started
+## Quick Start
 
-### Prerequisites
+The fastest way to run the complete application is Docker Compose. It builds the
+backend and frontend, starts the API healthcheck, and serves the UI through nginx.
 
-You need SWI-Prolog installed on your system. 
-- **Windows:** `winget install --id SWI-Prolog.SWI-Prolog -e`
-- **macOS:** `brew install swi-prolog`
-- **Linux:** `sudo apt-get install swi-prolog`
+Requirements: Docker with the Compose plugin.
 
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/mayjailerrr/f1-race-reasoner.git
-   cd f1-race-reasoner
-   ```
-
-## Usage 
-
-Load any module from the repository root, for example:
 ```bash
+git clone https://github.com/mayjailerrr/f1-race-reasoner.git
+cd f1-race-reasoner
+docker compose up --build
+```
+
+Open:
+
+- UI: <http://localhost:3000>
+- API health: <http://localhost:8080/api/v1/health>
+- API contract: [docs/openapi.yaml](docs/openapi.yaml)
+
+The default configuration needs no `.env` file. Copy `.env.example` to `.env`
+to override the UI port, CORS origin, or browser-facing API URL. If you change
+`PORT`, update `VITE_API_URL` as well; the bundled nginx proxy expects the
+backend on internal port `8080`. Stop the stack with:
+
+```bash
+docker compose down
+```
+
+See [docker-compose.yml](docker-compose.yml) for the service definitions.
+
+## Development Mode
+
+For day-to-day development, run the backend and frontend separately.
+
+Requirements: SWI-Prolog 9.0 and Node.js 20+.
+
+```bash
+# Terminal 1: HTTP API on http://localhost:8080
+swipl -g http_server -t halt api/server.pl
+```
+
+```bash
+# Terminal 2: Vite dev server on http://localhost:5173
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite proxies `/api` to `http://localhost:8080`, so the browser can use relative
+API URLs. CORS also allows the Vite origin directly. If the backend runs on a
+different port, set `PORT` and update `frontend/vite.config.ts` or use
+`VITE_API_URL` in `frontend/.env`.
+
+Frontend-specific commands are documented in [frontend/README.md](frontend/README.md).
+API-specific details are documented in [api/README.md](api/README.md).
+
+## CLI Usage
+
+Load any domain module from the repository root. Examples:
+
+```prolog
 ?- [src/rules_penalties].
 ?- penalty(leclerc, 3, P).
 P = five_second_penalty.
 ```
 
-### Legal queries with explanation
-
-```bash
+```prolog
 ?- [src/explanation].
 ?- explain(penalty(hamilton, 7, P), Tree).
 ```
-This prints the SLD proof tree to stdout and unifies Tree with the structured term.
 
-### Strategy enumeration
-
-```bash
+```prolog
 ?- [src/strategy].
 ?- findall(S, legal_strategy(leclerc, S), All), length(All, N).
 N = 30.
@@ -102,94 +187,94 @@ S = [medium, soft],
 T = 1415.0.
 ```
 
-## Demo
+Run the self-contained 5-section tour:
 
-A self-contained 5-section tour of the system (scenario, legality, penalties, strategy, explainability):
 ```bash
 swipl -g demo -t halt demos/demo.pl
 ```
 
-## HTTP API (extension)
+## HTTP API
 
-The `api/` directory is an HTTP/JSON adapter over the unchanged domain
-modules. It exposes typed endpoints for drivers, laps, events,
-strategies, legality, penalties and proof-tree explanations. It never
-accepts arbitrary Prolog goals. The full contract lives in `docs/openapi.yaml`.
+The `api/` directory is an HTTP/JSON adapter over the unchanged domain modules.
+It exposes typed endpoints for drivers, laps, events, strategies, legality,
+penalties, and proof-tree explanations. It never accepts arbitrary Prolog goals.
+The complete contract lives in [docs/openapi.yaml](docs/openapi.yaml).
 
 ```bash
-# Start on port 8080 (or set PORT / pass --port)
+# Start the API directly (development)
 swipl -g http_server -t halt api/server.pl
 
 curl http://localhost:8080/api/v1/health
-curl http://localhost:8080/api/v1/teams
 curl http://localhost:8080/api/v1/drivers
-curl http://localhost:8080/api/v1/drivers/leclerc
 curl http://localhost:8080/api/v1/drivers/leclerc/laps
-curl http://localhost:8080/api/v1/events
-curl http://localhost:8080/api/v1/track-status
-curl http://localhost:8080/api/v1/compounds
-curl http://localhost:8080/api/drivers/verstappen/best-strategy
+```
 
+```bash
 curl -X POST http://localhost:8080/api/v1/legality/check \
   -H 'Content-Type: application/json' \
   -d '{"driver":"leclerc","lap":3}'
-
-curl -X POST http://localhost:8080/api/explain \
-  -H 'Content-Type: application/json' \
-  -d '{"kind":"penalty","driver":"leclerc","lap":3}'
 
 curl -X POST http://localhost:8080/api/v1/explain/penalty \
   -H 'Content-Type: application/json' \
   -d '{"driver":"hamilton","lap":7}'
 ```
 
-CORS allows `http://localhost:5173` and the origin in
-`FRONTEND_ORIGIN`. See `api/README.md` for API-specific details.
-
-## Docker Compose
-
-The full stack can be built and started with one command. Copy the
-example environment first, then bring both services up:
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-The frontend is available at http://localhost:3000 and the API at
-http://localhost:8080. The frontend waits for the backend healthcheck
-before starting. The example `.env` points the browser directly at the
-backend; leave `VITE_API_URL` empty to use the nginx `/api/` proxy
-instead.
-
-Stop and remove the stack with:
-
-```bash
-docker compose down
-```
-
-See [docker-compose.yml](docker-compose.yml) for the service definitions.
+CORS always allows `http://localhost:5173`; set `FRONTEND_ORIGIN` to add another
+origin. The legacy `/api/...` routes remain available for compatibility.
 
 ## Testing
 
-The project uses SWI-Prolog's native `plunit` framework. From the repository root:
+Domain and API suites use SWI-Prolog's native `plunit` framework:
 
 ```bash
 swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
-Expected output ends with All 72 tests passed for the domain suite and
-All 78 tests passed for the API adapter suite.
+
+Expected counts: 72 domain tests and 78 API tests.
+
+Frontend checks and browser tests:
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run check
+npm run test
+npx playwright install chromium
+npm run test:e2e
+```
+
+Expected counts: 28 Vitest tests and 22 Playwright tests. The Playwright suite
+starts and stops the Docker Compose stack automatically.
+
+## Project History
+
+- `v0.1-fase1` — Foundations: repository scaffold, synthetic race facts, basic
+  access predicates, scope/data-model docs, and the first `plunit` suite.
+- `v0.2-fase2` — Legality and penalties: track limits, unsafe releases, SC/VSC
+  overtaking, NAF-based legality rules, and deterministic penalties with cut.
+- `v0.3-fase3` — Strategy engine: tyre degradation, legal strategy generation,
+  race-time evaluation, and optimal strategy search.
+- `v0.4-fase4` — Explainability: meta-interpreter, SLD proof trees, readable
+  proof formatting, guided demo, rules documentation, and robustness fixes.
+- `v0.5-api` — HTTP/JSON adapter: typed read/query/explain endpoints, validation,
+  error envelope, request timeouts, CORS, and the OpenAPI contract.
+- `v0.6-frontend` — Web UI: app shell, race overview, legality console, strategy
+  explorer, proof-tree viewer, theme support, and frontend tests.
+- `v0.6.5-extension` — Delivery hardening: Docker images and Compose, GitHub
+  Actions, Playwright E2E flows, responsive/accessibility pass, and docs.
 
 ## Documentation
 
-- docs/scope.md — MVP scope and out-of-scope items
-
-- docs/data-model.md — entities, predicates and arities
-
-- docs/rules.md — rules, numeric assumptions and meta-interpreter limitations
-
-- docs/a11y.md — responsive and accessibility baseline
+- [docs/scope.md](docs/scope.md) — MVP scope and out-of-scope items
+- [docs/architecture.md](docs/architecture.md) — hexagonal layout, dependencies, request flow, and limitations
+- [docs/data-model.md](docs/data-model.md) — entities, predicates, and arities
+- [docs/rules.md](docs/rules.md) — rules, numeric assumptions, and meta-interpreter limitations
+- [docs/openapi.yaml](docs/openapi.yaml) — HTTP API contract
+- [docs/a11y.md](docs/a11y.md) — responsive and accessibility baseline
+- [api/README.md](api/README.md) — API-specific usage and endpoints
+- [frontend/README.md](frontend/README.md) — frontend commands and layout
 
 ## License
 

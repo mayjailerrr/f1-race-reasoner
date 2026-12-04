@@ -1,0 +1,176 @@
+# Architecture
+
+This document explains how F1 RaceReasoner is organized, which layers may depend
+on which, and where the current boundaries are. It is the map to read before
+changing the API or frontend.
+
+## 1. Design model
+
+F1 RaceReasoner uses a hexagonal (ports-and-adapters) layout around a Prolog
+domain core:
+
+- **Domain core:** `src/` plus `data/`. This is the stable part: race facts,
+  legality rules, penalties, strategy evaluation, and the proof-tree
+  meta-interpreter.
+- **Ports:** the exported predicates of the domain modules. Each module's export
+  list is the contract used by the CLI, the API, and the tests.
+- **Adapters:** `api/` translates HTTP/JSON to domain calls; `frontend/` is a
+  browser client that talks to the API. Neither adapter owns race logic.
+- **Static data:** `data/base_scenario.pl` is the synthetic race. There is no
+  database, persistence layer, or live timing feed.
+
+The important rule is dependency direction: adapters depend on the core, never
+the reverse. The core does not know that HTTP or React exist.
+
+## 2. Dependency diagram
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    UI[React frontend]
+    CLI[Prolog CLI and demo]
+  end
+
+  subgraph Adapters
+    API[api/: HTTP/JSON adapter]
+  end
+
+  subgraph Core
+    DOMAIN[src/: domain rules]
+    XAI[src/explanation.pl: meta-interpreter]
+  end
+
+  DATA[(data/base_scenario.pl: static facts)]
+  TESTS[Domain, API, and browser tests]
+
+  UI -->|HTTP /api/v1| API
+  API --> DOMAIN
+  API --> XAI
+  CLI --> DOMAIN
+  CLI --> XAI
+  XAI --> DOMAIN
+  DOMAIN --> DATA
+  XAI --> DATA
+  TESTS -.->|verify| DOMAIN
+  TESTS -.->|verify| API
+  TESTS -.->|verify| UI
+```
+
+Dependencies point from clients and adapters toward the core and data. There is
+no arrow from `src/` or `data/` back to `api/` or `frontend/`.
+
+## 3. Layer responsibilities
+
+| Layer             | Location                                                              | Responsibility                                                                                 | May depend on                                                   |
+| ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Static data       | `data/base_scenario.pl`                                               | Teams, drivers, compounds, laps, stints, pit stops, events, track status                       | Nothing                                                         |
+| Facts and queries | `src/facts.pl`                                                        | Basic access rules: on-track checks, total time, current tyre, driver team, stint/event lookup | Data                                                            |
+| Legality          | `src/rules_legality.pl`                                               | Track limits, legal laps, unsafe releases, SC/VSC overtaking, illegal actions                  | Data, facts                                                     |
+| Penalties         | `src/rules_penalties.pl`                                              | Deterministic mapping from illegal action to penalty                                           | Legality                                                        |
+| Strategy          | `src/strategy.pl`                                                     | Tyre age, legal strategy generation, race-time evaluation, best strategy                       | Data, facts                                                     |
+| Explanation       | `src/explanation.pl`, `src/pretty_print.pl`                           | SLD meta-interpreter, proof-tree construction, human-readable rendering                        | Data, domain modules                                            |
+| HTTP adapter      | `api/server.pl`                                                       | Server lifecycle, routes, CORS                                                                 | Handlers                                                        |
+| HTTP adapter      | `api/handlers.pl`                                                     | Request orchestration, domain calls, error translation                                         | Domain, explanation, views, validation, codec, errors, timeouts |
+| HTTP adapter      | `api/validation.pl`                                                   | Parse and validate typed inputs; reject unknown drivers, laps, strategies                      | Data, facts, strategy, errors                                   |
+| HTTP adapter      | `api/views.pl`                                                        | Compose domain queries into response payloads                                                  | Domain, explanation, codec, validation, errors                  |
+| HTTP adapter      | `api/json_codec.pl`                                                   | Convert terms to/from the documented JSON wire format                                          | Data                                                            |
+| HTTP adapter      | `api/errors.pl`                                                       | Uniform error taxonomy and JSON error envelope                                                 | HTTP JSON library                                               |
+| HTTP adapter      | `api/timeouts.pl`                                                     | Request time budget and timeout-to-error translation                                           | Errors, `library(time)`                                         |
+| Frontend app      | `frontend/src/app`                                                    | Shell, routing, providers, theme, error/loading boundaries                                     | Features, shared                                                |
+| Frontend features | `frontend/src/features/{race,legality,strategy,explain}`              | Page-level UI and TanStack Query hooks                                                         | Shared API, shared UI                                           |
+| Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
+| Tests             | `tests/`, `api/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, component, and browser verification                                           | Layer under test                                                |
+
+## 4. Request flow
+
+Read-only example, `GET /api/v1/drivers/leclerc/laps`:
+
+1. nginx (Docker) or Vite (development) forwards `/api/...` to the Prolog server.
+2. `api/server.pl` dispatches the route to `handle_driver_laps/2`.
+3. `api/handlers.pl` validates the driver through `api/validation.pl`.
+4. `api/views.pl` calls `src/facts.pl` / `data/base_scenario.pl`.
+5. `api/json_codec.pl` converts the result to the documented JSON shape.
+6. `api/handlers.pl` replies with JSON; failures use the envelope from
+   `api/errors.pl`.
+
+Typed query example, `POST /api/v1/explain/penalty`:
+
+1. The browser sends an `application/json` body with a driver and lap.
+2. `api/validation.pl` checks the body shape and domain values.
+3. `api/views.pl` calls `src/explanation.pl` for one proof tree.
+4. `api/json_codec.pl` serializes the proof tree.
+5. `api/timeouts.pl` guarantees the handler stays within its time budget.
+
+The frontend never sends a Prolog goal. It sends typed values such as a driver
+atom, a lap integer, or a strategy list. The API rejects anything outside the
+documented schema.
+
+## 5. Extension invariants
+
+These rules keep the architecture honest:
+
+- `api/` and `frontend/` must not modify `src/` or `data/`. If the API needs a
+  capability, it adapts to the existing exports.
+- No endpoint accepts arbitrary Prolog text or executes a caller-supplied goal.
+- Race data is static. The API and UI must not imply live timing or real-time
+  race state.
+- The domain core remains usable from the CLI without the API or frontend.
+- The API is the only HTTP boundary. The frontend has no direct Prolog access.
+- Domain tests remain independent of Docker, Node.js, and the browser.
+
+## 6. Known limitations
+
+The meta-interpreter is deliberately small. The full list lives in
+[`docs/rules.md` §4](rules.md#4-meta-interpreter-limitations); the architectural
+consequences are:
+
+- **Cut is not interpreted.** Cuts execute correctly, but the proof tree does
+  not show where the cut fired.
+- **Negation is shallow.** `\+ G` becomes `not_provable(G)`; the tree does not
+  explain every failing subgoal.
+- **Built-ins are opaque.** Built-ins, including `findall/3`, are tagged and
+  executed but not expanded. Consequently the API can explain
+  `legal_strategy/2`, but not the internal enumeration behind
+  `strategy_time/3` or `best_strategy/3`.
+- **One proof, not all proofs.** Public explanation predicates return the first
+  complete derivation, not a proof enumerator.
+- **Depth budget.** `solve/2` defaults to a maximum depth of 100. Generative
+  goals can be bounded explicitly with `solve/3`.
+- **Module-aware resolution.** The meta-interpreter follows rule bodies in the
+  module that defines them, so private helpers remain explainable without being
+  exported for the API.
+
+Additional application-level limitations:
+
+- The scenario is synthetic and static; it is not a full FIA simulator.
+- The system is deterministic and has no probabilistic reasoning.
+- There is no authentication, persistence, multi-race state, or live data.
+- The web UI is a post-MVP extension, not part of the graded MVP.
+
+## 7. Deployment and verification
+
+`docker-compose.yml` builds two services:
+
+- `backend`: SWI-Prolog API on `${PORT:-8080}`, with `/api/v1/health` as its
+  healthcheck.
+- `frontend`: multi-stage Vite build served by nginx on
+  `${FRONTEND_PORT:-3000}`. nginx proxies `/api/` to `backend:8080`.
+
+The default frontend build uses relative API URLs, so the browser talks to the
+same origin and nginx handles the proxy. Setting `VITE_API_URL` makes the
+browser call the backend directly; in that case CORS must allow the frontend
+origin. The nginx proxy targets the backend's internal port `8080`, so keep
+`PORT=8080` for the proxied setup or set `VITE_API_URL` when overriding `PORT`.
+
+CI is split by layer: `.github/workflows/domain.yml` runs `plunit`,
+`api.yml` runs the API suite, `frontend.yml` runs lint/typecheck/Vitest/build,
+and `docker.yml` builds both images.
+
+## 8. Where to start
+
+- Runtime and development commands: [`README.md`](../README.md)
+- API contract: [`docs/openapi.yaml`](openapi.yaml)
+- API-specific behavior: [`api/README.md`](../api/README.md)
+- Frontend layout and commands: [`frontend/README.md`](../frontend/README.md)
+- Scope boundaries: [`docs/scope.md`](scope.md)
+- Rule assumptions: [`docs/rules.md`](rules.md)
