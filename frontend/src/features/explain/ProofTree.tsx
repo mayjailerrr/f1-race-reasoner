@@ -123,7 +123,7 @@ function ProofNodeItem({
   )
 }
 
-export function ProofTree({ tree }: { tree: ProofNode }) {
+export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; label?: string }) {
   const containerRef = useRef<HTMLUListElement>(null)
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(collectPaths(tree)))
   const [focusedPath, setFocusedPath] = useState('0')
@@ -250,7 +250,7 @@ export function ProofTree({ tree }: { tree: ProofNode }) {
     <ul
       ref={containerRef}
       role="tree"
-      aria-label="Penalty proof tree"
+      aria-label={label}
       className="flex max-h-[32rem] flex-col gap-0.5 overflow-auto rounded-xl border bg-card p-2"
       onKeyDown={handleKeyDown}
     >

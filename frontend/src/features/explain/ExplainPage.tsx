@@ -1,27 +1,9 @@
-import { GitBranch, Scale } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { GitBranch } from 'lucide-react'
 
-import { buttonVariants } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
+import { LegalityExplainer } from './LegalityExplainer'
 import { PenaltyExplainer } from './PenaltyExplainer'
-
-function LegalityPlaceholder() {
-  return (
-    <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-8 text-center">
-      <Scale className="size-8 text-muted-foreground" aria-hidden />
-      <div>
-        <h2 className="font-medium">Legality explanations are coming next</h2>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Use the Legality console to check whether a lap is legal while this proof view is being
-          wired.
-        </p>
-      </div>
-      <Link to="/legality" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-        Open Legality
-      </Link>
-    </div>
-  )
-}
+import { StrategyExplainer } from './StrategyExplainer'
 
 export function ExplainPage() {
   return (
@@ -33,22 +15,27 @@ export function ExplainPage() {
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Explain</h1>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Inspect the SLD proof tree behind a penalty decision. Every node shows the goal, its rule
-          kind, and the resolution steps that led to the conclusion.
+          Inspect the SLD proof tree behind legality checks, penalty decisions, and legal pit stop
+          strategies. Every node shows the goal, its rule kind, and the resolution steps that led to
+          the conclusion.
         </p>
       </header>
 
-      <Tabs defaultValue="penalty" className="gap-5">
+      <Tabs defaultValue="legality" className="gap-5">
         <TabsList aria-label="Explanation type">
-          <TabsTrigger value="penalty">Penalty</TabsTrigger>
           <TabsTrigger value="legality">Legality</TabsTrigger>
+          <TabsTrigger value="penalty">Penalty</TabsTrigger>
+          <TabsTrigger value="strategy">Strategy</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="legality">
+          <LegalityExplainer />
+        </TabsContent>
         <TabsContent value="penalty">
           <PenaltyExplainer />
         </TabsContent>
-        <TabsContent value="legality">
-          <LegalityPlaceholder />
+        <TabsContent value="strategy">
+          <StrategyExplainer />
         </TabsContent>
       </Tabs>
     </section>

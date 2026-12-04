@@ -8,7 +8,7 @@ React + TypeScript frontend for the F1 RaceReasoner HTTP API.
 - TailwindCSS 4 + shadcn/ui
 - React Router v6
 - TanStack Query v5
-- lucide-react + sonner
+- Recharts + lucide-react + sonner
 - Vitest + Testing Library + MSW
 - ESLint + Prettier
 
@@ -41,12 +41,13 @@ Vite proxies `/api` to `http://localhost:8080`. Copy `.env.example` to
 ```text
 src/
 ├── app/                  # Shell, router, pages, providers, theme
-├── features/explain/     # Penalty explanations and proof tree
+├── features/explain/     # Legality, penalty, and strategy proof viewers
 ├── features/legality/    # Lap legality form and violation results
 ├── features/race/        # Driver list and lap/stint detail
 ├── features/strategy/    # Strategy explorer and comparison chart
 └── shared/
     ├── api/              # Typed fetch client and TanStack Query hooks
     ├── components/       # App-level and shadcn/ui components
+    ├── config/           # Shared external links
     └── lib/              # Shared utilities
 ```

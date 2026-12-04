@@ -1,13 +1,11 @@
 import { AlertCircle, Info, RefreshCw, Trophy } from 'lucide-react'
 
 import { Button } from '@/shared/components/ui/button'
+import { RULES_SECTION_4_URL } from '@/shared/config/links'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { CompoundChips } from './CompoundChips'
 import { formatRaceTime } from './format'
 import { useBestStrategy } from './hooks'
-
-const LIMITATIONS_URL =
-  'https://github.com/mayjailerrr/f1-race-reasoner/blob/main/docs/rules.md#4-meta-interpreter-limitations'
 
 function BestStrategyLoading() {
   return (
@@ -92,7 +90,7 @@ export function BestStrategyPanel({ driver }: { driver: string }) {
         <span>
           Explanation not available for this query. See{' '}
           <a
-            href={LIMITATIONS_URL}
+            href={RULES_SECTION_4_URL}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-foreground underline underline-offset-2 hover:text-red-700 dark:hover:text-red-400"

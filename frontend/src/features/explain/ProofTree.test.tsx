@@ -39,7 +39,7 @@ const proofTree: ProofNode = {
 
 describe('ProofTree', () => {
   it('renders every documented kind with tree semantics', () => {
-    render(<ProofTree tree={proofTree} />)
+    render(<ProofTree tree={proofTree} label="Penalty proof tree" />)
 
     expect(screen.getByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
     expect(screen.getAllByRole('treeitem').length).toBeGreaterThan(5)

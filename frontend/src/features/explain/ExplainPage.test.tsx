@@ -1,18 +1,31 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { server } from '@/test/msw-server'
 import { createTestWrapper } from '@/test/utils'
 import { ExplainPage } from './ExplainPage'
 
 const drivers = [
+  { driver: 'verstappen', team: 'red_bull', totalTime: 1470.7 },
   { driver: 'hamilton', team: 'mercedes', totalTime: 1477.2 },
   { driver: 'leclerc', team: 'ferrari', totalTime: 1479.7 },
 ]
 
-const proofTree = {
+const legalityProof = {
+  goal: 'fully_legal_lap(verstappen,1)',
+  kind: 'rule',
+  children: [
+    {
+      goal: 'current_tyre(verstappen,1,medium)',
+      kind: 'fact',
+      children: [],
+    },
+  ],
+}
+
+const penaltyProof = {
   goal: 'penalty(hamilton,7,drive_through)',
   kind: 'rule',
   children: [
@@ -24,56 +37,177 @@ const proofTree = {
   ],
 }
 
-async function selectDriverAndLap(driver: string, lap: string) {
-  const user = userEvent.setup()
-  render(<ExplainPage />, { wrapper: createTestWrapper() })
-
-  await screen.findByRole('option', { name: driver === 'hamilton' ? 'Hamilton' : 'Leclerc' })
-  await user.selectOptions(screen.getByLabelText('Driver'), driver)
-  await user.type(screen.getByLabelText('Lap'), lap)
-  await user.click(screen.getByRole('button', { name: 'Explain penalty' }))
-
-  return user
+const strategyProof = {
+  goal: 'legal_strategy(leclerc,[soft,hard])',
+  kind: 'rule',
+  children: [
+    {
+      goal: 'stint_length(soft,1)',
+      kind: 'fact',
+      children: [],
+    },
+  ],
 }
 
-describe('ExplainPage penalty tab', () => {
+function renderPage() {
+  return render(<ExplainPage />, { wrapper: createTestWrapper() })
+}
+
+async function selectDriver(
+  panel: HTMLElement,
+  user: ReturnType<typeof userEvent.setup>,
+  driver: string,
+) {
+  await within(panel).findByRole('option', {
+    name: driver === 'verstappen' ? 'Verstappen' : driver === 'hamilton' ? 'Hamilton' : 'Leclerc',
+  })
+  await user.selectOptions(within(panel).getByLabelText('Driver'), driver)
+}
+
+describe('ExplainPage', () => {
   beforeEach(() => {
     server.use(http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })))
   })
 
-  it('renders the penalty and proof tree nodes', async () => {
-    server.use(
-      http.post('*/api/v1/explain/penalty', async ({ request }) => {
-        const body = (await request.json()) as { driver: string; lap: number }
-        if (body.driver === 'hamilton' && body.lap === 7) {
-          return HttpResponse.json({ proofTree })
-        }
-        return HttpResponse.json({ proofTree: null, reason: 'no_proof' })
-      }),
-    )
+  it('switches between legality, penalty, and strategy tabs', async () => {
+    const user = userEvent.setup()
+    renderPage()
 
-    await selectDriverAndLap('hamilton', '7')
+    expect(await screen.findByRole('button', { name: 'Explain legality' })).toBeInTheDocument()
 
-    expect(await screen.findByText('Drive-through penalty')).toBeInTheDocument()
-    expect(screen.getByText('drive_through')).toBeInTheDocument()
-    expect(await screen.findByText('penalty(hamilton,7,drive_through)')).toBeInTheDocument()
-    expect(screen.getByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
-    const treeItems = screen.getAllByRole('treeitem')
-    expect(treeItems.length).toBeGreaterThan(1)
-    expect(treeItems[0]).toHaveTextContent('penalty(hamilton,7,drive_through)')
-    expect(treeItems[1]).toHaveTextContent('fact')
+    await user.click(screen.getByRole('tab', { name: 'Penalty' }))
+    expect(await screen.findByRole('button', { name: 'Explain penalty' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Strategy' }))
+    expect(await screen.findByRole('button', { name: 'Explain strategy' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Legality' }))
+    expect(await screen.findByRole('button', { name: 'Explain legality' })).toBeInTheDocument()
   })
 
-  it('shows the no-proof message without a tree', async () => {
+  it('renders a legality proof tree on success', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
+    )
+    renderPage()
+
+    const panel = screen.getByRole('tabpanel')
+    await selectDriver(panel, user, 'verstappen')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+
+    const tree = await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(within(tree).getAllByText(/fully_legal_lap/).length).toBeGreaterThan(0)
+  })
+
+  it('renders a penalty proof tree on success', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/api/v1/explain/penalty', () => HttpResponse.json({ proofTree: penaltyProof })),
+    )
+    renderPage()
+
+    await user.click(screen.getByRole('tab', { name: 'Penalty' }))
+    const panel = await screen.findByRole('tabpanel')
+    await selectDriver(panel, user, 'hamilton')
+    await user.type(within(panel).getByLabelText('Lap'), '7')
+    await user.click(within(panel).getByRole('button', { name: 'Explain penalty' }))
+
+    expect(await within(panel).findByText('Drive-through penalty')).toBeInTheDocument()
+    const tree = await within(panel).findByRole('tree', { name: 'Penalty proof tree' })
+    expect(within(tree).getAllByText(/penalty\(hamilton,7,drive_through\)/).length).toBeGreaterThan(
+      0,
+    )
+  })
+
+  it('shows the no-proof message when a penalty is not provable', async () => {
+    const user = userEvent.setup()
     server.use(
       http.post('*/api/v1/explain/penalty', () =>
         HttpResponse.json({ proofTree: null, reason: 'no_proof' }),
       ),
     )
+    renderPage()
 
-    await selectDriverAndLap('leclerc', '32')
+    await user.click(screen.getByRole('tab', { name: 'Penalty' }))
+    const panel = await screen.findByRole('tabpanel')
+    await selectDriver(panel, user, 'leclerc')
+    await user.type(within(panel).getByLabelText('Lap'), '32')
+    await user.click(within(panel).getByRole('button', { name: 'Explain penalty' }))
 
-    expect(await screen.findByText('No proof found: the goal is not provable')).toBeInTheDocument()
-    expect(screen.queryByRole('tree')).not.toBeInTheDocument()
+    expect(
+      await within(panel).findByText('No proof found: the goal is not provable'),
+    ).toBeInTheDocument()
+    expect(within(panel).getByText('reason: no_proof')).toBeInTheDocument()
+    expect(within(panel).queryByRole('tree')).not.toBeInTheDocument()
+  })
+
+  it('renders a strategy proof tree on success', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/api/v1/explain/strategy', () => HttpResponse.json({ proofTree: strategyProof })),
+    )
+    renderPage()
+
+    await user.click(screen.getByRole('tab', { name: 'Strategy' }))
+    const panel = await screen.findByRole('tabpanel')
+    await selectDriver(panel, user, 'leclerc')
+    await user.click(within(panel).getByRole('button', { name: 'Explain strategy' }))
+
+    const tree = await within(panel).findByRole('tree', { name: 'Strategy proof tree' })
+    expect(within(tree).getAllByText(/legal_strategy\(leclerc/).length).toBeGreaterThan(0)
+    expect(within(panel).getByText(/strategy_time\/3/)).toBeInTheDocument()
+  })
+
+  it('shows the not-explainable reason for opaque strategy helpers', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/api/v1/explain/strategy', () =>
+        HttpResponse.json({ proofTree: null, reason: 'not_explainable' }),
+      ),
+    )
+    renderPage()
+
+    await user.click(screen.getByRole('tab', { name: 'Strategy' }))
+    const panel = await screen.findByRole('tabpanel')
+    await selectDriver(panel, user, 'leclerc')
+    await user.click(within(panel).getByRole('button', { name: 'Explain strategy' }))
+
+    expect(await within(panel).findByText('Proof not explainable')).toBeInTheDocument()
+    expect(within(panel).getByText('reason: not_explainable')).toBeInTheDocument()
+    expect(within(panel).queryByRole('tree')).not.toBeInTheDocument()
+  })
+
+  it('exports the proof tree as a non-empty Markdown Blob', async () => {
+    const user = userEvent.setup()
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    server.use(
+      http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
+    )
+    renderPage()
+
+    const panel = screen.getByRole('tabpanel')
+    await selectDriver(panel, user, 'verstappen')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+    await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+
+    await user.click(within(panel).getByRole('button', { name: 'Export as Markdown' }))
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1)
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob
+    expect(blob).toBeInstanceOf(Blob)
+    expect(blob.size).toBeGreaterThan(0)
+    expect(blob.type).toContain('text/markdown')
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock')
+    expect(anchorClick).toHaveBeenCalled()
+
+    anchorClick.mockRestore()
+    createObjectURL.mockRestore()
+    revokeObjectURL.mockRestore()
   })
 })
