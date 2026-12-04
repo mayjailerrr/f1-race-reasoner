@@ -17,6 +17,7 @@
     strategy_from_json/2,
     proof_tree_to_json/2,
     proof_tree_from_json/2,
+    proof_subs_to_json/2,
     proof_to_json/2,
     action_to_json/2,
     strategy_to_json/4,
@@ -24,6 +25,7 @@
 ]).
 
 :- use_module('../data/base_scenario').
+:- use_module(library(lists), [nth1/3]).
 
 %% ---------------------------------------------------------------------
 %% Drivers
@@ -222,6 +224,62 @@ proof_tree_from_json(conjunction, Goal, [Left, Right],
 proof_tree_from_json(negation, Ground, [], proof(\+ Goal, not_provable(Goal))) :-
     !,
     Ground = (\+ Goal).
+
+%% ---------------------------------------------------------------------
+%% Enriched proof trees (v2)
+%% ---------------------------------------------------------------------
+
+%% proof_subs_to_json(+Tree, -Json) is semidet.
+%
+%  Converts a proof_subs/4 tree into a node with originalGoal,
+%  boundGoal, bindings, kind, and children. Bindings are best-effort:
+%  source variable names are not retained by Prolog terms, so names are
+%  synthesized as A, B, C, ... in first-occurrence order.
+%
+proof_subs_to_json(
+    proof_subs(OriginalGoal, BoundGoal, Kind, Children),
+    Json
+) :-
+    goal_text(OriginalGoal, OriginalText),
+    goal_text(BoundGoal, BoundText),
+    subs_bindings_json(OriginalGoal, BoundGoal, Bindings),
+    maplist(proof_subs_to_json, Children, ChildJson),
+    Json = _{originalGoal: OriginalText,
+             boundGoal: BoundText,
+             bindings: Bindings,
+             kind: Kind,
+             children: ChildJson}.
+
+subs_bindings_json(OriginalGoal, BoundGoal, Json) :-
+    copy_term(OriginalGoal, Pattern),
+    term_variables(Pattern, Vars),
+    copy_term(Vars, NameVars),
+    Pattern = BoundGoal,
+    numbervars(NameVars, 0, _),
+    findall(
+        Name-JsonValue,
+        ( nth1(Index, Vars, Value),
+          ground(Value),
+          nth1(Index, NameVars, NameVar),
+          binding_name(NameVar, Name),
+          binding_json_value(Value, JsonValue)
+        ),
+        Pairs
+    ),
+    dict_pairs(Json, json, Pairs).
+
+binding_name(NameVar, Name) :-
+    format(atom(Name), "~p", [NameVar]).
+
+binding_json_value(Value, Value) :-
+    (   integer(Value)
+    ;   float(Value)
+    ;   atom(Value)
+    ;   string(Value)
+    ),
+    !.
+binding_json_value(Value, Text) :-
+    goal_text(Value, Text).
 
 %% ---------------------------------------------------------------------
 %% Legacy proof representation

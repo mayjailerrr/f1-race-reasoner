@@ -16,8 +16,12 @@
 
 :- module(pretty_print, [
     pretty_print/1,
-    pretty_print/2
+    pretty_print/2,
+    pretty_print_subs/1,
+    pretty_print_subs/2
 ]).
+
+:- use_module(library(lists), [nth1/3]).
 
 %% pretty_print(+Tree) is det.
 %
@@ -53,6 +57,95 @@ pretty_print(proof((A, B), conj(PA, PB)), Indent) :- !,
 pretty_print(proof(\+ G, not_provable(G)), Indent) :- !,
     indent(Indent),
     format("+-- \\+ ~w  [not provable]~n", [G]).
+
+%% pretty_print_subs(+Tree) is det.
+%
+%  Prints an enriched proof_subs/4 tree to standard output.
+%
+pretty_print_subs(Tree) :-
+    pretty_print_subs(Tree, 0).
+
+%% pretty_print_subs(+Tree, +Indent) is det.
+%
+%  Same as pretty_print_subs/1 but starting at the given indent level.
+%  Each node shows its original goal, the best-effort variable bindings,
+%  and then its children. Source variable names are not retained by
+%  Prolog terms, so binding names are synthesized as A, B, C, ...
+%
+pretty_print_subs(
+    proof_subs(OriginalGoal, BoundGoal, Kind, Children),
+    Indent
+) :-
+    indent(Indent),
+    subs_goal_text(Kind, OriginalGoal, GoalText),
+    format("+-- ~s", [GoalText]),
+    kind_tag(Kind),
+    format("~n", []),
+    print_subs_bindings(OriginalGoal, BoundGoal, Indent),
+    Indent1 is Indent + 1,
+    print_subs_children(Children, Indent1).
+
+subs_goal_text(conj, Goal, Text) :-
+    !,
+    term_text(Goal, Inner),
+    format(string(Text), "(~s)", [Inner]).
+subs_goal_text(_, Goal, Text) :-
+    term_text(Goal, Text).
+
+kind_tag(fact) :- !, format("  [fact]").
+kind_tag(builtin) :- !, format("  [builtin]").
+kind_tag(neg) :- !, format("  [not provable]").
+kind_tag(_).
+
+print_subs_bindings(OriginalGoal, BoundGoal, Indent) :-
+    subs_bindings(OriginalGoal, BoundGoal, Pairs),
+    (   Pairs == []
+    ->  true
+    ;   Indent1 is Indent + 1,
+        indent(Indent1),
+        format("=> "),
+        print_binding_pairs(Pairs),
+        format("~n", [])
+    ).
+
+print_binding_pairs([Name-Value]) :-
+    !,
+    format("~w = ~p", [Name, Value]).
+print_binding_pairs([Name-Value|Pairs]) :-
+    format("~w = ~p, ", [Name, Value]),
+    print_binding_pairs(Pairs).
+
+print_subs_children([], _).
+print_subs_children([Child|Children], Indent) :-
+    pretty_print_subs(Child, Indent),
+    print_subs_children(Children, Indent).
+
+subs_bindings(OriginalGoal, BoundGoal, Pairs) :-
+    copy_term(OriginalGoal, Pattern),
+    term_variables(Pattern, Vars),
+    copy_term(Vars, NameVars),
+    Pattern = BoundGoal,
+    numbervars(NameVars, 0, _),
+    findall(
+        Name-Value,
+        ( nth1(Index, Vars, Value),
+          ground(Value),
+          nth1(Index, NameVars, NameVar),
+          binding_name(NameVar, Name)
+        ),
+        Pairs
+    ).
+
+binding_name(NameVar, Name) :-
+    format(atom(Name), "~p", [NameVar]).
+
+term_text(Term, Text) :-
+    copy_term(Term, Copy),
+    numbervars(Copy, 0, _),
+    with_output_to(
+        string(Text),
+        write_term(Copy, [quoted(true), numbervars(true)])
+    ).
 
 %% indent(+N) is det.
 %
