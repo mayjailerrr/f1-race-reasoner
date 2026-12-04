@@ -29,7 +29,7 @@ test(legal_lap_neg_child) :-
             \+ exceeded_track_limits(leclerc, 32),
             \+ exceeded_track_limits(leclerc, 32),
             neg,
-            []
+            [not_provable_subs(exceeded_track_limits(leclerc, 32), all_failed)]
         )]
     ).
 
@@ -45,5 +45,20 @@ test(driver_fact_substitution) :-
         []
     ),
     var(OriginalDriver).
+
+% Test 4: a defined predicate with no matching clause is all_failed.
+test(negation_reason_all_failed) :-
+    solve_with_subs(\+ driver(nobody, _), Tree),
+    Tree = proof_subs(_, _, neg, [not_provable_subs(_, all_failed)]).
+
+% Test 5: an undefined predicate is no_clause.
+test(negation_reason_no_clause) :-
+    solve_with_subs(\+ nonexistent_predicate, Tree),
+    Tree = proof_subs(_, _, neg, [not_provable_subs(_, no_clause)]).
+
+% Test 6: exhausting the depth budget is depth_exceeded.
+test(negation_reason_depth_exceeded) :-
+    solve_with_subs(\+ legal_strategy(leclerc, [soft]), Tree, 1),
+    Tree = proof_subs(_, _, neg, [not_provable_subs(_, depth_exceeded)]).
 
 :- end_tests(explanation_v2).

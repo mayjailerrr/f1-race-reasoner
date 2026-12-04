@@ -243,12 +243,21 @@ proof_subs_to_json(
     goal_text(OriginalGoal, OriginalText),
     goal_text(BoundGoal, BoundText),
     subs_bindings_json(OriginalGoal, BoundGoal, Bindings),
-    maplist(proof_subs_to_json, Children, ChildJson),
-    Json = _{originalGoal: OriginalText,
+    proof_subs_children_json(Kind, Children, ChildJson, Reason),
+    Base = _{originalGoal: OriginalText,
              boundGoal: BoundText,
              bindings: Bindings,
              kind: Kind,
-             children: ChildJson}.
+             children: ChildJson},
+    (   Reason == none
+    ->  Json = Base
+    ;   put_dict(reason, Base, Reason, Json)
+    ).
+
+proof_subs_children_json(neg, [not_provable_subs(_, Reason)], [], Reason) :-
+    !.
+proof_subs_children_json(_, Children, ChildJson, none) :-
+    maplist(proof_subs_to_json, Children, ChildJson).
 
 subs_bindings_json(OriginalGoal, BoundGoal, Json) :-
     copy_term(OriginalGoal, Pattern),

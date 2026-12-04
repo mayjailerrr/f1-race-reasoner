@@ -48,4 +48,17 @@ test(pretty_print_subs_handles_v2_cases) :-
         )
     ).
 
+% Test 4: negation tags render the evidence-based reason.
+test(pretty_print_subs_negation_reasons) :-
+    solve_with_subs(\+ driver(nobody, _), AllFailedTree),
+    with_output_to(string(AllFailed), pretty_print_subs(AllFailedTree)),
+    once(sub_string(AllFailed, _, _, _,
+                    "[not provable: all clauses failed]")),
+    solve_with_subs(\+ nonexistent_predicate, NoClauseTree),
+    with_output_to(string(NoClause), pretty_print_subs(NoClauseTree)),
+    once(sub_string(NoClause, _, _, _, "[not provable: no clause]")),
+    solve_with_subs(\+ legal_strategy(leclerc, [soft]), DepthTree, 1),
+    with_output_to(string(Depth), pretty_print_subs(DepthTree)),
+    once(sub_string(Depth, _, _, _, "[not provable: depth exceeded]")).
+
 :- end_tests(pretty_print_subs).

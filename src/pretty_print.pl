@@ -79,7 +79,7 @@ pretty_print_subs(
     indent(Indent),
     subs_goal_text(Kind, OriginalGoal, GoalText),
     format("+-- ~s", [GoalText]),
-    kind_tag(Kind),
+    kind_tag(Kind, Children),
     format("~n", []),
     print_subs_bindings(OriginalGoal, BoundGoal, Indent),
     Indent1 is Indent + 1,
@@ -92,10 +92,22 @@ subs_goal_text(conj, Goal, Text) :-
 subs_goal_text(_, Goal, Text) :-
     term_text(Goal, Text).
 
-kind_tag(fact) :- !, format("  [fact]").
-kind_tag(builtin) :- !, format("  [builtin]").
-kind_tag(neg) :- !, format("  [not provable]").
-kind_tag(_).
+kind_tag(fact, _) :- !, format("  [fact]").
+kind_tag(builtin, _) :- !, format("  [builtin]").
+kind_tag(neg, Children) :- !,
+    negation_reason_text(Children, Text),
+    format("  [not provable: ~w]", [Text]).
+kind_tag(_, _).
+
+negation_reason_text([not_provable_subs(_, Reason)], Text) :-
+    !,
+    reason_text(Reason, Text).
+negation_reason_text(_, "all clauses failed").
+
+reason_text(no_clause, "no clause") :- !.
+reason_text(all_failed, "all clauses failed") :- !.
+reason_text(depth_exceeded, "depth exceeded") :- !.
+reason_text(Reason, Reason).
 
 print_subs_bindings(OriginalGoal, BoundGoal, Indent) :-
     subs_bindings(OriginalGoal, BoundGoal, Pairs),
@@ -116,6 +128,9 @@ print_binding_pairs([Name-Value|Pairs]) :-
     print_binding_pairs(Pairs).
 
 print_subs_children([], _).
+print_subs_children([not_provable_subs(_, _)|Children], Indent) :-
+    !,
+    print_subs_children(Children, Indent).
 print_subs_children([Child|Children], Indent) :-
     pretty_print_subs(Child, Indent),
     print_subs_children(Children, Indent).

@@ -239,7 +239,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 93 domain tests and 81 API tests.
+Expected counts: 97 domain tests and 82 API tests.
 
 Frontend checks and browser tests:
 

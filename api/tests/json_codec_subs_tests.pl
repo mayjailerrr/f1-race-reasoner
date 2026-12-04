@@ -52,4 +52,12 @@ test(proof_subs_to_json_handles_v2_cases) :-
         )
     ).
 
+% Test 4: negated nodes expose their evidence-based reason.
+test(proof_subs_to_json_negation_reason) :-
+    solve_with_subs(\+ driver(nobody, _), Tree),
+    proof_subs_to_json(Tree, Json),
+    get_dict(kind, Json, neg),
+    get_dict(reason, Json, all_failed),
+    get_dict(children, Json, []).
+
 :- end_tests(json_codec_subs).

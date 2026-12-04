@@ -20,6 +20,7 @@
     solve/2,
     solve/3,
     solve_with_subs/2,
+    solve_with_subs/3,
     explain/2
     
 ]).
@@ -30,6 +31,7 @@
 :- use_module('../src/rules_penalties').
 :- use_module('../src/strategy').
 :- use_module('../src/pretty_print').
+:- use_module(library(lists), [member/2]).
 
 %% solve(+Goal, -Tree) is semidet.
 %
@@ -73,8 +75,16 @@ solve(Context, Goal, Tree, MaxDepth) :-
 %  format.
 %
 solve_with_subs(Goal, EnrichedTree) :-
+    solve_with_subs(Goal, EnrichedTree, 100).
+
+%% solve_with_subs(+Goal, -EnrichedTree, +MaxDepth) is semidet.
+%
+%  Same as solve_with_subs/2 with an explicit depth budget. Exposed for
+%  diagnostics and tests that need to exercise depth exhaustion.
+%
+solve_with_subs(Goal, EnrichedTree, MaxDepth) :-
     copy_term(Goal, OriginalGoal),
-    once(solve_subs(explanation, Goal, OriginalGoal, EnrichedTree, 100)).
+    once(solve_subs(explanation, Goal, OriginalGoal, EnrichedTree, MaxDepth)).
 
 %% solve_subs(+Context, +Goal, +OriginalGoal, -EnrichedTree, +MaxDepth) is nondet.
 %
@@ -82,7 +92,10 @@ solve_with_subs(Goal, EnrichedTree) :-
 %  node. It follows the same control flow as solve_goal/4 but does not
 %  replace it.
 %
-solve_subs(_, _, _, _, 0) :- !, fail.
+solve_subs(_, _, _, _, 0) :-
+    !,
+    mark_depth_exceeded,
+    fail.
 solve_subs(_, true, OriginalGoal, proof_subs(OriginalGoal, true, builtin, []), _) :-
     !.
 solve_subs(M, (A, B), OriginalGoal,
@@ -93,10 +106,12 @@ solve_subs(M, (A, B), OriginalGoal,
     solve_subs(M, A, OriginalA, PA, D1),
     solve_subs(M, B, OriginalB, PB, D1).
 solve_subs(M, \+ G, OriginalGoal,
-           proof_subs(OriginalGoal, \+ G, neg, []), D) :-
+           proof_subs(OriginalGoal, \+ G, neg,
+                      [not_provable_subs(OriginalG, Reason)]), D) :-
     !,
     OriginalGoal = (\+ OriginalG),
-    \+ solve_subs(M, G, OriginalG, _, D).
+    negation_reason(M, G, D, Reason),
+    Reason \== proved.
 solve_subs(M, Goal, OriginalGoal,
            proof_subs(OriginalGoal, Goal, builtin, []), _) :-
     resolve_goal(M, Goal, Module, PlainGoal),
@@ -116,6 +131,65 @@ solve_subs(M, Goal, OriginalGoal,
     D1 is D - 1,
     copy_term(Body, OriginalBody),
     solve_subs(Module, Body, OriginalBody, BodyProof, D1).
+
+%% negation_reason(+Context, +Goal, -Reason) is det.
+%
+%  Convenience wrapper using the default depth budget. Reason is one of
+%  proved, no_clause, all_failed, or depth_exceeded.
+%
+negation_reason(Context, Goal, Reason) :-
+    negation_reason(Context, Goal, 100, Reason).
+
+%% negation_reason(+Context, +Goal, +MaxDepth, -Reason) is det.
+%
+%  Classifies why Goal cannot be proved at MaxDepth. The classification
+%  is evidence-based: no_clause means the predicate has no definition,
+%  depth_exceeded means the search hit the depth limit, and all_failed
+%  means a defined predicate was searched but no clause proved Goal.
+%
+negation_reason(Context, Goal, MaxDepth, Reason) :-
+    gensym(explanation_depth_flag_, Flag),
+    nb_setval(Flag, false),
+    (   nb_current(explanation_depth_flags, OldFlags)
+    ->  true
+    ;   OldFlags = []
+    ),
+    nb_setval(explanation_depth_flags, [Flag|OldFlags]),
+    setup_call_cleanup(
+        true,
+        classify_negation(Context, Goal, MaxDepth, Flag, Reason),
+        (   nb_delete(Flag),
+            (   OldFlags == []
+            ->  nb_delete(explanation_depth_flags)
+            ;   nb_setval(explanation_depth_flags, OldFlags)
+            )
+        )
+    ).
+
+classify_negation(Context, Goal, MaxDepth, Flag, Reason) :-
+    catch(
+        (   once(solve_subs(Context, Goal, _, _, MaxDepth))
+        ->  Status = proved
+        ;   Status = failed
+        ),
+        Error,
+        Status = error(Error)
+    ),
+    (   Status == proved
+    ->  Reason = proved
+    ;   Status = error(ErrorTerm),
+        ErrorTerm = error(existence_error(procedure, _), _)
+    ->  Reason = no_clause
+    ;   nb_getval(Flag, true)
+    ->  Reason = depth_exceeded
+    ;   Reason = all_failed
+    ).
+
+mark_depth_exceeded :-
+    (   nb_current(explanation_depth_flags, Flags)
+    ->  forall(member(Flag, Flags), nb_setval(Flag, true))
+    ;   true
+    ).
 
 %% solve_goal(+Context, +Goal, -Tree, +MaxDepth) is nondet.
 %
