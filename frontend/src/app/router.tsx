@@ -4,8 +4,8 @@ import { AppLayout } from './layout'
 import { ExplainPage } from './pages/explain'
 import { LegalityPage } from './pages/legality'
 import { NotFoundPage } from './pages/not-found'
-import { RacePage } from './pages/race'
 import { StrategyPage } from './pages/strategy'
+import { RacePage } from '@/features/race'
 
 export const router = createBrowserRouter([
   {

@@ -1,0 +1,30 @@
+import { Flag } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+
+import { DriverDetail } from './DriverDetail'
+import { DriverList } from './DriverList'
+
+export function RacePage() {
+  const [searchParams] = useSearchParams()
+  const selectedDriverId = searchParams.get('driver')
+
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+      <header className="flex max-w-3xl flex-col gap-5 border-l-2 border-red-600 pl-5 sm:pl-7">
+        <div className="flex items-center gap-2 text-sm font-medium text-red-700 dark:text-red-400">
+          <Flag className="size-4" aria-hidden />
+          <code className="font-mono">/</code>
+        </div>
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Race</h1>
+        <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          Select a driver to inspect their lap times and tyre stints from the current race.
+        </p>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+        <DriverList selectedDriverId={selectedDriverId} />
+        <DriverDetail driverId={selectedDriverId} />
+      </div>
+    </section>
+  )
+}
