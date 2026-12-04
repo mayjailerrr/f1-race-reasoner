@@ -1,0 +1,26 @@
+FROM swipl:9.0.4
+
+ENV PORT=8080
+
+WORKDIR /app
+
+RUN sed -i \
+    -e 's|^deb http://deb.debian.org/debian bullseye main|deb http://snapshot.debian.org/archive/debian/20240130T194419Z bullseye main|' \
+    -e 's|^deb http://deb.debian.org/debian-security bullseye-security main|deb http://snapshot.debian.org/archive/debian-security/20240130T194419Z bullseye-security main|' \
+    -e 's|^deb http://deb.debian.org/debian bullseye-updates main|deb http://snapshot.debian.org/archive/debian/20240130T194419Z bullseye-updates main|' \
+    /etc/apt/sources.list \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY api/ ./api/
+COPY data/ ./data/
+COPY src/ ./src/
+COPY tests/ ./tests/
+
+EXPOSE ${PORT}
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/api/v1/health" || exit 1
+
+CMD ["swipl", "-g", "http_server", "-t", "halt", "api/server.pl"]

@@ -1,0 +1,16 @@
+.git
+.gitignore
+.agents
+node_modules
+**/node_modules
+frontend
+presentation
+demos
+docs
+coverage
+**/coverage
+dist
+**/dist
+.env
+.env.*
+*.log
