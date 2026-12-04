@@ -1,5 +1,13 @@
 import { ChevronRight } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 
 import { cn } from '@/shared/lib/utils'
 import type { ProofKind, ProofNode } from './hooks'
@@ -125,8 +133,10 @@ function ProofNodeItem({
 
 export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; label?: string }) {
   const containerRef = useRef<HTMLUListElement>(null)
+  const instructionsId = useId()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(collectPaths(tree)))
   const [focusedPath, setFocusedPath] = useState('0')
+  const [announcement, setAnnouncement] = useState('')
 
   const nodeMap = useMemo(() => {
     const map = new Map<string, ProofNode>()
@@ -141,6 +151,7 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
   useEffect(() => {
     setExpanded(new Set(collectPaths(tree)))
     setFocusedPath('0')
+    setAnnouncement('')
   }, [tree])
 
   function focusPath(path: string) {
@@ -149,7 +160,18 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
   }
 
   function toggle(path: string) {
+    const node = nodeMap.get(path)
+    const isExpanded = expanded.has(path)
+
     setExpanded((current) => togglePath(current, path))
+
+    if (node) {
+      const childCount = node.children.length
+      const childLabel = childCount === 1 ? 'child' : 'children'
+      setAnnouncement(
+        `${node.goal} ${isExpanded ? 'collapsed' : 'expanded'}, ${childCount} ${childLabel}`,
+      )
+    }
   }
 
   function handleClick(event: MouseEvent, node: ProofNode, path: string) {
@@ -240,6 +262,7 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
       case '*':
         event.preventDefault()
         setExpanded(new Set(collectPaths(tree)))
+        setAnnouncement('All proof tree nodes expanded')
         break
       default:
         break
@@ -247,22 +270,32 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
   }
 
   return (
-    <ul
-      ref={containerRef}
-      role="tree"
-      aria-label={label}
-      className="flex max-h-[32rem] flex-col gap-0.5 overflow-auto rounded-xl border bg-card p-2"
-      onKeyDown={handleKeyDown}
-    >
-      <ProofNodeItem
-        node={tree}
-        path="0"
-        level={1}
-        expanded={expanded}
-        focusedPath={focusedPath}
-        onFocusPath={setFocusedPath}
-        onClick={handleClick}
-      />
-    </ul>
+    <div className="flex flex-col gap-1">
+      <p id={instructionsId} className="sr-only">
+        Use the arrow keys to move through the proof tree. Right arrow expands a node, left arrow
+        collapses it, and Enter or Space toggles it.
+      </p>
+      <ul
+        ref={containerRef}
+        role="tree"
+        aria-label={label}
+        aria-describedby={instructionsId}
+        className="flex max-h-[32rem] flex-col gap-0.5 overflow-auto rounded-xl border bg-card p-2"
+        onKeyDown={handleKeyDown}
+      >
+        <ProofNodeItem
+          node={tree}
+          path="0"
+          level={1}
+          expanded={expanded}
+          focusedPath={focusedPath}
+          onFocusPath={setFocusedPath}
+          onClick={handleClick}
+        />
+      </ul>
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </p>
+    </div>
   )
 }

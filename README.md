@@ -43,6 +43,7 @@ F1-RaceReasoner/
 │   ├── scope.md                # MVP scope and out-of-scope items
 │   ├── data-model.md           # Entities, predicates and arities
 │   ├── rules.md                # Rules, assumptions and limitations
+│   ├── a11y.md                 # Responsive and accessibility baseline
 │   └── openapi.yaml            # HTTP API contract
 ├── src/                
 │   ├── facts.pl                # Basic access predicates
@@ -187,6 +188,8 @@ All 78 tests passed for the API adapter suite.
 - docs/data-model.md — entities, predicates and arities
 
 - docs/rules.md — rules, numeric assumptions and meta-interpreter limitations
+
+- docs/a11y.md — responsive and accessibility baseline
 
 ## License
 

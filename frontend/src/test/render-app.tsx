@@ -1,0 +1,42 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { RouterProvider, createMemoryRouter } from 'react-router-dom'
+
+import { AppLayout } from '@/app/layout'
+import { NotFoundPage } from '@/app/pages/not-found'
+import { ThemeProvider } from '@/app/theme-provider'
+import { ExplainPage } from '@/features/explain'
+import { LegalityPage } from '@/features/legality'
+import { RacePage } from '@/features/race'
+import { StrategyPage } from '@/features/strategy'
+import { createTestQueryClient } from './utils'
+
+const routes = [
+  {
+    path: '/',
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <RacePage /> },
+      { path: 'legality', element: <LegalityPage /> },
+      { path: 'strategy', element: <StrategyPage /> },
+      { path: 'explain', element: <ExplainPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]
+
+export function renderApp(initialPath: string) {
+  const queryClient = createTestQueryClient()
+  const router = createMemoryRouter(routes, {
+    initialEntries: [initialPath],
+    future: { v7_relativeSplatPath: true },
+  })
+
+  return render(
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      </QueryClientProvider>
+    </ThemeProvider>,
+  )
+}

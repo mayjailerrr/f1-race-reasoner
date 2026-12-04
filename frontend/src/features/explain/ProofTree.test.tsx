@@ -80,5 +80,36 @@ describe('ProofTree', () => {
 
     await user.keyboard('{ArrowLeft}')
     expect(container.querySelector('[data-tree-path="0.0"]')).toHaveFocus()
+
+    await user.keyboard('{End}')
+    expect(container.querySelector('[data-tree-path="0.0.1"]')).toHaveFocus()
+
+    await user.keyboard('{Home}')
+    expect(root).toHaveFocus()
+
+    await user.keyboard(' ')
+    expect(root).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('announces expansion state changes', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<ProofTree tree={proofTree} label="Penalty proof tree" />)
+
+    const root = container.querySelector<HTMLElement>('[data-tree-path="0"]')
+    expect(root).not.toBeNull()
+
+    root!.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'penalty(hamilton,7,drive_through) collapsed, 1 child',
+    )
+
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'penalty(hamilton,7,drive_through) expanded, 1 child',
+    )
+
+    await user.keyboard('*')
+    expect(screen.getByRole('status')).toHaveTextContent('All proof tree nodes expanded')
   })
 })
