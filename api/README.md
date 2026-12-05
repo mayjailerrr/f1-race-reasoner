@@ -32,6 +32,20 @@ curl http://localhost:8080/api/v1/health
 
 Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 
+## Scenario selection
+
+Every fact-reading endpoint accepts an optional scenario. GET endpoints use
+`?scenario=dry|wet|sprint`; POST query and explain endpoints use a `"scenario"`
+field in the JSON body. The default is `dry`, and omitting the selector keeps
+the existing dry response. Unknown names return `422 VALIDATION_ERROR`.
+
+```bash
+curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
+curl -X POST http://localhost:8080/api/v1/penalty \
+  -H 'Content-Type: application/json' \
+  -d '{"driver":"hamilton","lap":3,"scenario":"wet"}'
+```
+
 ## Query endpoints
 
 | Method | Path                        | Body                                             |
@@ -138,6 +152,7 @@ with `http_open/3`.
 - `server.pl` — server lifecycle, port resolution, CORS configuration and all routes.
 - `handlers.pl` — HTTP handlers and exception-to-error translation.
 - `validation.pl` — typed request/path validation helpers.
+- `scenario_context.pl` — per-request scenario fact swap with cleanup.
 - `views.pl` — pure JSON response builders.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.

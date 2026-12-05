@@ -9,6 +9,7 @@
 :- module(validation, [
     require_field/3,
     to_atom/2,
+    resolve_scenario/2,
     parse_driver/2,
     parse_lap/2,
     parse_strategy/2,
@@ -23,6 +24,7 @@
 
 :- use_module(library(apply)).
 :- use_module('../data/base_scenario').
+:- use_module('../data/scenario_registry').
 :- use_module('../src/facts').
 :- use_module('../src/strategy').
 :- use_module(errors).
@@ -57,6 +59,32 @@ to_atom_field(Field, Value, Atom) :-
 field_error(Field, Detail) :-
     format(string(Message), "Invalid field '~w': ~w.", [Field, Detail]),
     api_error(validation_error, Message).
+
+%% resolve_scenario(+NameOrDefault, -Scenario) is det.
+%
+%  Resolve a requested scenario name to a registered scenario. The atom
+%  default, or an unbound value, means the caller omitted the parameter
+%  and selects dry. Unknown names raise api_error(validation_error, _).
+%
+resolve_scenario(default, dry) :-
+    !.
+resolve_scenario(Raw, dry) :-
+    var(Raw),
+    !.
+resolve_scenario(Raw, Scenario) :-
+    (   atom(Raw)
+    ->  Atom = Raw
+    ;   string(Raw)
+    ->  atom_string(Atom, Raw)
+    ;   field_error(scenario, "expected a string")
+    ),
+    (   scenario(Atom)
+    ->  Scenario = Atom
+    ;   format(string(Message),
+               "Unknown scenario: ~w. Allowed scenarios: dry, wet, sprint.",
+               [Atom]),
+        api_error(validation_error, Message)
+    ).
 
 parse_driver(Raw, Driver) :-
     parse_driver_field(driver, Raw, Driver).

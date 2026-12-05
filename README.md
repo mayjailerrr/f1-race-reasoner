@@ -219,6 +219,7 @@ swipl -g http_server -t halt api/server.pl
 curl http://localhost:8080/api/v1/health
 curl http://localhost:8080/api/v1/drivers
 curl http://localhost:8080/api/v1/drivers/leclerc/laps
+curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
 ```
 
 ```bash
@@ -228,7 +229,7 @@ curl -X POST http://localhost:8080/api/v1/legality/check \
 
 curl -X POST http://localhost:8080/api/v1/explain/penalty \
   -H 'Content-Type: application/json' \
-  -d '{"driver":"hamilton","lap":7}'
+  -d '{"driver":"hamilton","lap":7,"scenario":"wet"}'
 ```
 
 CORS always allows `http://localhost:5173`; set `FRONTEND_ORIGIN` to add another
@@ -243,7 +244,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 110 domain tests and 86 API tests.
+Expected counts: 110 domain tests and 102 API tests.
 
 Frontend checks and browser tests:
 

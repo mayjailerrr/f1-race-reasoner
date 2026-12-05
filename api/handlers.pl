@@ -62,6 +62,7 @@
 :- use_module(json_codec).
 :- use_module(validation).
 :- use_module(views).
+:- use_module(scenario_context).
 :- use_module(errors).
 :- use_module(timeouts).
 
@@ -75,159 +76,255 @@ handle_health(Request) :-
 
 handle_teams(Request) :-
     api_endpoint(Request, [get],
-                 ( teams_json(Json), reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( teams_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_drivers(Request) :-
     api_endpoint(Request, [get],
-                 ( drivers_json(Json), reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( drivers_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_driver(Driver, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_driver(Driver, ValidDriver),
-                   driver_json(ValidDriver, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_driver(Driver, ValidDriver),
+                         driver_json(ValidDriver, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_driver_laps(Driver, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_driver(Driver, ValidDriver),
-                   driver_laps_json(ValidDriver, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_driver(Driver, ValidDriver),
+                         driver_laps_json(ValidDriver, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_driver_lap(Driver, Lap, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_driver(Driver, ValidDriver),
-                   parse_lap(Lap, ValidLap),
-                   driver_lap_json(ValidDriver, ValidLap, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_driver(Driver, ValidDriver),
+                         parse_lap(Lap, ValidLap),
+                         driver_lap_json(ValidDriver, ValidLap, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_strategies(Driver, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_driver(Driver, ValidDriver),
-                   strategies_json(ValidDriver, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_driver(Driver, ValidDriver),
+                         strategies_json(ValidDriver, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_best_strategy(Driver, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_driver(Driver, ValidDriver),
-                   best_strategy_json(ValidDriver, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_driver(Driver, ValidDriver),
+                         best_strategy_json(ValidDriver, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_compounds(Request) :-
     api_endpoint(Request, [get],
-                 ( compounds_json(Json), reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( compounds_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_events(Request) :-
     api_endpoint(Request, [get],
-                 ( events_json(Json), reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( events_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_track_status(Request) :-
     api_endpoint(Request, [get],
-                 ( track_status_json(Json), reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( track_status_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_lap(Lap, Request) :-
     api_endpoint(Request, [get],
-                 ( parse_lap(Lap, ValidLap),
-                   lap_json(ValidLap, Json),
-                   reply_json_dict(Json) )).
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( parse_lap(Lap, ValidLap),
+                         lap_json(ValidLap, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_legality_check(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_lap_field(lap, Body, Lap),
-                   legality_check_json(Driver, Lap, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_lap_field(lap, Body, Lap),
+                         legality_check_json(Driver, Lap, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_penalty_query(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_lap_field(lap, Body, Lap),
-                   penalty_query_json(Driver, Lap, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_lap_field(lap, Body, Lap),
+                         penalty_query_json(Driver, Lap, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_legal_strategies(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_positive_int_field(page, Body, Page),
-                   body_positive_int_field(pageSize, Body, PageSize),
-                   legal_strategies_page_json(Driver, Page, PageSize, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(page, Body, Page),
+                         body_positive_int_field(pageSize, Body, PageSize),
+                         legal_strategies_page_json(Driver, Page, PageSize, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_strategy_evaluate(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_strategy(Body, Strategy),
-                   strategy_evaluate_json(Strategy, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_strategy(Body, Strategy),
+                         strategy_evaluate_json(Strategy, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_strategy_best(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   strategy_best_json(Driver, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         strategy_best_json(Driver, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   explain_json(Body, Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( explain_json(Body, Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_legality(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_positive_int_field(lap, Body, Lap),
-                   explain_proof_json(fully_legal_lap(Driver, Lap), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(lap, Body, Lap),
+                         explain_proof_json(fully_legal_lap(Driver, Lap), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_penalty(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_positive_int_field(lap, Body, Lap),
-                   explain_proof_json(penalty(Driver, Lap, _), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(lap, Body, Lap),
+                         explain_proof_json(penalty(Driver, Lap, _), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_strategy(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_strategy(Body, Strategy),
-                   explain_proof_json(legal_strategy(Driver, Strategy), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_strategy(Body, Strategy),
+                         explain_proof_json(legal_strategy(Driver, Strategy), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_legality_v2(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_positive_int_field(lap, Body, Lap),
-                   explain_proof_v2_json(fully_legal_lap(Driver, Lap), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(lap, Body, Lap),
+                         explain_proof_v2_json(fully_legal_lap(Driver, Lap), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_penalty_v2(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_positive_int_field(lap, Body, Lap),
-                   explain_proof_v2_json(penalty(Driver, Lap, _), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(lap, Body, Lap),
+                         explain_proof_v2_json(penalty(Driver, Lap, _), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_explain_strategy_v2(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
-                   body_driver_field(driver, Body, Driver),
-                   body_strategy(Body, Strategy),
-                   explain_proof_v2_json(legal_strategy(Driver, Strategy), Json),
-                   reply_json_dict(Json) )).
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_strategy(Body, Strategy),
+                         explain_proof_v2_json(legal_strategy(Driver, Strategy), Json),
+                         reply_json_dict(Json) ))
+                 )).
 
 handle_not_found(Request) :-
     enable_cors(Request, [get, post, options]),
     (   option(method(options), Request)
     ->  format("~n")
     ;   reply_error(404, api_error(not_found, "No such endpoint."))
+    ).
+
+%% request_scenario(+Request, -Scenario) is det.
+%
+%  Read ?scenario= from the query string. Missing values select dry.
+%
+request_scenario(Request, Scenario) :-
+    (   memberchk(search(Params), Request),
+        memberchk(scenario=Raw, Params)
+    ->  resolve_scenario(Raw, Scenario)
+    ;   resolve_scenario(default, Scenario)
+    ).
+
+%% body_scenario(+Request, +Body, -Scenario) is det.
+%
+%  Read the optional scenario field from a JSON body, falling back to
+%  the query string and then to dry.
+%
+body_scenario(Request, Body, Scenario) :-
+    (   get_dict(scenario, Body, Raw)
+    ->  resolve_scenario(Raw, Scenario)
+    ;   request_scenario(Request, Scenario)
     ).
 
 %% api_endpoint(+Request, +Methods, :Goal) is det.

@@ -12,6 +12,12 @@ info:
     paths are retained for backwards compatibility and are documented
     below.
 
+    Every fact-reading endpoint accepts an optional `scenario` selector.
+    GET requests use the `?scenario=dry|wet|sprint` query parameter; POST
+    requests accept a `scenario` field in the JSON body (or the same query
+    parameter). The default is `dry`, which preserves the existing
+    behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
+
     Known limitations:
     - `strategy_time/3` and `best_strategy/3` are not explainable through
       the HTTP API. `/api/v1/explain/strategy` explains `legal_strategy/2`
@@ -61,6 +67,8 @@ paths:
                 $ref: '#/components/schemas/Health'
 
   /api/v1/teams:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listTeamsV1
       summary: List teams
@@ -77,6 +85,8 @@ paths:
                 $ref: '#/components/schemas/TeamsResponse'
 
   /api/v1/drivers:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listDriversV1
       summary: List drivers with their team
@@ -93,6 +103,8 @@ paths:
                 $ref: '#/components/schemas/DriversResponse'
 
   /api/v1/drivers/{driver}:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getDriverV1
       summary: Driver detail with lap times and stints
@@ -111,6 +123,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/v1/drivers/{driver}/laps:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getDriverLapsV1
       summary: Lap times for one driver
@@ -129,6 +143,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/v1/events:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listEventsV1
       summary: List race events
@@ -145,6 +161,8 @@ paths:
                 $ref: '#/components/schemas/EventsResponse'
 
   /api/v1/track-status:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getTrackStatusV1
       summary: List explicitly declared SC/VSC laps
@@ -161,6 +179,8 @@ paths:
                 $ref: '#/components/schemas/TrackStatusResponse'
 
   /api/v1/compounds:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listCompoundsV1
       summary: List tyre compounds and pace
@@ -177,6 +197,8 @@ paths:
                 $ref: '#/components/schemas/CompoundsResponse'
 
   /api/v1/legality/check:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: checkLegalityV1
       summary: Check whether a driver's lap is legal
@@ -203,6 +225,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/penalty:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: queryPenaltyV1
       summary: Return the penalty for a driver's lap, or null
@@ -231,6 +255,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/strategy/legal:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: listLegalStrategiesV1
       summary: Paginated legal strategies for a driver
@@ -257,6 +283,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/strategy/evaluate:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: evaluateStrategyV1
       summary: Evaluate a compound strategy
@@ -281,6 +309,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/strategy/best:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: bestStrategyV1
       summary: Best legal strategy for a driver
@@ -307,6 +337,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/legality:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainLegalityV1
       summary: Explain a legality goal with an SLD proof tree
@@ -333,6 +365,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/penalty:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainPenaltyV1
       summary: Explain a penalty goal with an SLD proof tree
@@ -359,6 +393,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/strategy:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainStrategyV1
       summary: Explain a legal-strategy goal with an SLD proof tree
@@ -385,6 +421,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/v2/legality:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainLegalityV2
       summary: Explain a legality goal with substitutions and negation reasons
@@ -411,6 +449,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/v2/penalty:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainPenaltyV2
       summary: Explain a penalty goal with substitutions and negation reasons
@@ -437,6 +477,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/v1/explain/v2/strategy:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explainStrategyV2
       summary: Explain a legal-strategy goal with substitutions and negation reasons
@@ -463,6 +505,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/drivers:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listDrivers
       summary: List drivers with team and total time
@@ -485,6 +529,8 @@ paths:
                       $ref: '#/components/schemas/DriverSummary'
 
   /api/drivers/{driver}:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getDriver
       summary: Driver detail with stints, pit stops and events
@@ -503,6 +549,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/drivers/{driver}/laps/{lap}:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getDriverLap
       summary: Lap report for one driver
@@ -524,6 +572,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/drivers/{driver}/strategies:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listStrategies
       summary: Enumerate legal strategies ordered by total time
@@ -542,6 +592,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/drivers/{driver}/best-strategy:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getBestStrategy
       summary: Best legal strategy for a driver
@@ -560,6 +612,8 @@ paths:
           $ref: '#/components/responses/NotFound'
 
   /api/compounds:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listCompounds
       summary: List tyre compounds and pace
@@ -582,6 +636,8 @@ paths:
                       $ref: '#/components/schemas/Compound'
 
   /api/events:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: listEvents
       summary: List race events
@@ -604,6 +660,8 @@ paths:
                       $ref: '#/components/schemas/Event'
 
   /api/laps/{lap}:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     get:
       operationId: getLap
       summary: Track status and events for one lap
@@ -622,6 +680,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
 
   /api/explain:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
     post:
       operationId: explain
       summary: Explain a typed domain query with an SLD proof tree
@@ -666,6 +726,13 @@ components:
         type: integer
         minimum: 1
         maximum: 15
+    Scenario:
+      name: scenario
+      in: query
+      required: false
+      description: Scenario to use for this request. Defaults to dry.
+      schema:
+        $ref: '#/components/schemas/ScenarioName'
 
   responses:
     BadRequest:
@@ -713,6 +780,11 @@ components:
     CompoundName:
       type: string
       enum: [soft, medium, hard]
+
+    ScenarioName:
+      type: string
+      enum: [dry, wet, sprint]
+      default: dry
 
     Health:
       type: object
@@ -907,6 +979,8 @@ components:
           properties:
             kind:
               const: penalty
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             lap:
@@ -918,6 +992,8 @@ components:
           properties:
             kind:
               const: legality
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             lap:
@@ -929,6 +1005,8 @@ components:
           properties:
             kind:
               const: illegal_action
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             lap:
@@ -940,6 +1018,8 @@ components:
           properties:
             kind:
               const: track_limits
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             lap:
@@ -951,6 +1031,8 @@ components:
           properties:
             kind:
               const: unsafe_release
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             lap:
@@ -962,6 +1044,8 @@ components:
           properties:
             kind:
               const: illegal_overtake
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             victim:
@@ -975,6 +1059,8 @@ components:
           properties:
             kind:
               const: strategy
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
             strategy:
@@ -988,6 +1074,8 @@ components:
           properties:
             kind:
               const: strategy_time
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             strategy:
               type: array
               minItems: 1
@@ -999,6 +1087,8 @@ components:
           properties:
             kind:
               const: best_strategy
+            scenario:
+              $ref: '#/components/schemas/ScenarioName'
             driver:
               $ref: '#/components/schemas/DriverName'
 
@@ -1054,6 +1144,8 @@ components:
           type: integer
           minimum: 1
           description: Positive lap number; it need not exist in the scenario.
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     ExplainStrategyRequest:
       type: object
@@ -1067,6 +1159,8 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/CompoundName'
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     ProofTree:
       type: object
@@ -1145,6 +1239,8 @@ components:
           type: integer
           minimum: 1
           maximum: 15
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     LegalityResponse:
       type: object
@@ -1182,6 +1278,8 @@ components:
         pageSize:
           type: integer
           minimum: 1
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     LegalStrategiesResponse:
       type: object
@@ -1210,6 +1308,8 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/CompoundName'
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     StrategyEvaluationResponse:
       type: object
@@ -1227,6 +1327,8 @@ components:
       properties:
         driver:
           $ref: '#/components/schemas/DriverName'
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
 
     BestStrategyQueryResponse:
       type: object
