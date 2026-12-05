@@ -12,8 +12,8 @@ directly.
 
 A scenario is a named set of race facts. The registry exports:
 
-* `scenario(?Name)` — enumerates registered scenario names. Initially only
-  `dry` is registered.
+* `scenario(?Name)` — enumerates registered scenario names. The registry
+  currently exposes `dry`, `wet`, and `sprint`.
 * `scenario_name(+Module, ?Name)` — maps the module that owns the facts to the
   API scenario name. For example, `scenario_name(base_scenario, dry)`.
 * `scenario_data(+Name, -Module)` — returns the module that owns the facts. For
@@ -33,8 +33,46 @@ arities and the semantics described in §3:
 
 The registry does not copy, rewrite, or validate the facts; it only names the
 module that owns them. `data/base_scenario.pl` remains the `dry` scenario and is
-imported by the registry. Additional scenarios, such as `wet`, are added in
-later issues and must satisfy the same contract.
+loaded by the registry. The wet and sprint modules are loaded independently and
+must satisfy the same contract.
+
+### 2.1 Dry (baseline)
+
+`data/base_scenario.pl` is the baseline 15-lap race. It uses soft/medium/hard
+degradation of 0.8/0.4/0.2 s per lap, declares Safety Car periods on laps 6-8,
+and records four events: a track-limits violation on lap 3, an unsafe release on
+lap 6, an illegal overtake under Safety Car on lap 7, and a legal overtake on
+lap 12. Its legality, penalty, and strategy behaviour is the reference against
+which the other scenarios are compared.
+
+### 2.2 Wet
+
+`data/wet_scenario.pl` keeps the same teams, drivers, and 15-lap horizon, but
+makes the race wetter and more incident-heavy. Degradation rises to 1.2/0.8/0.5
+s per lap for soft/medium/hard, so softer compounds lose their advantage faster.
+Track status is more volatile: VSC on lap 3, Safety Car on laps 4-6, VSC on lap
+7, Safety Car on lap 8, and VSC on lap 9. The wet-only events include an illegal
+overtake under VSC on lap 3 and track-limits violations on laps 5 and 9. Legality
+checks therefore find more illegal actions; penalties map the VSC overtakes to
+`drive_through`, the track-limits laps to `five_second_penalty`, and the lap-6
+unsafe release to `ten_second_penalty`. The higher degradation also changes
+strategy times and makes longer stints on harder compounds comparatively more
+attractive than in the dry race.
+
+### 2.3 Sprint
+
+`data/sprint_scenario.pl` is a 10-lap sprint with the same teams and drivers.
+It keeps the dry compound pace, declares a single VSC period on lap 5, and has
+one event: an illegal overtake under VSC on lap 5. Stints are simpler than dry:
+Leclerc runs soft on laps 1-5 and medium on laps 6-10, Verstappen and Hamilton
+run medium for all 10 laps, and only Leclerc makes a pit stop. Legality checks
+see one illegal action instead of the dry race's four. The shorter horizon
+reduces the number of laps to distribute across stints and the number of viable
+strategy combinations, and the single VSC event limits the penalty surface to
+one `drive_through`. The scenario data stops at lap 10; the strategy
+module's current `race_laps/1` constant still reflects the dry 15-lap race, so
+scenario-aware strategy evaluation will need to consume the selected scenario's
+horizon.
 
 ## 3. Core Entities
 

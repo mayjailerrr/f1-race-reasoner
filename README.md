@@ -81,6 +81,8 @@ F1-RaceReasoner/
 │   └── tests/                  # API adapter tests
 ├── data/
 │   ├── base_scenario.pl        # Dry scenario facts
+│   ├── wet_scenario.pl         # Wet scenario facts
+│   ├── sprint_scenario.pl      # Sprint scenario facts
 │   └── scenario_registry.pl    # Scenario contract and name registry
 ├── demos/
 │   ├── demo.pl                 # Guided 5-section CLI demo
@@ -241,7 +243,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 105 domain tests and 86 API tests.
+Expected counts: 110 domain tests and 86 API tests.
 
 Frontend checks and browser tests:
 

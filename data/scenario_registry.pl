@@ -15,24 +15,30 @@
     scenario_data/2
 ]).
 
-:- use_module(base_scenario).
+:- use_module(base_scenario, []).
+:- use_module(wet_scenario, []).
+:- use_module(sprint_scenario, []).
 
 %% scenario(?Name) is nondet.
 %
 %  Enumerates the scenario names accepted by the API and tests.
 %
 scenario(dry).
+scenario(wet).
+scenario(sprint).
 
 %% scenario_name(+Module, ?Name) is det.
 %
 %  Relates the module that owns the facts to the API scenario name.
 %
 scenario_name(base_scenario, dry).
+scenario_name(wet_scenario, wet).
+scenario_name(sprint_scenario, sprint).
 
 %% scenario_data(+Name, -Module) is semidet.
 %
-%  Module owns the facts for the named scenario. For dry this is
-%  data/base_scenario.pl.
+%  Module owns the facts for the named scenario: base_scenario for dry,
+%  wet_scenario for wet, and sprint_scenario for sprint.
 %
 scenario_data(Name, Module) :-
     scenario_name(Module, Name).
