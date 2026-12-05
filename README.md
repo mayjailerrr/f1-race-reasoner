@@ -281,6 +281,7 @@ starts and stops the Docker Compose stack automatically.
 - [docs/rules.md](docs/rules.md) — rules, numeric assumptions, and meta-interpreter limitations
 - [docs/openapi.yaml](docs/openapi.yaml) — HTTP API contract
 - [docs/a11y.md](docs/a11y.md) — responsive and accessibility baseline
+- [docs/benchmarks.md](docs/benchmarks.md) — reproducible CLP(FD) and meta-interpreter timings with interpretation
 - [api/README.md](api/README.md) — API-specific usage and endpoints
 - [frontend/README.md](frontend/README.md) — frontend commands and layout
 

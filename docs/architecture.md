@@ -184,6 +184,10 @@ CI is split by layer: `.github/workflows/domain.yml` runs `plunit`,
 `api.yml` runs the API suite, `frontend.yml` runs lint/typecheck/Vitest/build,
 and `docker.yml` builds both images.
 
+Benchmark methodology, machine details, and the measured CLP(FD) and
+meta-interpreter trade-offs are documented in
+[docs/benchmarks.md](benchmarks.md). The benchmarks are not part of CI.
+
 ## 8. Where to start
 
 - Runtime and development commands: [`README.md`](../README.md)
