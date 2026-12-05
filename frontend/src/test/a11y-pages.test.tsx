@@ -74,6 +74,11 @@ const pages = [
     path: '/explain',
     ready: () => screen.findByRole('option', { name: 'Leclerc' }),
   },
+  {
+    name: 'live',
+    path: '/live',
+    ready: () => screen.findByText('Live timing is offline'),
+  },
 ]
 
 function formatViolations(violations: axe.Result[]) {

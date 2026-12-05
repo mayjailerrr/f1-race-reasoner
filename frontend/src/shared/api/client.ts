@@ -39,11 +39,17 @@ function requestUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
+export type ApiScenario = Scenario | 'live'
+
 export interface ApiRequestInit extends RequestInit {
-  scenario?: Scenario
+  scenario?: ApiScenario
 }
 
-function withScenario(path: string, scenario: Scenario): string {
+export function apiUrl(path: string): string {
+  return requestUrl(path)
+}
+
+function withScenario(path: string, scenario: ApiScenario): string {
   const separator = path.includes('?') ? '&' : '?'
   return `${path}${separator}scenario=${encodeURIComponent(scenario)}`
 }
