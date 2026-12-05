@@ -8,6 +8,7 @@ import { ScenarioProvider } from '@/app/scenario-provider'
 import { ThemeProvider } from '@/app/theme-provider'
 import { ExplainPage } from '@/features/explain'
 import { LegalityPage } from '@/features/legality'
+import { LivePage } from '@/features/live'
 import { RacePage } from '@/features/race'
 import { StrategyPage } from '@/features/strategy'
 import { createTestQueryClient } from './utils'
@@ -19,6 +20,7 @@ const routes = [
     children: [
       { index: true, element: <RacePage /> },
       { path: 'legality', element: <LegalityPage /> },
+      { path: 'live', element: <LivePage /> },
       { path: 'strategy', element: <StrategyPage /> },
       { path: 'explain', element: <ExplainPage /> },
       { path: '*', element: <NotFoundPage /> },
