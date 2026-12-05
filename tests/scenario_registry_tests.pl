@@ -23,19 +23,22 @@ test(sprint_registered) :-
 test(scenario_name_mappings) :-
     scenario_name(base_scenario, dry),
     scenario_name(wet_scenario, wet),
-    scenario_name(sprint_scenario, sprint).
+    scenario_name(sprint_scenario, sprint),
+    scenario_name(live_scenario, live).
 
 % Test 5: Each scenario resolves to a facts module.
 test(scenario_data_available) :-
     scenario_data(dry, _),
     scenario_data(wet, _),
-    scenario_data(sprint, _).
+    scenario_data(sprint, _),
+    scenario_data(live, _).
 
 % Test 6: Each scenario resolves to its expected facts module.
 test(scenario_data_modules) :-
     scenario_data(dry, base_scenario),
     scenario_data(wet, wet_scenario),
-    scenario_data(sprint, sprint_scenario).
+    scenario_data(sprint, sprint_scenario),
+    scenario_data(live, live_scenario).
 
 % Test 7: An unregistered scenario name fails.
 test(unknown_scenario_fails) :-
@@ -67,7 +70,7 @@ test(wet_has_fifteen_laps) :-
 test(all_scenarios_supply_contract) :-
     scenario_contract(Contract),
     forall(
-        member(Module, [base_scenario, wet_scenario, sprint_scenario]),
+        member(Module, [base_scenario, wet_scenario, sprint_scenario, live_scenario]),
         forall(
             member(Name/Arity, Contract),
             current_predicate(Module:Name/Arity)

@@ -13,7 +13,7 @@ info:
     below.
 
     Every fact-reading endpoint accepts an optional `scenario` selector.
-    GET requests use the `?scenario=dry|wet|sprint` query parameter; POST
+    GET requests use the `?scenario=dry|wet|sprint|live` query parameter; POST
     requests accept a `scenario` field in the JSON body (or the same query
     parameter). The default is `dry`, which preserves the existing
     behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
@@ -23,7 +23,8 @@ info:
       the HTTP API. `/api/v1/explain/strategy` explains `legal_strategy/2`
       only; the CLI meta-interpreter can follow private helpers. See
       `docs/rules.md` section 4 for the full meta-interpreter limitations.
-    - Race data is static; the API does not consume live timing data.
+    - The default `dry` scenario is static. `scenario=live` reads the latest
+      session from the ingester SQLite cache; it is not a real-time feed.
     - Proof trees show one derivation, not every possible derivation.
   license:
     name: Academic project
@@ -730,7 +731,9 @@ components:
       name: scenario
       in: query
       required: false
-      description: Scenario to use for this request. Defaults to dry.
+      description: |
+        Scenario to use for this request. Defaults to dry. `live` reads the
+        latest session from the ingester SQLite cache.
       schema:
         $ref: '#/components/schemas/ScenarioName'
 
@@ -783,7 +786,7 @@ components:
 
     ScenarioName:
       type: string
-      enum: [dry, wet, sprint]
+      enum: [dry, wet, sprint, live]
       default: dry
 
     Health:

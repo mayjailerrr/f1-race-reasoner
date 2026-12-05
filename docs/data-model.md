@@ -13,7 +13,7 @@ directly.
 A scenario is a named set of race facts. The registry exports:
 
 * `scenario(?Name)` — enumerates registered scenario names. The registry
-  currently exposes `dry`, `wet`, and `sprint`.
+  currently exposes `dry`, `wet`, `sprint`, and `live`.
 * `scenario_name(+Module, ?Name)` — maps the module that owns the facts to the
   API scenario name. For example, `scenario_name(base_scenario, dry)`.
 * `scenario_data(+Name, -Module)` — returns the module that owns the facts. For
@@ -34,7 +34,8 @@ arities and the semantics described in §3:
 The registry does not copy, rewrite, or validate the facts; it only names the
 module that owns them. `data/base_scenario.pl` remains the `dry` scenario and is
 loaded by the registry. The wet and sprint modules are loaded independently and
-must satisfy the same contract.
+must satisfy the same contract. The live module reads the ingester SQLite cache
+instead of static facts.
 
 ### 2.1 Dry (baseline)
 
@@ -69,10 +70,21 @@ run medium for all 10 laps, and only Leclerc makes a pit stop. Legality checks
 see one illegal action instead of the dry race's four. The shorter horizon
 reduces the number of laps to distribute across stints and the number of viable
 strategy combinations, and the single VSC event limits the penalty surface to
-one `drive_through`. The scenario data stops at lap 10; the strategy
-module's current `race_laps/1` constant still reflects the dry 15-lap race, so
-scenario-aware strategy evaluation will need to consume the selected scenario's
-horizon.
+one `drive_through`. The scenario data stops at lap 10. The API's
+`scenario_context` installs the selected scenario's maximum lap as
+`strategy:race_laps/1`; direct CLI use still sees the dry 15-lap default unless
+it goes through the scenario context.
+
+### 2.4 Live
+
+`live/live_scenario.pl` is a read-only adapter over the SQLite cache written by
+`ingester/`. It selects the latest session by `date_start` and exposes the same
+eight contract predicates as the static scenarios. The cache does not store
+domain event keys or pit-stop durations, so `live_events.pl` maps race-control
+messages to the event vocabulary, `pit_stop/3` is inferred from consecutive
+stints with duration `0.0`, and `compound_pace/3` uses the baseline dry pace
+table. The adapter is not a real-time feed and does not modify `src/` or
+`data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 
 ## 3. Core Entities
 
@@ -121,7 +133,7 @@ Used to evaluate legality and penalties.
 ### 3.5 Strategy Constants (in `src/strategy.pl`)
 These are not facts about the race but declarative constants used by the strategy module. See `rules.md` §3 for rationale.
 
-*   `race_laps(TotalLaps)` — total number of laps in the scenario (15).
+*   `race_laps(TotalLaps)` — total number of laps in the selected scenario (dry default 15).
 *   `max_stints(Max)` — maximum stints per legal strategy (3).
 *   `pit_stop_loss(Seconds)` — fixed time penalty per pit stop (25 s).
 

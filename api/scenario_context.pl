@@ -76,7 +76,7 @@ make_scenario_predicates_dynamic :-
     dynamic(strategy:race_laps/1).
 
 snapshot_scenarios :-
-    findall(Name, scenario(Name), Names),
+    findall(Name, (scenario(Name), Name \== live), Names),
     forall(member(Name, Names), snapshot_scenario(Name)).
 
 snapshot_scenario(Name) :-
@@ -103,12 +103,28 @@ scenario_last_lap(Module, LastLap) :-
 
 install_scenario(Name) :-
     scenario_data(Name, _),
+    scenario_facts_for(Name, Facts),
+    scenario_last_lap_for(Name, Facts, LastLap),
     retract_base_facts,
-    forall(scenario_fact(Name, Fact),
+    forall(member(Fact, Facts),
            assertz(base_scenario:Fact)),
     retractall(strategy:race_laps(_)),
-    scenario_race_laps(Name, LastLap),
     assertz(strategy:race_laps(LastLap)).
+
+scenario_facts_for(live, Facts) :-
+    !,
+    findall(Fact, live_scenario:all_facts(Fact), Facts).
+scenario_facts_for(Name, Facts) :-
+    Name \== live,
+    findall(Fact, scenario_fact(Name, Fact), Facts).
+
+scenario_last_lap_for(live, Facts, LastLap) :-
+    findall(Lap, member(lap_time(_, Lap, _), Facts), Laps),
+    Laps \= [],
+    max_list(Laps, LastLap).
+scenario_last_lap_for(Name, _, LastLap) :-
+    Name \== live,
+    scenario_race_laps(Name, LastLap).
 
 retract_base_facts :-
     scenario_fact_predicates(Predicates),

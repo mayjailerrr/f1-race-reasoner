@@ -1,0 +1,130 @@
+%% =====================================================================
+%% F1 Race Reasoner - Live SQLite Connection
+%% =====================================================================
+%% Shared connection and query helpers for the live scenario adapter.
+%% The cache is written by ingester/ and is read-only from this layer.
+%% =====================================================================
+
+:- module(live_db, [
+    db_path/1,
+    connect/1,
+    disconnect/0,
+    with_connection/1,
+    available/0,
+    query/2,
+    table_exists/1,
+    latest_session_key/1
+]).
+
+:- catch(use_module(library(prosqlite)), _, true).
+
+:- dynamic connection/1.
+
+:- meta_predicate with_connection(0).
+
+%% db_path(-Path) is det.
+%
+%  Resolve the SQLite cache path. INGESTER_DB_PATH is shared with the
+%  ingester; LIVE_DB_PATH is a live-specific override. The default is the
+%  ingester's default cache location.
+%
+db_path(Path) :-
+    (   env_path('INGESTER_DB_PATH', IngesterPath)
+    ->  Path = IngesterPath
+    ;   env_path('LIVE_DB_PATH', LivePath)
+    ->  Path = LivePath
+    ;   Path = 'ingester/cache.db'
+    ).
+
+%% connect(+Path) is det.
+%
+%  Open Path as the shared live connection. An existing connection is
+%  closed first. The extension is not rewritten, so cache.db stays
+%  cache.db. The connection is intentionally not closed by this predicate.
+%
+connect(Path) :-
+    disconnect,
+    sqlite_connect(Path, live_cache, [ext(''), exists(false)]),
+    assertz(connection(Path)).
+
+%% disconnect is det.
+%
+%  Close the shared connection if one is open. Safe to call repeatedly.
+%
+disconnect :-
+    (   connection(_)
+    ->  catch(sqlite_disconnect(live_cache), _, true),
+        retractall(connection(_))
+    ;   true
+    ).
+
+%% with_connection(:Goal) is semidet.
+%
+%  Run Goal with the shared connection open. If no connection exists,
+%  open the configured cache and close it again after Goal. A missing
+%  file fails instead of creating an empty database.
+%
+with_connection(Goal) :-
+    (   connection(_)
+    ->  call(Goal)
+    ;   open_configured_connection,
+        setup_call_cleanup(true, call(Goal), disconnect)
+    ).
+
+%% available is semidet.
+%
+%  True when a connection is open or the configured cache file exists.
+%
+available :-
+    connection(_),
+    !.
+available :-
+    db_path(Path),
+    (   Path == ':memory:'
+    ->  true
+    ;   exists_file(Path)
+    ).
+
+%% query(+Sql, -Row) is nondet.
+%
+%  Run Sql on the shared connection and yield each row as row(...).
+%
+query(Sql, Row) :-
+    with_connection(query_db(Sql, Row)).
+
+query_db(Sql, Row) :-
+    sqlite_query(live_cache, Sql, Row0),
+    Row0 = Row.
+
+%% table_exists(+Table) is semidet.
+%
+%  True when the SQLite schema contains Table.
+%
+table_exists(Table) :-
+    format(atom(Sql),
+           "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '~w'",
+           [Table]),
+    query(Sql, row(Table)).
+
+%% latest_session_key(-SessionKey) is semidet.
+%
+%  Select the most recent session in the cache. The ingester may hold
+%  more than one session, so the live adapter always reads one session.
+%
+latest_session_key(SessionKey) :-
+    query(
+        "SELECT session_key FROM session ORDER BY date_start DESC, session_key DESC LIMIT 1",
+        row(SessionKey)).
+
+open_configured_connection :-
+    db_path(Path),
+    (   Path == ':memory:'
+    ->  true
+    ;   exists_file(Path)
+    ),
+    connect(Path).
+
+env_path(Name, Path) :-
+    catch(getenv(Name, Value), _, fail),
+    Value \== '',
+    Path = Value.

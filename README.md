@@ -46,6 +46,7 @@ HTTP API and React frontend are a post-MVP engineering extension.
 | Frontend UI              | TailwindCSS 4, shadcn/ui, lucide-react, Recharts                          |
 | Frontend tests           | Vitest, Testing Library, MSW, axe-core, Playwright                        |
 | Live data ingester       | Node.js 24, TypeScript 5, `node:sqlite`, OpenF1 API                        |
+| Live scenario adapter    | SWI-Prolog, ProsQlite                                                      |
 | Tooling                  | ESLint, Prettier, Docker, Docker Compose, GitHub Actions                  |
 
 ## Architecture
@@ -56,10 +57,12 @@ flowchart LR
   CLI[Prolog CLI and demo] --> CORE[Domain core]
   API --> CORE
   API --> XAI[Meta-interpreter]
+  API --> LIVE[live/: SQLite scenario adapter]
   CLI --> XAI
-  CORE --> DATA[(data/base_scenario.pl)]
+  CORE --> DATA[(data/*.pl)]
   XAI --> CORE
   XAI --> DATA
+  LIVE --> CACHE[(ingester/cache.db)]
 ```
 
 The domain core is inside the hexagon. The API and frontend are adapters around
@@ -106,6 +109,14 @@ F1-RaceReasoner/
 │   ├── tests/                  # Fixture-based Vitest suite
 │   ├── SCHEMA.md               # Cache tables and normalization rules
 │   └── README.md               # Ingester-specific commands
+├── live/                       # SQLite-backed scenario adapter (extension)
+│   ├── live_db.pl              # ProsQlite connection and query helpers
+│   ├── live_names.pl           # Driver/team normalization
+│   ├── live_events.pl          # Race-control event/status translation
+│   ├── live_facts.pl           # Scenario contract predicates
+│   ├── live_scenario.pl        # Registry-facing module
+│   ├── tests/                  # In-memory SQLite fixture and plunit suites
+│   └── README.md               # Live adapter usage and schema dependency
 ├── src/                        # Declarative domain core
 │   ├── facts.pl                # Basic access predicates
 │   ├── rules_legality.pl       # Legality rules with NAF
@@ -180,8 +191,10 @@ API-specific details are documented in [api/README.md](api/README.md).
 ## Live Data Ingester (Extension)
 
 The `ingester/` service is a standalone TypeScript adapter that polls OpenF1 and
-writes a normalized SQLite cache (`cache.db`). It is not wired into the API or
-domain yet: the Prolog core and the web app still read the static scenarios.
+writes a normalized SQLite cache (`cache.db`). The `live/` adapter exposes that
+cache as `scenario(live)`; `dry` remains the default. This is not a real-time
+timing feed: the adapter reads the latest cached session and the domain still
+consumes plain Prolog facts.
 
 ```bash
 cd ingester
@@ -203,10 +216,13 @@ docker compose -f docker-compose.dev.yml up --build ingester
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-The cache is written to `ingester/cache.db`. See
+The cache is written to `ingester/cache.db`. The Compose stack mounts
+`ingester/` into the backend at `/data`, so the API can select `scenario=live`
+once the cache exists. See
 [ingester/README.md](ingester/README.md) for configuration, source switching,
-and Docker usage, and [ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite
-schema. The ingester tests use fixtures only and never call OpenF1.
+and Docker usage, [ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite
+schema, and [live/README.md](live/README.md) for the scenario adapter. The
+ingester tests use fixtures only and never call OpenF1.
 
 ## CLI Usage
 
@@ -281,9 +297,12 @@ Domain and API suites use SWI-Prolog's native `plunit` framework:
 ```bash
 swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
+swipl -g run_tests -t halt live/tests/run_tests.pl
 ```
 
-Expected counts: 110 domain tests and 102 API tests.
+Expected counts: 110 domain tests, 102 API tests, and 17 live adapter tests.
+The live suite needs the `prosqlite` pack and uses an in-memory fixture; see
+[live/README.md](live/README.md).
 
 Frontend checks and browser tests:
 
@@ -326,6 +345,8 @@ Expected count: 35 Vitest tests.
   explorer, proof-tree viewer, theme support, and frontend tests.
 - `v0.6.5-extension` — Delivery hardening: Docker images and Compose, GitHub
   Actions, Playwright E2E flows, responsive/accessibility pass, and docs.
+- `v0.7-live` — SQLite live scenario: read-only Prolog adapter over the
+  ingester cache, registry/API selection, and in-memory tests.
 
 ## Documentation
 
@@ -340,6 +361,7 @@ Expected count: 35 Vitest tests.
 - [frontend/README.md](frontend/README.md) — frontend commands and layout
 - [ingester/README.md](ingester/README.md) — OpenF1 ingester commands and configuration
 - [ingester/SCHEMA.md](ingester/SCHEMA.md) — SQLite cache schema and normalization rules
+- [live/README.md](live/README.md) — SQLite-backed live scenario adapter
 
 ## License
 

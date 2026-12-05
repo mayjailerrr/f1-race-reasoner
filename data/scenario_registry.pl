@@ -18,6 +18,7 @@
 :- use_module(base_scenario, []).
 :- use_module(wet_scenario, []).
 :- use_module(sprint_scenario, []).
+:- use_module('../live/live_scenario', []).
 
 %% scenario(?Name) is nondet.
 %
@@ -26,6 +27,7 @@
 scenario(dry).
 scenario(wet).
 scenario(sprint).
+scenario(live).
 
 %% scenario_name(+Module, ?Name) is det.
 %
@@ -34,11 +36,13 @@ scenario(sprint).
 scenario_name(base_scenario, dry).
 scenario_name(wet_scenario, wet).
 scenario_name(sprint_scenario, sprint).
+scenario_name(live_scenario, live).
 
 %% scenario_data(+Name, -Module) is semidet.
 %
 %  Module owns the facts for the named scenario: base_scenario for dry,
-%  wet_scenario for wet, and sprint_scenario for sprint.
+%  wet_scenario for wet, sprint_scenario for sprint, and live_scenario
+%  for live.
 %
 scenario_data(Name, Module) :-
     scenario_name(Module, Name).

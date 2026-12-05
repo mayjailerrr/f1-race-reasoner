@@ -17,10 +17,12 @@ domain core:
 - **Adapters:** `api/` translates HTTP/JSON to domain calls; `frontend/` is a
   browser client that talks to the API. Neither adapter owns race logic.
 - **Ingestion adapter:** `ingester/` polls OpenF1 and writes a normalized SQLite
-  cache. It is independent of the domain and is not yet an API data source.
-- **Static data:** `data/base_scenario.pl` is the synthetic race used by the
-  domain, API, and UI. The domain still has no database or live timing feed; the
-  ingester cache is a separate extension.
+  cache.
+- **Live scenario adapter:** `live/` reads the latest cached session and exposes
+  it through the scenario contract. It is selected per request by the API; it
+  does not poll OpenF1 and is not a real-time timing feed.
+- **Static data:** `data/base_scenario.pl` is the default synthetic race. The
+  domain still consumes plain Prolog facts; `dry` remains the default scenario.
 
 The important rule is dependency direction: adapters depend on the core, never
 the reverse. The core does not know that HTTP, React, OpenF1, or SQLite exist.
@@ -40,6 +42,7 @@ flowchart LR
 
   subgraph Ingestion
     ING[ingester/: OpenF1 poller]
+    LIVE[live/: SQLite scenario adapter]
   end
 
   subgraph Core
@@ -47,10 +50,10 @@ flowchart LR
     XAI[src/explanation.pl: meta-interpreter]
   end
 
-  DATA[(data/base_scenario.pl: static facts)]
+  DATA[(data/: static scenarios)]
   OPENF1[(OpenF1 API)]
   CACHE[(ingester/cache.db)]
-  TESTS[Domain, API, ingester, and browser tests]
+  TESTS[Domain, API, live, ingester, and browser tests]
 
   UI -->|HTTP /api/v1| API
   API --> DOMAIN
@@ -62,14 +65,22 @@ flowchart LR
   XAI --> DATA
   ING -->|HTTP /v1| OPENF1
   ING --> CACHE
+  API --> LIVE
+  LIVE --> CACHE
   TESTS -.->|verify| DOMAIN
   TESTS -.->|verify| API
   TESTS -.->|verify| UI
   TESTS -.->|verify| ING
+  TESTS -.->|verify| LIVE
 ```
 
 Dependencies point from clients and adapters toward the core and data. There is
-no arrow from `src/` or `data/` back to `api/` or `frontend/`.
+no arrow from `src/` or `data/` back to `api/` or `frontend`.
+
+The scenario registry is the deliberate catalog seam: `data/scenario_registry.pl`
+imports each scenario data module, including `live/live_scenario.pl`, so callers
+can enumerate names. It does not import the API or frontend, and the domain
+rules in `src/` never import `live/`.
 
 ### 2.1 CLP(FD) alternative solver
 
@@ -92,7 +103,7 @@ adapter.
 
 | Layer             | Location                                                              | Responsibility                                                                                 | May depend on                                                   |
 | ----------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Static data       | `data/base_scenario.pl`                                               | Teams, drivers, compounds, laps, stints, pit stops, events, track status                       | Nothing                                                         |
+| Static data       | `data/`                                                               | Teams, drivers, compounds, laps, stints, pit stops, events, track status                       | Nothing                                                         |
 | Facts and queries | `src/facts.pl`                                                        | Basic access rules: on-track checks, total time, current tyre, driver team, stint/event lookup | Data                                                            |
 | Legality          | `src/rules_legality.pl`                                               | Track limits, legal laps, unsafe releases, SC/VSC overtaking, illegal actions                  | Data, facts                                                     |
 | Penalties         | `src/rules_penalties.pl`                                              | Deterministic mapping from illegal action to penalty                                           | Legality                                                        |
@@ -110,7 +121,8 @@ adapter.
 | Frontend features | `frontend/src/features/{race,legality,strategy,explain}`              | Page-level UI and TanStack Query hooks                                                         | Shared API, shared UI                                           |
 | Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
 | Ingestion         | `ingester/`                                                           | Poll OpenF1, normalize sessions, and cache them in SQLite                                      | OpenF1 HTTP API, SQLite                                         |
-| Tests             | `tests/`, `api/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, ingester, component, and browser verification                  | Layer under test                                                |
+| Live scenario     | `live/`                                                               | Read the latest cached session and expose the scenario contract                                | `ingester/cache.db`, `prosqlite`                                |
+| Tests             | `tests/`, `api/tests/`, `live/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, live, ingester, component, and browser verification | Layer under test                                                |
 
 ## 4. Request flow
 
@@ -118,10 +130,13 @@ Read-only example, `GET /api/v1/drivers/leclerc/laps`:
 
 1. nginx (Docker) or Vite (development) forwards `/api/...` to the Prolog server.
 2. `api/server.pl` dispatches the route to `handle_driver_laps/2`.
-3. `api/handlers.pl` validates the driver through `api/validation.pl`.
-4. `api/views.pl` calls `src/facts.pl` / `data/base_scenario.pl`.
-5. `api/json_codec.pl` converts the result to the documented JSON shape.
-6. `api/handlers.pl` replies with JSON; failures use the envelope from
+3. `api/handlers.pl` validates the driver and scenario through
+   `api/validation.pl`.
+4. `api/scenario_context.pl` installs the selected scenario for the request.
+   `dry`, `wet`, and `sprint` use static facts; `live` reads the ingester cache.
+5. `api/views.pl` calls `src/facts.pl` / the installed scenario facts.
+6. `api/json_codec.pl` converts the result to the documented JSON shape.
+7. `api/handlers.pl` replies with JSON; failures use the envelope from
    `api/errors.pl`.
 
 Typed query example, `POST /api/v1/explain/penalty`:
@@ -140,16 +155,20 @@ documented schema.
 
 These rules keep the architecture honest:
 
-- `api/`, `frontend/`, and `ingester/` must not modify `src/` or `data/`. If
-  the API needs a capability, it adapts to the existing exports.
+- `api/`, `frontend/`, `ingester/`, and `live/` must not modify `src/` or
+  `data/`. If the API needs a capability, it adapts to the existing exports.
+- `data/scenario_registry.pl` is the only data module that may import `live/`;
+  it is a catalog seam, not a rule dependency.
 - No endpoint accepts arbitrary Prolog text or executes a caller-supplied goal.
-- The domain, API, and UI still read static scenarios. The ingester cache is not
-  an API data source yet, and the UI must not imply that it is live timing.
-- The domain core remains usable from the CLI without the API, frontend, or
-  ingester.
+- `dry` remains the default. `live` is an explicitly selected scenario backed by
+  the ingester cache; it is not a real-time feed and must not be presented as
+  live timing.
+- The domain core remains usable from the CLI without the API, frontend,
+  ingester, or live adapter.
 - The API is the only HTTP boundary. The frontend has no direct Prolog access.
 - Domain tests remain independent of Docker, Node.js, and the browser. Ingester
-  tests use fixtures and never call OpenF1.
+  tests use fixtures and never call OpenF1. Live tests use an in-memory SQLite
+  fixture and never call OpenF1.
 
 ## 6. Known limitations
 
@@ -177,16 +196,19 @@ Additional application-level limitations:
 
 - The scenario is synthetic and static; it is not a full FIA simulator.
 - The system is deterministic and has no probabilistic reasoning.
-- There is no authentication or multi-race state. The ingester persists a live
-  OpenF1 cache, but the domain, API, and UI still use static scenarios.
-- The web UI and ingester are post-MVP extensions, not part of the graded MVP.
+- There is no authentication or multi-race state. The ingester persists an
+  OpenF1 cache, and the live adapter exposes its latest session; the domain
+  still consumes plain Prolog facts.
+- The web UI, ingester, and live adapter are post-MVP extensions, not part of
+  the graded MVP.
 
 ## 7. Deployment and verification
 
 `docker-compose.yml` builds two services:
 
 - `backend`: SWI-Prolog API on `${PORT:-8080}`, with `/api/v1/health` as its
-  healthcheck.
+  healthcheck. The image includes `live/` and `prosqlite`; Compose mounts
+  `./ingester` at `/data` and sets `INGESTER_DB_PATH=/data/cache.db`.
 - `frontend`: multi-stage Vite build served by nginx on
   `${FRONTEND_PORT:-3000}`. nginx proxies `/api/` to `backend:8080`.
 
@@ -203,9 +225,10 @@ merge it with the full stack with
 `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
 
 CI is split by layer: `.github/workflows/domain.yml` runs `plunit`,
-`api.yml` runs the API suite, `ingester.yml` runs the offline Vitest suite and
-fixture replay, `frontend.yml` runs lint/typecheck/Vitest/build, and `docker.yml` builds
-the backend, frontend, and ingester images.
+`api.yml` runs the API suite, `live.yml` installs `prosqlite` and runs the live
+adapter suite, `ingester.yml` runs the offline Vitest suite and fixture replay,
+`frontend.yml` runs lint/typecheck/Vitest/build, and `docker.yml` builds the
+backend, frontend, and ingester images.
 
 Benchmark methodology, machine details, and the measured CLP(FD) and
 meta-interpreter trade-offs are documented in
@@ -218,6 +241,7 @@ meta-interpreter trade-offs are documented in
 - API-specific behavior: [`api/README.md`](../api/README.md)
 - Frontend layout and commands: [`frontend/README.md`](../frontend/README.md)
 - Ingester commands and configuration: [`ingester/README.md`](../ingester/README.md)
+- Live scenario adapter: [`live/README.md`](../live/README.md)
 - Ingester SQLite schema: [`ingester/SCHEMA.md`](../ingester/SCHEMA.md)
 - Scope boundaries: [`docs/scope.md`](scope.md)
 - Rule assumptions: [`docs/rules.md`](rules.md)

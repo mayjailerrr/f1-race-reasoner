@@ -19,7 +19,7 @@ The project will be considered **complete and functional** (MVP achieved) when t
 To ensure a high-quality, focused deliverable, the following features are explicitly **out of scope** and will not be implemented:
 
 - **Full FIA Regulations:** The system uses a simplified, synthetic subset of F1 rules (e.g., a basic track limits rule, a basic SC overtaking rule). It is not a legal simulator.
-- **Real-time Data Integration in the MVP:** The domain, API, and UI will not connect to live timing APIs or real telemetry feeds. Their data remains static Prolog facts. The post-MVP ingester is a separate cache and does not feed the domain or API.
+- **Real-time Data Integration in the MVP:** The domain, API, and UI will not connect to live timing APIs or real telemetry feeds. Their default data remains static Prolog facts. The post-MVP ingester and `live/` adapter can expose a cached session as an explicitly selected scenario, but this is not a real-time feed and does not change the MVP.
 - **Probabilistic Reasoning:** The system uses deterministic logic. It will not calculate probabilities of rain or the likelihood of a mechanical failure.
 
 ## 4. Declarative Coverage (Academic Requirements)
@@ -56,8 +56,10 @@ For the project to be submitted, the following criteria must be met:
   is an engineering extension that demonstrates the domain modules can be
   consumed by a real client without modifying `src/` or `data/`.
 - **OpenF1 Ingester:** A standalone TypeScript service in `ingester/` polls
-  OpenF1 and caches normalized session data in SQLite. It does not modify
-  `src/` or `data/`, and it is not an API data source yet.
+  OpenF1 and caches normalized session data in SQLite.
+- **Live Scenario Adapter:** A read-only Prolog layer in `live/` exposes the
+  latest cached session through the scenario contract as `scenario(live)`.
+  It does not modify `src/` or `data/`, and it does not poll OpenF1.
 
 The extension does not change the MVP criteria in §2 or the exclusions in §3.
 Implementation boundaries and dependency rules are documented in

@@ -35,9 +35,13 @@ Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 ## Scenario selection
 
 Every fact-reading endpoint accepts an optional scenario. GET endpoints use
-`?scenario=dry|wet|sprint`; POST query and explain endpoints use a `"scenario"`
+`?scenario=dry|wet|sprint|live`; POST query and explain endpoints use a `"scenario"`
 field in the JSON body. The default is `dry`, and omitting the selector keeps
 the existing dry response. Unknown names return `422 VALIDATION_ERROR`.
+
+`scenario=live` reads the latest session from the ingester SQLite cache. It
+requires the `prosqlite` pack and a populated cache; see
+[../live/README.md](../live/README.md).
 
 ```bash
 curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
@@ -105,10 +109,12 @@ outside the scenario, so `penalty(leclerc, 32, _)` is reported as
 
 ## Environment variables
 
-| Variable          | Default | Purpose                    |
-| ----------------- | ------- | -------------------------- |
-| `PORT`            | `8080`  | HTTP port to bind.         |
-| `FRONTEND_ORIGIN` | (unset) | Extra allowed CORS origin. |
+| Variable           | Default             | Purpose                                 |
+| ------------------ | ------------------- | --------------------------------------- |
+| `PORT`             | `8080`              | HTTP port to bind.                      |
+| `FRONTEND_ORIGIN`  | (unset)             | Extra allowed CORS origin.              |
+| `INGESTER_DB_PATH` | `ingester/cache.db` | SQLite cache used by `scenario=live`.   |
+| `LIVE_DB_PATH`     | (unset)             | Live-specific cache override.           |
 
 CORS always allows `http://localhost:5173`; setting `FRONTEND_ORIGIN`
 adds a second origin without removing the Vite development origin.
@@ -152,7 +158,8 @@ with `http_open/3`.
 - `server.pl` — server lifecycle, port resolution, CORS configuration and all routes.
 - `handlers.pl` — HTTP handlers and exception-to-error translation.
 - `validation.pl` — typed request/path validation helpers.
-- `scenario_context.pl` — per-request scenario fact swap with cleanup.
+- `scenario_context.pl` — per-request scenario fact swap with cleanup; `live`
+  facts are gathered from the cache before installation.
 - `views.pl` — pure JSON response builders.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.
