@@ -114,6 +114,7 @@ adapter.
 | HTTP adapter      | `api/handlers.pl`                                                     | Request orchestration, domain calls, error translation                                         | Domain, explanation, views, validation, codec, errors, timeouts |
 | HTTP adapter      | `api/validation.pl`                                                   | Parse and validate typed inputs; reject unknown drivers, laps, strategies                      | Data, facts, strategy, errors                                   |
 | HTTP adapter      | `api/views.pl`                                                        | Compose domain queries into response payloads                                                  | Domain, explanation, codec, validation, errors                  |
+| HTTP adapter      | `api/live_stream.pl`                                                  | SSE polling, diffing, heartbeats, and disconnect handling                                       | Live timing, scenario context, penalties                        |
 | HTTP adapter      | `api/json_codec.pl`                                                   | Convert terms to/from the documented JSON wire format                                          | Data                                                            |
 | HTTP adapter      | `api/errors.pl`                                                       | Uniform error taxonomy and JSON error envelope                                                 | HTTP JSON library                                               |
 | HTTP adapter      | `api/timeouts.pl`                                                     | Request time budget and timeout-to-error translation                                           | Errors, `library(time)`                                         |
@@ -122,6 +123,7 @@ adapter.
 | Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
 | Ingestion         | `ingester/`                                                           | Poll OpenF1, normalize sessions, and cache them in SQLite                                      | OpenF1 HTTP API, SQLite                                         |
 | Live scenario     | `live/`                                                               | Read the latest cached session and expose the scenario contract                                | `ingester/cache.db`, `prosqlite`                                |
+| Live read models  | `live/live_timing.pl`                                                 | Session metadata, timing board, and cursor-based event queries                                  | `live/live_db.pl`, `live/live_names.pl`                          |
 | Tests             | `tests/`, `api/tests/`, `live/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, live, ingester, component, and browser verification | Layer under test                                                |
 
 ## 4. Request flow

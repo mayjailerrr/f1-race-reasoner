@@ -31,6 +31,10 @@
     handle_explain_legality_v2/1,
     handle_explain_penalty_v2/1,
     handle_explain_strategy_v2/1,
+    handle_live_session/1,
+    handle_live_timing/1,
+    handle_live_events/1,
+    handle_live_stream/1,
     handle_not_found/1,
     explain_json/2,
     teams_json/1,
@@ -63,6 +67,8 @@
 :- use_module(validation).
 :- use_module(views).
 :- use_module(scenario_context).
+:- use_module('../live/live_timing').
+:- use_module(live_stream).
 :- use_module(errors).
 :- use_module(timeouts).
 
@@ -297,6 +303,75 @@ handle_explain_strategy_v2(Request) :-
                          explain_proof_v2_json(legal_strategy(Driver, Strategy), Json),
                          reply_json_dict(Json) ))
                  )).
+
+handle_live_session(Request) :-
+    api_endpoint(Request, [get],
+                 (   (   live_timing:current_session(Session)
+                     ->  reply_json_dict(Session)
+                     ;   api_error(not_found,
+                                  "No live session is available.")
+                     )
+                 )).
+
+handle_live_timing(Request) :-
+    api_endpoint(Request, [get],
+                 (   (   live_timing:current_session(Session)
+                     ->  live_timing:timing_board(Timing),
+                         reply_json_dict(_{session: Session,
+                                           timing: Timing})
+                     ;   api_error(not_found,
+                                  "No live session is available.")
+                     )
+                 )).
+
+handle_live_events(Request) :-
+    api_endpoint(Request, [get],
+                 (   (   live_timing:current_session(_)
+                     ->  since_cursor(Request, Cursor),
+                         live_timing:events_since(Cursor, Events, NextCursor),
+                         reply_json_dict(_{cursor: NextCursor,
+                                           events: Events})
+                     ;   api_error(not_found,
+                                  "No live session is available.")
+                     )
+                 )).
+
+handle_live_stream(Request) :-
+    enable_cors(Request, [get, options]),
+    option(method(Method), Request, get),
+    (   Method == options
+    ->  format("~n", [])
+    ;   Method == get
+    ->  live_stream:stream(Request)
+    ;   reply_error(405,
+                  api_error(bad_request,
+                            "HTTP method not allowed for this endpoint."))
+    ).
+
+since_cursor(Request, Cursor) :-
+    (   memberchk(search(Params), Request),
+        memberchk(since=Raw, Params)
+    ->  parse_since(Raw, Cursor)
+    ;   Cursor = 0
+    ).
+
+parse_since(Raw, Cursor) :-
+    (   integer(Raw)
+    ->  Value = Raw
+    ;   (   atom(Raw)
+        ;   string(Raw)
+        ),
+        catch(atom_number(Raw, Number), _, fail),
+        integer(Number)
+    ->  Value = Number
+    ;   api_error(validation_error,
+                  "Invalid field 'since': expected a non-negative integer.")
+    ),
+    (   Value >= 0
+    ->  Cursor = Value
+    ;   api_error(validation_error,
+                  "Invalid field 'since': expected a non-negative integer.")
+    ).
 
 handle_not_found(Request) :-
     enable_cors(Request, [get, post, options]),

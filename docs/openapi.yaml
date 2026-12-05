@@ -197,6 +197,85 @@ paths:
               schema:
                 $ref: '#/components/schemas/CompoundsResponse'
 
+  /api/v1/live/sessions/current:
+    get:
+      operationId: getLiveSession
+      summary: Get the current live session metadata
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '200':
+          description: Current live session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSession'
+
+  /api/v1/live/timing:
+    get:
+      operationId: getLiveTiming
+      summary: Get the current live timing board
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '200':
+          description: Current live timing board
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveTimingResponse'
+
+  /api/v1/live/events:
+    get:
+      operationId: listLiveEvents
+      summary: List live race-control events after an opaque cursor
+      parameters:
+        - name: since
+          in: query
+          required: false
+          description: Opaque cursor from a previous response. Defaults to 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '200':
+          description: Events after the cursor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveEventsResponse'
+
+  /api/v1/live/stream:
+    get:
+      operationId: streamLiveUpdates
+      summary: Stream live session, timing, event and penalty diffs
+      description: |
+        Server-Sent Events stream. An initial `session` event and a full
+        `timing` snapshot are sent immediately. After that, the server polls
+        the SQLite cache every three seconds and emits only changed timing
+        rows, new race-control events, and penalties derived from new events.
+        Comment frames are sent between polls to detect disconnected clients.
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/LiveStreamEvent'
+
   /api/v1/legality/check:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -1443,3 +1522,205 @@ components:
       properties:
         error:
           $ref: '#/components/schemas/Error'
+
+    LiveSession:
+      type: object
+      required:
+        - sessionKey
+        - meetingKey
+        - year
+        - sessionName
+        - sessionType
+        - countryName
+        - location
+        - circuitShortName
+        - dateStart
+        - dateEnd
+        - isCancelled
+        - source
+        - updatedAt
+      properties:
+        sessionKey:
+          type: integer
+        meetingKey:
+          type: [integer, 'null']
+        year:
+          type: [integer, 'null']
+        sessionName:
+          type: [string, 'null']
+        sessionType:
+          type: [string, 'null']
+        countryName:
+          type: [string, 'null']
+        location:
+          type: [string, 'null']
+        circuitShortName:
+          type: [string, 'null']
+        dateStart:
+          type: [string, 'null']
+        dateEnd:
+          type: [string, 'null']
+        isCancelled:
+          type: [boolean, 'null']
+        source:
+          type: [string, 'null']
+        updatedAt:
+          type: [string, 'null']
+
+    LiveTimingRow:
+      type: object
+      required:
+        - position
+        - driver
+        - driverNumber
+        - team
+        - laps
+        - lastLap
+        - lastLapTime
+        - bestLapTime
+        - compound
+        - tyreAge
+      properties:
+        position:
+          type: [integer, 'null']
+        driver:
+          type: [string, 'null']
+        driverNumber:
+          type: integer
+        team:
+          type: [string, 'null']
+        laps:
+          type: [integer, 'null']
+        lastLap:
+          type: [integer, 'null']
+        lastLapTime:
+          type: [number, 'null']
+        bestLapTime:
+          type: [number, 'null']
+        compound:
+          type: [string, 'null']
+        tyreAge:
+          type: [integer, 'null']
+
+    LiveTimingResponse:
+      type: object
+      required: [session, timing]
+      properties:
+        session:
+          $ref: '#/components/schemas/LiveSession'
+        timing:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveTimingRow'
+
+    LiveEvent:
+      type: object
+      required:
+        - cursor
+        - eventKey
+        - date
+        - driver
+        - driverNumber
+        - lap
+        - category
+        - flag
+        - scope
+        - sector
+        - message
+      properties:
+        cursor:
+          type: integer
+        eventKey:
+          type: [string, 'null']
+        date:
+          type: [string, 'null']
+        driver:
+          type: [string, 'null']
+        driverNumber:
+          type: [integer, 'null']
+        lap:
+          type: [integer, 'null']
+        category:
+          type: [string, 'null']
+        flag:
+          type: [string, 'null']
+        scope:
+          type: [string, 'null']
+        sector:
+          type: [integer, 'null']
+        message:
+          type: [string, 'null']
+
+    LiveEventsResponse:
+      type: object
+      required: [cursor, events]
+      properties:
+        cursor:
+          type: integer
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveEvent'
+
+    LiveTimingDiffData:
+      type: object
+      required: [timing]
+      properties:
+        timing:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveTimingRow'
+        removed:
+          type: array
+          items:
+            type: integer
+        initial:
+          type: boolean
+
+    LiveEventStreamData:
+      type: object
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/LiveEvent'
+
+    LivePenaltyStreamData:
+      type: object
+      required: [penalty, driver, lap, event]
+      properties:
+        penalty:
+          type: string
+          enum: [five_second_penalty, drive_through, ten_second_penalty]
+        driver:
+          type: string
+        lap:
+          type: integer
+        event:
+          $ref: '#/components/schemas/LiveEvent'
+
+    LiveStreamErrorData:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    LiveStreamEvent:
+      type: object
+      description: |
+        One SSE frame. The SSE `event` field selects the payload shape:
+        `session` carries a LiveSession, `timing` carries
+        LiveTimingDiffData, `event` carries LiveEventStreamData, `penalty`
+        carries LivePenaltyStreamData, and `error` carries LiveStreamErrorData.
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [session, timing, event, penalty, error]
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/LiveSession'
+            - $ref: '#/components/schemas/LiveTimingDiffData'
+            - $ref: '#/components/schemas/LiveEventStreamData'
+            - $ref: '#/components/schemas/LivePenaltyStreamData'
+            - $ref: '#/components/schemas/LiveStreamErrorData'

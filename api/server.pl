@@ -24,6 +24,7 @@
 :- use_module(library(http/http_cors)).
 :- use_module(library(http/http_error)).
 :- use_module(library(http/http_json)).
+:- use_module(library(http/http_dyn_workers)).
 :- use_module(library(settings)).
 :- use_module(handlers).
 
@@ -60,6 +61,19 @@
 :- http_handler(root(api/v1/events), handle_events, [method(*)]).
 :- http_handler(root(api/v1/'track-status'), handle_track_status, [method(*)]).
 :- http_handler(root(api/v1/compounds), handle_compounds, [method(*)]).
+
+%% ---------------------------------------------------------------------
+%% Live cache routes
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/live/sessions/current), handle_live_session,
+                [method(*)]).
+:- http_handler(root(api/v1/live/timing), handle_live_timing,
+                [method(*)]).
+:- http_handler(root(api/v1/live/events), handle_live_events,
+                [method(*)]).
+:- http_handler(root(api/v1/live/stream), handle_live_stream,
+                [method(*), chunked, time_limit(0)]).
 
 %% ---------------------------------------------------------------------
 %% Typed query routes
