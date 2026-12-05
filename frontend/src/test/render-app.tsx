@@ -4,6 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 
 import { AppLayout } from '@/app/layout'
 import { NotFoundPage } from '@/app/pages/not-found'
+import { ScenarioProvider } from '@/app/scenario-provider'
 import { ThemeProvider } from '@/app/theme-provider'
 import { ExplainPage } from '@/features/explain'
 import { LegalityPage } from '@/features/legality'
@@ -34,9 +35,11 @@ export function renderApp(initialPath: string) {
 
   return render(
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
-      </QueryClientProvider>
+      <ScenarioProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} future={{ v7_startTransition: true }} />
+        </QueryClientProvider>
+      </ScenarioProvider>
     </ThemeProvider>,
   )
 }

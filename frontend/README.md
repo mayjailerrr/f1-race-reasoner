@@ -30,7 +30,7 @@ npm run format:check # Prettier check
 ## End-to-end tests
 
 Playwright starts the full stack from the repository root with
-`docker compose up --build -d --wait`, runs the five browser flows, and
+`docker compose up --build -d --wait`, runs the six browser flows, and
 tears it down with `docker compose down -v`. Install Chromium once:
 
 ```bash
@@ -57,7 +57,7 @@ Vite proxies `/api` to `http://localhost:8080`. Copy `.env.example` to
 
 ```text
 src/
-├── app/                  # Shell, router, pages, providers, theme
+├── app/                  # Shell, router, pages, providers, theme, scenario
 ├── features/explain/     # Legality, penalty, and strategy proof viewers
 ├── features/legality/    # Lap legality form and violation results
 ├── features/race/        # Driver list and lap/stint detail

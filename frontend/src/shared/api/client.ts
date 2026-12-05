@@ -1,3 +1,5 @@
+import type { Scenario } from '@/shared/scenario'
+
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 export interface ApiErrorOptions {
@@ -37,16 +39,29 @@ function requestUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-export async function fetchJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
+export interface ApiRequestInit extends RequestInit {
+  scenario?: Scenario
+}
+
+function withScenario(path: string, scenario: Scenario): string {
+  const separator = path.includes('?') ? '&' : '?'
+  return `${path}${separator}scenario=${encodeURIComponent(scenario)}`
+}
+
+export async function fetchJson<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+  const { scenario, ...requestInit } = init
+  const headers = new Headers(requestInit.headers)
   headers.set('Accept', 'application/json')
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  if (requestInit.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
   let response: Response
   try {
-    response = await fetch(requestUrl(path), { ...init, headers })
+    response = await fetch(requestUrl(scenario ? withScenario(path, scenario) : path), {
+      ...requestInit,
+      headers,
+    })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error

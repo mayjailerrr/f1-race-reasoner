@@ -3,7 +3,9 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { cn } from '@/shared/lib/utils'
 import { navigationItems } from './navigation'
+import { ScenarioSelector } from './scenario-selector'
 import { ThemeToggle } from './theme-toggle'
+import { useScenario } from './use-scenario'
 
 function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
   return (
@@ -31,6 +33,8 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function AppLayout() {
+  const { scenario } = useScenario()
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -42,7 +46,7 @@ export function AppLayout() {
 
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
         <div className="h-0.5 bg-red-600" />
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
           <Link to="/" className="group flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-md bg-red-600 text-white shadow-sm transition-transform group-hover:-rotate-3">
               <Flag className="size-5" strokeWidth={2.5} aria-hidden />
@@ -63,7 +67,10 @@ export function AppLayout() {
             </div>
           </nav>
 
-          <ThemeToggle className="ml-auto md:ml-0" />
+          <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <ScenarioSelector />
+            <ThemeToggle />
+          </div>
         </div>
 
         <nav aria-label="Primary mobile" className="border-t md:hidden">
@@ -74,7 +81,7 @@ export function AppLayout() {
       </header>
 
       <main id="main" className="flex-1">
-        <Outlet />
+        <Outlet key={scenario} />
       </main>
 
       <footer className="border-t bg-muted/30">

@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { useScenario } from '@/app/use-scenario'
 import { fetchJson } from '@/shared/api/client'
+import type { Scenario } from '@/shared/scenario'
 
 const lapTimeSchema = z.object({
   lap: z.number().int().positive(),
@@ -41,35 +43,46 @@ export type DriverDetail = z.infer<typeof driverDetailSchema>
 export type DriverLapsResponse = z.infer<typeof driverLapsResponseSchema>
 
 export const driverKeys = {
-  all: ['drivers'] as const,
-  detail: (driverId: string) => ['drivers', driverId] as const,
-  laps: (driverId: string) => ['drivers', driverId, 'laps'] as const,
+  all: (scenario: Scenario) => ['drivers', scenario] as const,
+  detail: (driverId: string, scenario: Scenario) => ['drivers', scenario, driverId] as const,
+  laps: (driverId: string, scenario: Scenario) => ['drivers', scenario, driverId, 'laps'] as const,
 }
 
 export function useDrivers() {
+  const { scenario } = useScenario()
+
   return useQuery({
-    queryKey: driverKeys.all,
-    queryFn: async () => driversResponseSchema.parse(await fetchJson<unknown>('/api/v1/drivers')),
+    queryKey: driverKeys.all(scenario),
+    queryFn: async () =>
+      driversResponseSchema.parse(await fetchJson<unknown>('/api/v1/drivers', { scenario })),
   })
 }
 
 export function useDriver(driverId: string | undefined) {
+  const { scenario } = useScenario()
+
   return useQuery({
-    queryKey: driverKeys.detail(driverId ?? ''),
+    queryKey: driverKeys.detail(driverId ?? '', scenario),
     queryFn: async () =>
       driverDetailSchema.parse(
-        await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}`),
+        await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}`, {
+          scenario,
+        }),
       ),
     enabled: Boolean(driverId),
   })
 }
 
 export function useDriverLaps(driverId: string | undefined) {
+  const { scenario } = useScenario()
+
   return useQuery({
-    queryKey: driverKeys.laps(driverId ?? ''),
+    queryKey: driverKeys.laps(driverId ?? '', scenario),
     queryFn: async () =>
       driverLapsResponseSchema.parse(
-        await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}/laps`),
+        await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}/laps`, {
+          scenario,
+        }),
       ),
     enabled: Boolean(driverId),
   })

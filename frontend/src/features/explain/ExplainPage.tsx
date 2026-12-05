@@ -1,6 +1,8 @@
 import { GitBranch } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
+import { useScenario } from '@/app/use-scenario'
+import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 import { LegalityExplainer } from './LegalityExplainer'
@@ -15,6 +17,7 @@ function versionFromSearchParams(searchParams: URLSearchParams): ProofVersion {
 
 export function ExplainPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { scenario } = useScenario()
   const version = versionFromSearchParams(searchParams)
 
   function setVersion(nextVersion: ProofVersion) {
@@ -35,7 +38,12 @@ export function ExplainPage() {
           <GitBranch className="size-4" aria-hidden />
           <code className="font-mono">/explain</code>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Explain</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+            Explain
+          </h1>
+          <ScenarioBadge scenario={scenario} />
+        </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Inspect the SLD proof tree behind legality checks, penalty decisions, and legal pit stop
           strategies. Every node shows the goal, its rule kind, and the resolution steps that led to

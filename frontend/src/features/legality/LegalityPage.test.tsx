@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { SCENARIO_STORAGE_KEY } from '@/shared/scenario'
 import { server } from '@/test/msw-server'
 import { createTestWrapper } from '@/test/utils'
 import { LegalityPage } from './LegalityPage'
@@ -44,6 +45,29 @@ describe('LegalityPage', () => {
     expect(await screen.findByText('Not legal')).toBeInTheDocument()
     expect(await screen.findByText('track_limits')).toBeInTheDocument()
     expect(checkRequest).toHaveBeenCalledWith({ driver: 'leclerc', lap: 3 })
+  })
+
+  it('sends the selected scenario in the request URL', async () => {
+    let checkUrl = ''
+    server.use(
+      http.post('*/api/v1/legality/check', ({ request }) => {
+        checkUrl = request.url
+        return HttpResponse.json({ legal: true, violations: [] })
+      }),
+    )
+    window.localStorage.setItem(SCENARIO_STORAGE_KEY, 'wet')
+
+    const user = userEvent.setup()
+    render(<LegalityPage />, { wrapper: createTestWrapper() })
+
+    await waitForDrivers()
+    expect(screen.getByText('Wet scenario')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Driver'), 'leclerc')
+    await user.type(screen.getByLabelText('Lap'), '3')
+    await user.click(screen.getByRole('button', { name: 'Check legality' }))
+
+    expect(await screen.findByText('Legal')).toBeInTheDocument()
+    expect(new URL(checkUrl).searchParams.get('scenario')).toBe('wet')
   })
 
   it('shows a legal result when there are no violations', async () => {

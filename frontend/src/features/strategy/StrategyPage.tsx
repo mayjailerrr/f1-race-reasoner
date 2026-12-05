@@ -1,7 +1,9 @@
 import { AlertCircle, Check, Plus, RefreshCw, Timer, TrendingUp, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 
+import { useScenario } from '@/app/use-scenario'
 import { useDrivers } from '@/features/race'
+import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -194,6 +196,7 @@ function ComparisonPanel({
 }
 
 export function StrategyPage() {
+  const { scenario } = useScenario()
   const driversQuery = useDrivers()
   const drivers = useMemo(() => driversQuery.data?.drivers ?? [], [driversQuery.data])
   const [driverId, setDriverId] = useState('')
@@ -266,7 +269,12 @@ export function StrategyPage() {
           <Timer className="size-4" aria-hidden />
           <code className="font-mono">/strategy</code>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Strategy</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+            Strategy
+          </h1>
+          <ScenarioBadge scenario={scenario} />
+        </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Browse the legal pit stop strategies for a driver, evaluate one, and compare the projected
           total race times side by side.

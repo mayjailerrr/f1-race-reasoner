@@ -1,5 +1,7 @@
 import { RefreshCw, Scale, ShieldAlert, ShieldCheck } from 'lucide-react'
 
+import { useScenario } from '@/app/use-scenario'
+import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { LegalityForm } from './LegalityForm'
@@ -113,6 +115,7 @@ function ResultSuccess({
 }
 
 export function LegalityPage() {
+  const { scenario } = useScenario()
   const mutation = useCheckLegality()
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
@@ -123,7 +126,12 @@ export function LegalityPage() {
           <Scale className="size-4" aria-hidden />
           <code className="font-mono">/legality</code>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Legality</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+            Legality
+          </h1>
+          <ScenarioBadge scenario={scenario} />
+        </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Ask the reasoning engine whether a lap was legal. The result lists every rule violation
           found for that driver and lap.

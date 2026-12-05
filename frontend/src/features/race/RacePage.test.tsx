@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
+import { SCENARIO_STORAGE_KEY } from '@/shared/scenario'
 import { server } from '@/test/msw-server'
 import { createTestWrapper } from '@/test/utils'
 import { RacePage } from './RacePage'
@@ -21,6 +22,30 @@ describe('RacePage', () => {
     expect(screen.getByRole('link', { name: 'Verstappen' })).toBeInTheDocument()
     expect(screen.getByText('Ferrari')).toBeInTheDocument()
     expect(screen.getByText('Red Bull')).toBeInTheDocument()
+  })
+
+  it('shows the sprint badge and loads sprint-specific drivers', async () => {
+    const requestedScenarios: Array<string | null> = []
+    server.use(
+      http.get('*/api/v1/drivers', ({ request }) => {
+        const scenario = new URL(request.url).searchParams.get('scenario')
+        requestedScenarios.push(scenario)
+
+        return HttpResponse.json({
+          drivers:
+            scenario === 'sprint'
+              ? [{ driver: 'sprint_driver', team: 'ferrari', totalTime: 999 }]
+              : drivers,
+        })
+      }),
+    )
+    window.localStorage.setItem(SCENARIO_STORAGE_KEY, 'sprint')
+
+    render(<RacePage />, { wrapper: createTestWrapper() })
+
+    expect(await screen.findByText('Sprint scenario')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sprint Driver' })).toBeInTheDocument()
+    expect(requestedScenarios).toContain('sprint')
   })
 
   it('shows a skeleton while loading', async () => {

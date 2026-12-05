@@ -2,7 +2,9 @@ import { useMutation, type UseMutationResult } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { z } from 'zod'
 
+import { useScenario } from '@/app/use-scenario'
 import { fetchJson } from '@/shared/api/client'
+import type { Scenario } from '@/shared/scenario'
 import { penaltyCodeFromGoal } from './format'
 import {
   explainReasonSchema,
@@ -80,11 +82,16 @@ export function strategyFromForm(values: ExplainStrategyFormValues): Compound[] 
   )
 }
 
-async function requestExplanation(path: string, body: unknown): Promise<Explanation> {
+async function requestExplanation(
+  path: string,
+  body: unknown,
+  scenario: Scenario,
+): Promise<Explanation> {
   const response = explainProofResponseSchema.parse(
     await fetchJson<unknown>(path, {
       method: 'POST',
       body: JSON.stringify(body),
+      scenario,
     }),
   )
 
@@ -94,11 +101,16 @@ async function requestExplanation(path: string, body: unknown): Promise<Explanat
   }
 }
 
-async function requestExplanationV2(path: string, body: unknown): Promise<Explanation> {
+async function requestExplanationV2(
+  path: string,
+  body: unknown,
+  scenario: Scenario,
+): Promise<Explanation> {
   const response = explainProofV2ResponseSchema.parse(
     await fetchJson<unknown>(path, {
       method: 'POST',
       body: JSON.stringify(body),
+      scenario,
     }),
   )
 
@@ -116,16 +128,20 @@ async function requestExplanationV2(path: string, body: unknown): Promise<Explan
 }
 
 export function useExplainLegality() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanation('/api/v1/explain/legality', input),
+      requestExplanation('/api/v1/explain/legality', input, scenario),
   })
 }
 
 export function useExplainPenalty() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanation('/api/v1/explain/penalty', input)
+      const explanation = await requestExplanation('/api/v1/explain/penalty', input, scenario)
 
       return {
         ...explanation,
@@ -138,12 +154,18 @@ export function useExplainPenalty() {
 }
 
 export function useExplainStrategy() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: (input: ExplainStrategyFormValues) =>
-      requestExplanation('/api/v1/explain/strategy', {
-        driver: input.driver,
-        strategy: strategyFromForm(input),
-      }),
+      requestExplanation(
+        '/api/v1/explain/strategy',
+        {
+          driver: input.driver,
+          strategy: strategyFromForm(input),
+        },
+        scenario,
+      ),
   })
 }
 
@@ -171,16 +193,20 @@ export function useVersionedMutation<TData, TError, TVariables, TContext>(
 }
 
 export function useExplainLegalityV2() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanationV2('/api/v1/explain/v2/legality', input),
+      requestExplanationV2('/api/v1/explain/v2/legality', input, scenario),
   })
 }
 
 export function useExplainPenaltyV2() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanationV2('/api/v1/explain/v2/penalty', input)
+      const explanation = await requestExplanationV2('/api/v1/explain/v2/penalty', input, scenario)
 
       return {
         ...explanation,
@@ -193,12 +219,18 @@ export function useExplainPenaltyV2() {
 }
 
 export function useExplainStrategyV2() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: (input: ExplainStrategyFormValues) =>
-      requestExplanationV2('/api/v1/explain/v2/strategy', {
-        driver: input.driver,
-        strategy: strategyFromForm(input),
-      }),
+      requestExplanationV2(
+        '/api/v1/explain/v2/strategy',
+        {
+          driver: input.driver,
+          strategy: strategyFromForm(input),
+        },
+        scenario,
+      ),
   })
 }
 

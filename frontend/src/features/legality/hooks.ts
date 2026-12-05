@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { useScenario } from '@/app/use-scenario'
 import { fetchJson } from '@/shared/api/client'
 
 export const legalityFormSchema = z.object({
@@ -28,12 +29,15 @@ export type LegalityViolation = z.infer<typeof violationSchema>
 export type LegalityResponse = z.infer<typeof legalityResponseSchema>
 
 export function useCheckLegality() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: async (input: LegalityFormValues) =>
       legalityResponseSchema.parse(
         await fetchJson<unknown>('/api/v1/legality/check', {
           method: 'POST',
           body: JSON.stringify(input),
+          scenario,
         }),
       ),
   })

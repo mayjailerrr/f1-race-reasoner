@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { useScenario } from '@/app/use-scenario'
 import { fetchJson } from '@/shared/api/client'
+import type { Scenario } from '@/shared/scenario'
 
 const compoundSchema = z.enum(['soft', 'medium', 'hard'])
 
@@ -36,20 +38,23 @@ export type StrategyEvaluation = z.infer<typeof evaluationSchema>
 export type BestStrategy = z.infer<typeof bestStrategySchema>
 
 export const strategyKeys = {
-  all: ['strategies'] as const,
-  legal: (driver: string, page: number, pageSize: number) =>
-    ['strategies', 'legal', driver, page, pageSize] as const,
-  best: (driver: string) => ['strategies', 'best', driver] as const,
+  all: (scenario: Scenario) => ['strategies', scenario] as const,
+  legal: (driver: string, page: number, pageSize: number, scenario: Scenario) =>
+    ['strategies', scenario, 'legal', driver, page, pageSize] as const,
+  best: (driver: string, scenario: Scenario) => ['strategies', scenario, 'best', driver] as const,
 }
 
 export function useLegalStrategies(driver: string, page: number, pageSize: number) {
+  const { scenario } = useScenario()
+
   return useQuery({
-    queryKey: strategyKeys.legal(driver, page, pageSize),
+    queryKey: strategyKeys.legal(driver, page, pageSize, scenario),
     queryFn: async () =>
       legalStrategiesResponseSchema.parse(
         await fetchJson<unknown>('/api/v1/strategy/legal', {
           method: 'POST',
           body: JSON.stringify({ driver, page, pageSize }),
+          scenario,
         }),
       ),
     enabled: Boolean(driver),
@@ -58,25 +63,31 @@ export function useLegalStrategies(driver: string, page: number, pageSize: numbe
 }
 
 export function useEvaluateStrategy() {
+  const { scenario } = useScenario()
+
   return useMutation({
     mutationFn: async (strategy: Compound[]) =>
       evaluationSchema.parse(
         await fetchJson<unknown>('/api/v1/strategy/evaluate', {
           method: 'POST',
           body: JSON.stringify({ strategy }),
+          scenario,
         }),
       ),
   })
 }
 
 export function useBestStrategy(driver: string) {
+  const { scenario } = useScenario()
+
   return useQuery({
-    queryKey: strategyKeys.best(driver),
+    queryKey: strategyKeys.best(driver, scenario),
     queryFn: async () =>
       bestStrategySchema.parse(
         await fetchJson<unknown>('/api/v1/strategy/best', {
           method: 'POST',
           body: JSON.stringify({ driver }),
+          scenario,
         }),
       ),
     enabled: Boolean(driver),

@@ -1,12 +1,15 @@
 import { Flag } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
+import { useScenario } from '@/app/use-scenario'
+import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { DriverDetail } from './DriverDetail'
 import { DriverList } from './DriverList'
 
 export function RacePage() {
   const [searchParams] = useSearchParams()
   const selectedDriverId = searchParams.get('driver')
+  const { scenario } = useScenario()
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
@@ -15,7 +18,10 @@ export function RacePage() {
           <Flag className="size-4" aria-hidden />
           <code className="font-mono">/</code>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Race</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Race</h1>
+          <ScenarioBadge scenario={scenario} />
+        </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Select a driver to inspect their lap times and tyre stints from the current race.
         </p>
