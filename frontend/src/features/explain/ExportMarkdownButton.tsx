@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react'
 
 import { Button } from '@/shared/components/ui/button'
-import type { ProofNode } from './hooks'
+import type { ProofTreeNode } from './proofNode'
 import { downloadMarkdown, proofTreeToMarkdown } from './markdown'
 
 export function ExportMarkdownButton({
@@ -9,7 +9,7 @@ export function ExportMarkdownButton({
   filename,
   title,
 }: {
-  tree: ProofNode
+  tree: ProofTreeNode
   filename: string
   title: string
 }) {

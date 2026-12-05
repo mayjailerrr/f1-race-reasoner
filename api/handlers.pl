@@ -28,6 +28,9 @@
     handle_explain_legality/1,
     handle_explain_penalty/1,
     handle_explain_strategy/1,
+    handle_explain_legality_v2/1,
+    handle_explain_penalty_v2/1,
+    handle_explain_strategy_v2/1,
     handle_not_found/1,
     explain_json/2,
     teams_json/1,
@@ -194,6 +197,30 @@ handle_explain_strategy(Request) :-
                    body_driver_field(driver, Body, Driver),
                    body_strategy(Body, Strategy),
                    explain_proof_json(legal_strategy(Driver, Strategy), Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_legality_v2(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_positive_int_field(lap, Body, Lap),
+                   explain_proof_v2_json(fully_legal_lap(Driver, Lap), Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_penalty_v2(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_positive_int_field(lap, Body, Lap),
+                   explain_proof_v2_json(penalty(Driver, Lap, _), Json),
+                   reply_json_dict(Json) )).
+
+handle_explain_strategy_v2(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_driver_field(driver, Body, Driver),
+                   body_strategy(Body, Strategy),
+                   explain_proof_v2_json(legal_strategy(Driver, Strategy), Json),
                    reply_json_dict(Json) )).
 
 handle_not_found(Request) :-

@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { ProofTree } from './ProofTree'
-import type { ProofNode } from './hooks'
+import type { ProofNode, ProofNodeV2 } from './hooks'
 
 const proofTree: ProofNode = {
   goal: 'penalty(hamilton,7,drive_through)',
@@ -37,6 +37,63 @@ const proofTree: ProofNode = {
   ],
 }
 
+const v2ProofTree: ProofNodeV2 = {
+  originalGoal: 'penalty(A,B,C)',
+  boundGoal: 'penalty(hamilton,7,drive_through)',
+  bindings: { A: 'hamilton', B: 7, C: 'drive_through' },
+  kind: 'rule',
+  children: [
+    {
+      originalGoal: '\\+track_limits(A,B)',
+      boundGoal: '\\+track_limits(hamilton,7)',
+      bindings: { A: 'hamilton', B: 7 },
+      kind: 'neg',
+      reason: 'all_failed',
+      children: [],
+    },
+    {
+      originalGoal: 'illegal_overtake(A,C,B)',
+      boundGoal: 'illegal_overtake(hamilton,piastri,7)',
+      bindings: { A: 'hamilton', C: 'piastri', B: 7 },
+      kind: 'fact',
+      children: [],
+    },
+  ],
+}
+
+const v2ReasonTree: ProofNodeV2 = {
+  originalGoal: 'negation_reasons',
+  boundGoal: 'negation_reasons',
+  bindings: {},
+  kind: 'rule',
+  children: [
+    {
+      originalGoal: '\\+missing_predicate',
+      boundGoal: '\\+missing_predicate',
+      bindings: {},
+      kind: 'neg',
+      reason: 'no_clause',
+      children: [],
+    },
+    {
+      originalGoal: '\\+driver(nobody,A)',
+      boundGoal: '\\+driver(nobody,A)',
+      bindings: {},
+      kind: 'neg',
+      reason: 'all_failed',
+      children: [],
+    },
+    {
+      originalGoal: '\\+legal_strategy(leclerc,[soft])',
+      boundGoal: '\\+legal_strategy(leclerc,[soft])',
+      bindings: {},
+      kind: 'neg',
+      reason: 'depth_exceeded',
+      children: [],
+    },
+  ],
+}
+
 describe('ProofTree', () => {
   it('renders every documented kind with tree semantics', () => {
     render(<ProofTree tree={proofTree} label="Penalty proof tree" />)
@@ -47,6 +104,66 @@ describe('ProofTree', () => {
     for (const kind of ['fact', 'builtin', 'rule', 'conjunction', 'negation']) {
       expect(screen.getAllByText(kind).length).toBeGreaterThan(0)
     }
+  })
+
+  it('renders v2 bindings as chips and toggles substitutions', async () => {
+    const user = userEvent.setup()
+    render(<ProofTree tree={v2ProofTree} />)
+
+    const bindingLists = screen.getAllByLabelText('Substitution bindings')
+    const rootBindings = bindingLists[0]!
+    expect(within(rootBindings).getByText('A')).toBeInTheDocument()
+    expect(within(rootBindings).getByText('hamilton')).toBeInTheDocument()
+    expect(within(rootBindings).getByText('7')).toBeInTheDocument()
+
+    const toggle = screen.getAllByRole('button', { name: 'Show substitution' })[0]!
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(rootBindings).toBeVisible()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(rootBindings).not.toBeVisible()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(rootBindings).toBeVisible()
+  })
+
+  it('renders a distinct label for every v2 negation reason', () => {
+    render(<ProofTree tree={v2ReasonTree} />)
+
+    expect(screen.getByText('no clause')).toHaveAttribute('data-reason', 'no_clause')
+    expect(screen.getByText('all clauses failed')).toHaveAttribute('data-reason', 'all_failed')
+    expect(screen.getByText('depth exceeded')).toHaveAttribute('data-reason', 'depth_exceeded')
+  })
+
+  it('keeps keyboard navigation working on v2 trees', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<ProofTree tree={v2ProofTree} />)
+
+    const root = container.querySelector<HTMLElement>('[data-tree-path="0"]')
+    const firstChild = container.querySelector<HTMLElement>('[data-tree-path="0.0"]')
+    expect(root).not.toBeNull()
+    expect(firstChild).not.toBeNull()
+
+    root!.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(firstChild).toHaveFocus()
+
+    await user.keyboard('{ArrowUp}')
+    expect(root).toHaveFocus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(firstChild).toHaveFocus()
+
+    await user.keyboard('{ArrowLeft}')
+    expect(root).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(root).toHaveAttribute('aria-expanded', 'false')
+
+    await user.keyboard('*')
+    expect(screen.getByRole('status')).toHaveTextContent('All proof tree nodes expanded')
   })
 
   it('supports keyboard navigation and collapsible nodes', async () => {

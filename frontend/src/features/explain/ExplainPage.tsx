@@ -1,11 +1,33 @@
 import { GitBranch } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 
+import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 import { LegalityExplainer } from './LegalityExplainer'
 import { PenaltyExplainer } from './PenaltyExplainer'
 import { StrategyExplainer } from './StrategyExplainer'
+import type { ProofVersion } from './proofNode'
+
+function versionFromSearchParams(searchParams: URLSearchParams): ProofVersion {
+  const value = searchParams.get('version') ?? searchParams.get('v')
+  return value === 'v2' || value === '2' ? 'v2' : 'v1'
+}
 
 export function ExplainPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const version = versionFromSearchParams(searchParams)
+
+  function setVersion(nextVersion: ProofVersion) {
+    const nextParams = new URLSearchParams(searchParams)
+    if (nextVersion === 'v2') {
+      nextParams.set('version', 'v2')
+    } else {
+      nextParams.delete('version')
+    }
+    nextParams.delete('v')
+    setSearchParams(nextParams, { replace: true })
+  }
+
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
       <header className="flex max-w-3xl flex-col gap-5 border-l-2 border-red-600 pl-5 sm:pl-7">
@@ -19,6 +41,40 @@ export function ExplainPage() {
           strategies. Every node shows the goal, its rule kind, and the resolution steps that led to
           the conclusion.
         </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <span id="proof-version-label" className="text-sm font-medium text-muted-foreground">
+            Proof tree version
+          </span>
+          <div
+            role="group"
+            aria-labelledby="proof-version-label"
+            className="inline-flex rounded-lg border p-0.5"
+          >
+            <Button
+              type="button"
+              variant={version === 'v1' ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={version === 'v1'}
+              onClick={() => setVersion('v1')}
+            >
+              v1
+            </Button>
+            <Button
+              type="button"
+              variant={version === 'v2' ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={version === 'v2'}
+              onClick={() => setVersion('v2')}
+            >
+              v2
+            </Button>
+          </div>
+          <span className="text-sm text-muted-foreground">
+            {version === 'v2'
+              ? 'Original goals, substitutions, and negation reasons.'
+              : 'Compact goal-only proof trees.'}
+          </span>
+        </div>
       </header>
 
       <Tabs defaultValue="legality" className="gap-5">
@@ -29,13 +85,13 @@ export function ExplainPage() {
         </TabsList>
 
         <TabsContent value="legality">
-          <LegalityExplainer />
+          <LegalityExplainer version={version} />
         </TabsContent>
         <TabsContent value="penalty">
-          <PenaltyExplainer />
+          <PenaltyExplainer version={version} />
         </TabsContent>
         <TabsContent value="strategy">
-          <StrategyExplainer />
+          <StrategyExplainer version={version} />
         </TabsContent>
       </Tabs>
     </section>

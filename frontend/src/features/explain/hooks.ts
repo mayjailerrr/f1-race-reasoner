@@ -1,8 +1,18 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, type UseMutationResult } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { z } from 'zod'
 
 import { fetchJson } from '@/shared/api/client'
 import { penaltyCodeFromGoal } from './format'
+import {
+  explainReasonSchema,
+  proofNodeBoundGoal,
+  proofNodeSchema,
+  proofNodeV2Schema,
+  type ExplainReason,
+  type ProofTreeNode,
+  type ProofVersion,
+} from './proofNode'
 
 export const explainDriverLapFormSchema = z.object({
   driver: z.string().trim().min(1, 'Select a driver.'),
@@ -34,28 +44,18 @@ export const explainStrategyFormSchema = z
     }
   })
 
-const proofKindSchema = z.enum(['fact', 'builtin', 'rule', 'conjunction', 'negation'])
-const reasonSchema = z.enum(['no_proof', 'not_explainable'])
-
-export type ProofKind = z.infer<typeof proofKindSchema>
-export type ProofNode = {
-  goal: string
-  kind: ProofKind
-  children: ProofNode[]
-}
-
-const proofNodeSchema: z.ZodType<ProofNode> = z.lazy(() =>
-  z.object({
-    goal: z.string(),
-    kind: proofKindSchema,
-    children: z.array(proofNodeSchema),
-  }),
-)
-
 const explainProofResponseSchema = z.object({
   proofTree: proofNodeSchema.nullable(),
-  reason: reasonSchema.optional(),
+  reason: explainReasonSchema.optional(),
 })
+
+const explainProofV2ResponseSchema = z.union([
+  proofNodeV2Schema,
+  z.object({
+    proofTree: z.null(),
+    reason: explainReasonSchema,
+  }),
+])
 
 export type ExplainDriverLapFormInput = z.input<typeof explainDriverLapFormSchema>
 export type ExplainDriverLapFormValues = z.output<typeof explainDriverLapFormSchema>
@@ -63,10 +63,9 @@ export type ExplainPenaltyFormInput = ExplainDriverLapFormInput
 export type ExplainPenaltyFormValues = ExplainDriverLapFormValues
 export type ExplainStrategyFormInput = z.input<typeof explainStrategyFormSchema>
 export type ExplainStrategyFormValues = z.output<typeof explainStrategyFormSchema>
-export type ExplainReason = z.infer<typeof reasonSchema>
 export type Compound = z.infer<typeof compoundSchema>
 export type Explanation = {
-  proofTree: ProofNode | null
+  proofTree: ProofTreeNode | null
   reason: ExplainReason | null
 }
 export type LegalityExplanation = Explanation
@@ -95,6 +94,27 @@ async function requestExplanation(path: string, body: unknown): Promise<Explanat
   }
 }
 
+async function requestExplanationV2(path: string, body: unknown): Promise<Explanation> {
+  const response = explainProofV2ResponseSchema.parse(
+    await fetchJson<unknown>(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  )
+
+  if ('originalGoal' in response) {
+    return {
+      proofTree: response,
+      reason: null,
+    }
+  }
+
+  return {
+    proofTree: null,
+    reason: response.reason,
+  }
+}
+
 export function useExplainLegality() {
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
@@ -109,7 +129,9 @@ export function useExplainPenalty() {
 
       return {
         ...explanation,
-        penalty: explanation.proofTree ? penaltyCodeFromGoal(explanation.proofTree.goal) : null,
+        penalty: explanation.proofTree
+          ? penaltyCodeFromGoal(proofNodeBoundGoal(explanation.proofTree))
+          : null,
       }
     },
   })
@@ -124,3 +146,68 @@ export function useExplainStrategy() {
       }),
   })
 }
+
+export function useVersionedMutation<TData, TError, TVariables, TContext>(
+  version: ProofVersion,
+  v1Mutation: UseMutationResult<TData, TError, TVariables, TContext>,
+  v2Mutation: UseMutationResult<TData, TError, TVariables, TContext>,
+) {
+  const mutation = version === 'v2' ? v2Mutation : v1Mutation
+  const previousVersion = useRef(version)
+
+  useEffect(() => {
+    if (previousVersion.current === version) {
+      return
+    }
+
+    previousVersion.current = version
+    const source = version === 'v2' ? v1Mutation : v2Mutation
+    if (source.variables) {
+      mutation.mutate(source.variables)
+    }
+  }, [version, mutation, v1Mutation, v2Mutation])
+
+  return mutation
+}
+
+export function useExplainLegalityV2() {
+  return useMutation({
+    mutationFn: (input: ExplainDriverLapFormValues) =>
+      requestExplanationV2('/api/v1/explain/v2/legality', input),
+  })
+}
+
+export function useExplainPenaltyV2() {
+  return useMutation({
+    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
+      const explanation = await requestExplanationV2('/api/v1/explain/v2/penalty', input)
+
+      return {
+        ...explanation,
+        penalty: explanation.proofTree
+          ? penaltyCodeFromGoal(proofNodeBoundGoal(explanation.proofTree))
+          : null,
+      }
+    },
+  })
+}
+
+export function useExplainStrategyV2() {
+  return useMutation({
+    mutationFn: (input: ExplainStrategyFormValues) =>
+      requestExplanationV2('/api/v1/explain/v2/strategy', {
+        driver: input.driver,
+        strategy: strategyFromForm(input),
+      }),
+  })
+}
+
+export type {
+  ExplainReason,
+  NegationReason,
+  ProofKind,
+  ProofNode,
+  ProofNodeV2,
+  ProofNodeV2Kind,
+  ProofTreeNode,
+} from './proofNode'

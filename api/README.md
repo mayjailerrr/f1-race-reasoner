@@ -20,27 +20,27 @@ curl http://localhost:8080/api/v1/health
 
 ## Read endpoints
 
-| Method | Path | Returns |
-|---|---|---|
-| GET | `/api/v1/teams` | Team names. |
-| GET | `/api/v1/drivers` | Drivers with team and total time. |
-| GET | `/api/v1/drivers/{driver}` | Driver detail with laps, stints, pit stops and events. |
-| GET | `/api/v1/drivers/{driver}/laps` | Ordered lap times for one driver. |
-| GET | `/api/v1/events` | All race events. |
-| GET | `/api/v1/track-status` | Explicitly declared SC/VSC laps only. |
-| GET | `/api/v1/compounds` | Compounds with base time and degradation. |
+| Method | Path                            | Returns                                                |
+| ------ | ------------------------------- | ------------------------------------------------------ |
+| GET    | `/api/v1/teams`                 | Team names.                                            |
+| GET    | `/api/v1/drivers`               | Drivers with team and total time.                      |
+| GET    | `/api/v1/drivers/{driver}`      | Driver detail with laps, stints, pit stops and events. |
+| GET    | `/api/v1/drivers/{driver}/laps` | Ordered lap times for one driver.                      |
+| GET    | `/api/v1/events`                | All race events.                                       |
+| GET    | `/api/v1/track-status`          | Explicitly declared SC/VSC laps only.                  |
+| GET    | `/api/v1/compounds`             | Compounds with base time and degradation.              |
 
 Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 
 ## Query endpoints
 
-| Method | Path | Body |
-|---|---|---|
-| POST | `/api/v1/legality/check` | `{ "driver": "...", "lap": 3 }` |
-| POST | `/api/v1/penalty` | `{ "driver": "...", "lap": 3 }` |
-| POST | `/api/v1/strategy/legal` | `{ "driver": "...", "page": 1, "pageSize": 10 }` |
-| POST | `/api/v1/strategy/evaluate` | `{ "strategy": ["soft", "hard"] }` |
-| POST | `/api/v1/strategy/best` | `{ "driver": "..." }` |
+| Method | Path                        | Body                                             |
+| ------ | --------------------------- | ------------------------------------------------ |
+| POST   | `/api/v1/legality/check`    | `{ "driver": "...", "lap": 3 }`                  |
+| POST   | `/api/v1/penalty`           | `{ "driver": "...", "lap": 3 }`                  |
+| POST   | `/api/v1/strategy/legal`    | `{ "driver": "...", "page": 1, "pageSize": 10 }` |
+| POST   | `/api/v1/strategy/evaluate` | `{ "strategy": ["soft", "hard"] }`               |
+| POST   | `/api/v1/strategy/best`     | `{ "driver": "..." }`                            |
 
 Domain work runs inside the five-second request budget. Invalid fields
 return `422 VALIDATION_ERROR`; unknown drivers return `404 NOT_FOUND`;
@@ -48,27 +48,41 @@ timeouts return `408 TIMEOUT`.
 
 ## Explain endpoints
 
-| Method | Path | Body | Success payload |
-|---|---|---|---|
-| POST | `/api/v1/explain/legality` | `{ "driver": "...", "lap": 3 }` | `{ "proofTree": {...} }` |
-| POST | `/api/v1/explain/penalty` | `{ "driver": "...", "lap": 7 }` | `{ "proofTree": {...} }` |
-| POST | `/api/v1/explain/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
+| Method | Path                       | Body                                                | Success payload          |
+| ------ | -------------------------- | --------------------------------------------------- | ------------------------ |
+| POST   | `/api/v1/explain/legality` | `{ "driver": "...", "lap": 3 }`                     | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/penalty`  | `{ "driver": "...", "lap": 7 }`                     | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
 
 Proof trees are built with `json_codec:proof_tree_to_json/2`. Nodes have
 `goal`, `kind`, and `children`; `kind` is one of `fact`, `builtin`,
 `rule`, `conjunction` or `negation`.
 
-When the goal is not provable the response is:
+### Enriched (v2) explanations
+
+| Method | Path                          | Body                                                | Success payload |
+| ------ | ----------------------------- | --------------------------------------------------- | --------------- |
+| POST   | `/api/v1/explain/v2/legality` | `{ "driver": "...", "lap": 3 }`                     | v2 proof node   |
+| POST   | `/api/v1/explain/v2/penalty`  | `{ "driver": "...", "lap": 7 }`                     | v2 proof node   |
+| POST   | `/api/v1/explain/v2/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | v2 proof node   |
+
+The v2 endpoints return the dict from `json_codec:proof_subs_to_json/2`
+directly. Nodes have `originalGoal`, `boundGoal`, `bindings`, `kind`, and
+`children`; `kind` is one of `fact`, `builtin`, `rule`, `conj`, or `neg`.
+Negation nodes may include a `reason` of `no_clause`, `all_failed`, or
+`depth_exceeded`. The v1 endpoints and payloads are unchanged.
+
+When a goal is not provable, both versions return:
 
 ```json
-{"proofTree": null, "reason": "no_proof"}
+{ "proofTree": null, "reason": "no_proof" }
 ```
 
 When a proof is found but cannot be serialised, or resolution throws an
-existence error, the response is:
+existence error, both versions return:
 
 ```json
-{"proofTree": null, "reason": "not_explainable"}
+{ "proofTree": null, "reason": "not_explainable" }
 ```
 
 Explanation requests accept any positive lap number, including laps
@@ -77,9 +91,9 @@ outside the scenario, so `penalty(leclerc, 32, _)` is reported as
 
 ## Environment variables
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `8080` | HTTP port to bind. |
+| Variable          | Default | Purpose                    |
+| ----------------- | ------- | -------------------------- |
+| `PORT`            | `8080`  | HTTP port to bind.         |
 | `FRONTEND_ORIGIN` | (unset) | Extra allowed CORS origin. |
 
 CORS always allows `http://localhost:5173`; setting `FRONTEND_ORIGIN`
@@ -98,7 +112,7 @@ accepted as fallbacks.
 All API errors use the same JSON shape:
 
 ```json
-{"error":{"code":"NOT_FOUND","message":"No such endpoint."}}
+{ "error": { "code": "NOT_FOUND", "message": "No such endpoint." } }
 ```
 
 Codes: `BAD_REQUEST`, `NOT_FOUND`, `VALIDATION_ERROR`, `TIMEOUT`,

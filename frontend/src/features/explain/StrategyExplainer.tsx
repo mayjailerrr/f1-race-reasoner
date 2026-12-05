@@ -10,7 +10,14 @@ import {
 import { ProofTreePanel } from './ProofTreePanel'
 import { StrategyExplainForm } from './StrategyExplainForm'
 import { driverName, strategyLabel } from './format'
-import { strategyFromForm, useExplainStrategy, type ExplainStrategyFormValues } from './hooks'
+import {
+  strategyFromForm,
+  useExplainStrategy,
+  useExplainStrategyV2,
+  useVersionedMutation,
+  type ExplainStrategyFormValues,
+} from './hooks'
+import { proofNodeBoundGoal, type ProofVersion } from './proofNode'
 
 function StrategySummary({
   goal,
@@ -42,8 +49,10 @@ function StrategySummary({
   )
 }
 
-export function StrategyExplainer() {
-  const mutation = useExplainStrategy()
+export function StrategyExplainer({ version = 'v1' }: { version?: ProofVersion }) {
+  const v1Mutation = useExplainStrategy()
+  const v2Mutation = useExplainStrategyV2()
+  const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
@@ -95,11 +104,11 @@ export function StrategyExplainer() {
           mutation.data.proofTree ? (
             <>
               <StrategySummary
-                goal={mutation.data.proofTree.goal}
+                goal={proofNodeBoundGoal(mutation.data.proofTree)}
                 variables={mutation.variables!}
               />
               <ProofTreePanel
-                key={`${mutation.variables!.driver}-${strategyFromForm(mutation.variables!).join('>')}`}
+                key={`${version}-${mutation.variables!.driver}-${strategyFromForm(mutation.variables!).join('>')}`}
                 tree={mutation.data.proofTree}
                 label="Strategy proof tree"
                 filename="strategy-proof.md"

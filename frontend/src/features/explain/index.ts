@@ -7,7 +7,14 @@ export { ProofTree } from './ProofTree'
 export { ProofTreePanel } from './ProofTreePanel'
 export { StrategyExplainer } from './StrategyExplainer'
 export { proofTreeToMarkdown } from './markdown'
-export { useExplainLegality, useExplainPenalty, useExplainStrategy } from './hooks'
+export {
+  useExplainLegality,
+  useExplainLegalityV2,
+  useExplainPenalty,
+  useExplainPenaltyV2,
+  useExplainStrategy,
+  useExplainStrategyV2,
+} from './hooks'
 export type {
   Compound,
   ExplainDriverLapFormInput,
@@ -19,8 +26,12 @@ export type {
   ExplainStrategyFormValues,
   Explanation,
   LegalityExplanation,
+  NegationReason,
   PenaltyExplanation,
   ProofKind,
   ProofNode,
+  ProofNodeV2,
+  ProofNodeV2Kind,
+  ProofTreeNode,
   StrategyExplanation,
 } from './hooks'

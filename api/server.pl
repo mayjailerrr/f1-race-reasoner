@@ -87,6 +87,17 @@
 :- http_handler(root(api/v1/explain/strategy), handle_explain_strategy,
                 [method(post), method(options)]).
 
+%% ---------------------------------------------------------------------
+%% Enriched proof-tree explanation routes (v2)
+%% ---------------------------------------------------------------------
+
+:- http_handler(root(api/v1/explain/v2/legality), handle_explain_legality_v2,
+                [method(post), method(options)]).
+:- http_handler(root(api/v1/explain/v2/penalty), handle_explain_penalty_v2,
+                [method(post), method(options)]).
+:- http_handler(root(api/v1/explain/v2/strategy), handle_explain_strategy_v2,
+                [method(post), method(options)]).
+
 %% Catch-all must stay last.
 :- http_handler(root(.), handle_not_found, [method(*), prefix]).
 

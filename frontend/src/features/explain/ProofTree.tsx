@@ -10,7 +10,18 @@ import {
 } from 'react'
 
 import { cn } from '@/shared/lib/utils'
-import type { ProofKind, ProofNode } from './hooks'
+import {
+  isProofNodeV2,
+  proofNodeBindings,
+  proofNodeBoundGoal,
+  proofNodeChildren,
+  proofNodeKind,
+  proofNodeNegationReason,
+  proofNodeOriginalGoal,
+  type NegationReason,
+  type ProofKind,
+  type ProofTreeNode,
+} from './proofNode'
 
 const KIND_STYLES: Record<ProofKind, string> = {
   fact: 'bg-emerald-600/10 text-emerald-700 ring-emerald-600/20 dark:text-emerald-400 dark:ring-emerald-500/25',
@@ -22,9 +33,24 @@ const KIND_STYLES: Record<ProofKind, string> = {
     'bg-rose-600/10 text-rose-700 ring-rose-600/20 dark:text-rose-400 dark:ring-rose-500/25',
 }
 
-function collectPaths(node: ProofNode, path = '0', paths: string[] = []): string[] {
+const NEGATION_REASON_STYLES: Record<NegationReason, string> = {
+  no_clause:
+    'bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300 dark:ring-slate-400/25',
+  all_failed:
+    'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300 dark:ring-amber-400/25',
+  depth_exceeded:
+    'bg-fuchsia-600/10 text-fuchsia-700 ring-fuchsia-600/20 dark:text-fuchsia-300 dark:ring-fuchsia-400/25',
+}
+
+const NEGATION_REASON_LABELS: Record<NegationReason, string> = {
+  no_clause: 'no clause',
+  all_failed: 'all clauses failed',
+  depth_exceeded: 'depth exceeded',
+}
+
+function collectPaths(node: ProofTreeNode, path = '0', paths: string[] = []): string[] {
   paths.push(path)
-  node.children.forEach((child, index) => collectPaths(child, `${path}.${index}`, paths))
+  proofNodeChildren(node).forEach((child, index) => collectPaths(child, `${path}.${index}`, paths))
   return paths
 }
 
@@ -44,13 +70,13 @@ function togglePath(paths: Set<string>, path: string): Set<string> {
 }
 
 type ProofNodeItemProps = {
-  node: ProofNode
+  node: ProofTreeNode
   path: string
   level: number
   expanded: Set<string>
   focusedPath: string
   onFocusPath: (path: string) => void
-  onClick: (event: MouseEvent, node: ProofNode, path: string) => void
+  onClick: (event: MouseEvent, node: ProofTreeNode, path: string) => void
 }
 
 function ProofNodeItem({
@@ -62,8 +88,17 @@ function ProofNodeItem({
   onFocusPath,
   onClick,
 }: ProofNodeItemProps) {
-  const hasChildren = node.children.length > 0
+  const children = proofNodeChildren(node)
+  const hasChildren = children.length > 0
   const isExpanded = expanded.has(path)
+  const kind = proofNodeKind(node)
+  const originalGoal = proofNodeOriginalGoal(node)
+  const boundGoal = proofNodeBoundGoal(node)
+  const bindings = proofNodeBindings(node)
+  const reason = proofNodeNegationReason(node)
+  const isV2 = isProofNodeV2(node)
+  const [showSubstitution, setShowSubstitution] = useState(true)
+  const bindingsId = useId()
 
   return (
     <li
@@ -98,22 +133,83 @@ function ProofNodeItem({
         ) : (
           <span className="size-4 shrink-0" aria-hidden />
         )}
-        <span
-          className={cn(
-            'shrink-0 rounded px-1.5 py-0.5 font-mono text-[0.65rem] font-medium ring-1',
-            KIND_STYLES[node.kind],
-          )}
-        >
-          {node.kind}
-        </span>
-        <code className="min-w-0 break-all font-mono text-xs leading-5 text-foreground sm:text-sm">
-          {node.goal}
-        </code>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                'shrink-0 rounded px-1.5 py-0.5 font-mono text-[0.65rem] font-medium ring-1',
+                KIND_STYLES[kind],
+              )}
+            >
+              {kind}
+            </span>
+            <code className="min-w-0 break-all font-mono text-xs leading-5 text-foreground sm:text-sm">
+              {originalGoal}
+            </code>
+            {isV2 && boundGoal !== originalGoal ? (
+              <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                <span aria-hidden>→</span>
+                <span className="sr-only">Bound goal:</span>
+                <code className="break-all font-mono">{boundGoal}</code>
+              </span>
+            ) : null}
+            {reason ? (
+              <span
+                className={cn(
+                  'shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] font-medium ring-1',
+                  NEGATION_REASON_STYLES[reason],
+                )}
+                data-reason={reason}
+                title={`Negation reason: ${NEGATION_REASON_LABELS[reason]}`}
+              >
+                {NEGATION_REASON_LABELS[reason]}
+              </span>
+            ) : null}
+          </div>
+
+          {bindings.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[0.65rem] font-medium tracking-wide text-muted-foreground uppercase">
+                bindings
+              </span>
+              <button
+                type="button"
+                className="rounded px-1 py-0.5 text-[0.65rem] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                aria-expanded={showSubstitution}
+                aria-controls={bindingsId}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setShowSubstitution((current) => !current)
+                }}
+              >
+                Show substitution
+              </button>
+              <ul
+                id={bindingsId}
+                hidden={!showSubstitution}
+                aria-label="Substitution bindings"
+                className="flex flex-wrap gap-1.5"
+              >
+                {bindings.map(([name, value]) => (
+                  <li
+                    key={name}
+                    className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] ring-1 ring-border"
+                  >
+                    <span className="font-semibold">{name}</span>
+                    <span aria-hidden>=</span>
+                    <span className="sr-only">equals</span>
+                    <span className="break-all">{String(value)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {hasChildren && isExpanded ? (
         <ul role="group" className="ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-          {node.children.map((child, index) => (
+          {children.map((child, index) => (
             <ProofNodeItem
               key={`${path}.${index}`}
               node={child}
@@ -131,7 +227,7 @@ function ProofNodeItem({
   )
 }
 
-export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; label?: string }) {
+export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofTreeNode; label?: string }) {
   const containerRef = useRef<HTMLUListElement>(null)
   const instructionsId = useId()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(collectPaths(tree)))
@@ -139,10 +235,10 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
   const [announcement, setAnnouncement] = useState('')
 
   const nodeMap = useMemo(() => {
-    const map = new Map<string, ProofNode>()
-    function walk(node: ProofNode, path: string) {
+    const map = new Map<string, ProofTreeNode>()
+    function walk(node: ProofTreeNode, path: string) {
       map.set(path, node)
-      node.children.forEach((child, index) => walk(child, `${path}.${index}`))
+      proofNodeChildren(node).forEach((child, index) => walk(child, `${path}.${index}`))
     }
     walk(tree, '0')
     return map
@@ -166,24 +262,28 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
     setExpanded((current) => togglePath(current, path))
 
     if (node) {
-      const childCount = node.children.length
+      const childCount = proofNodeChildren(node).length
       const childLabel = childCount === 1 ? 'child' : 'children'
       setAnnouncement(
-        `${node.goal} ${isExpanded ? 'collapsed' : 'expanded'}, ${childCount} ${childLabel}`,
+        `${proofNodeOriginalGoal(node)} ${isExpanded ? 'collapsed' : 'expanded'}, ${childCount} ${childLabel}`,
       )
     }
   }
 
-  function handleClick(event: MouseEvent, node: ProofNode, path: string) {
+  function handleClick(event: MouseEvent, node: ProofTreeNode, path: string) {
     event.stopPropagation()
     focusPath(path)
-    if (node.children.length > 0) {
+    if (proofNodeChildren(node).length > 0) {
       toggle(path)
     }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLUListElement>) {
     if (!(event.target instanceof HTMLElement)) {
+      return
+    }
+
+    if (event.target.closest('button, a, input, select, textarea')) {
       return
     }
 
@@ -202,7 +302,7 @@ export function ProofTree({ tree, label = 'Proof tree' }: { tree: ProofNode; lab
       containerRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [],
     )
     const currentIndex = visibleItems.indexOf(item)
-    const hasChildren = node.children.length > 0
+    const hasChildren = proofNodeChildren(node).length > 0
     const isExpanded = expanded.has(path)
 
     switch (event.key) {

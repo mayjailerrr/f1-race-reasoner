@@ -11,9 +11,12 @@ import { ProofTreePanel } from './ProofTreePanel'
 import { driverName, penaltyLabel } from './format'
 import {
   useExplainPenalty,
+  useExplainPenaltyV2,
+  useVersionedMutation,
   type ExplainDriverLapFormValues,
   type PenaltyExplanation,
 } from './hooks'
+import type { ProofVersion } from './proofNode'
 
 function ResultSummary({
   data,
@@ -51,8 +54,10 @@ function ResultSummary({
   )
 }
 
-export function PenaltyExplainer() {
-  const mutation = useExplainPenalty()
+export function PenaltyExplainer({ version = 'v1' }: { version?: ProofVersion }) {
+  const v1Mutation = useExplainPenalty()
+  const v2Mutation = useExplainPenaltyV2()
+  const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
@@ -93,7 +98,7 @@ export function PenaltyExplainer() {
             <>
               <ResultSummary data={mutation.data} variables={mutation.variables!} />
               <ProofTreePanel
-                key={`${mutation.variables!.driver}-${mutation.variables!.lap}`}
+                key={`${version}-${mutation.variables!.driver}-${mutation.variables!.lap}`}
                 tree={mutation.data.proofTree}
                 label="Penalty proof tree"
                 filename="penalty-proof.md"

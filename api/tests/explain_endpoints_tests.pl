@@ -101,6 +101,50 @@ test(strategy_explain_not_explainable) :-
     get_dict(proofTree, Json, null),
     get_dict(reason, Json, not_explainable).
 
+%% ---------------------------------------------------------------------
+%% Enriched (v2) explanations
+%% ---------------------------------------------------------------------
+
+test(penalty_explain_v2_success) :-
+    post_json('/api/v1/explain/v2/penalty',
+              _{driver: "hamilton", lap: 7},
+              200,
+              Dict),
+    get_dict(originalGoal, Dict, "penalty(hamilton,7,A)"),
+    get_dict(boundGoal, Dict, "penalty(hamilton,7,drive_through)"),
+    get_dict(kind, Dict, "rule"),
+    get_dict(bindings, Dict, Bindings),
+    get_dict('A', Bindings, "drive_through").
+
+test(legality_explain_v2_negation_reason) :-
+    post_json('/api/v1/explain/v2/legality',
+              _{driver: "verstappen", lap: 1},
+              200,
+              Dict),
+    get_dict(originalGoal, Dict, "fully_legal_lap(verstappen,1)"),
+    get_dict(kind, Dict, "rule"),
+    get_dict(children, Dict, [Child]),
+    get_dict(kind, Child, "neg"),
+    get_dict(reason, Child, "all_failed").
+
+test(strategy_explain_v2_success) :-
+    post_json('/api/v1/explain/v2/strategy',
+              _{driver: "leclerc", strategy: ["soft", "hard"]},
+              200,
+              Dict),
+    get_dict(originalGoal, Dict, "legal_strategy(leclerc,[soft,hard])"),
+    get_dict(boundGoal, Dict, "legal_strategy(leclerc,[soft,hard])"),
+    get_dict(kind, Dict, "rule"),
+    get_dict(children, Dict, [_|_]).
+
+test(penalty_explain_v2_no_proof) :-
+    post_json('/api/v1/explain/v2/penalty',
+              _{driver: "leclerc", lap: 32},
+              200,
+              Dict),
+    get_dict(proofTree, Dict, null),
+    get_dict(reason, Dict, "no_proof").
+
 :- end_tests(explain_endpoints).
 
 proof_tree_kinds(ProofTree, [Kind|Rest]) :-

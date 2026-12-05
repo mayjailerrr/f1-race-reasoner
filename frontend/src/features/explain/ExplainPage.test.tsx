@@ -25,6 +25,23 @@ const legalityProof = {
   ],
 }
 
+const legalityProofV2 = {
+  originalGoal: 'fully_legal_lap(verstappen,A)',
+  boundGoal: 'fully_legal_lap(verstappen,1)',
+  bindings: { A: 1 },
+  kind: 'rule',
+  children: [
+    {
+      originalGoal: '\\+illegal_action(verstappen,A,B)',
+      boundGoal: '\\+illegal_action(verstappen,1,sc)',
+      bindings: { A: 1, B: 'sc' },
+      kind: 'neg',
+      reason: 'all_failed',
+      children: [],
+    },
+  ],
+}
+
 const penaltyProof = {
   goal: 'penalty(hamilton,7,drive_through)',
   kind: 'rule',
@@ -49,8 +66,8 @@ const strategyProof = {
   ],
 }
 
-function renderPage() {
-  return render(<ExplainPage />, { wrapper: createTestWrapper() })
+function renderPage(initialPath = '/explain') {
+  return render(<ExplainPage />, { wrapper: createTestWrapper([initialPath]) })
 }
 
 async function selectDriver(
@@ -99,6 +116,58 @@ describe('ExplainPage', () => {
 
     const tree = await within(panel).findByRole('tree', { name: 'Legality proof tree' })
     expect(within(tree).getAllByText(/fully_legal_lap/).length).toBeGreaterThan(0)
+  })
+
+  it('switches to the v2 proof tree and renders substitutions', async () => {
+    const user = userEvent.setup()
+    server.use(http.post('*/api/v1/explain/v2/legality', () => HttpResponse.json(legalityProofV2)))
+    renderPage('/explain?version=v2')
+
+    const panel = screen.getByRole('tabpanel')
+    await selectDriver(panel, user, 'verstappen')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+
+    const tree = await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(within(tree).getByText('fully_legal_lap(verstappen,A)')).toBeInTheDocument()
+    expect(within(tree).getByText('fully_legal_lap(verstappen,1)')).toBeInTheDocument()
+    expect(within(tree).getAllByText('A').length).toBeGreaterThan(0)
+    expect(within(tree).getByText('all clauses failed')).toBeInTheDocument()
+  })
+
+  it('updates the visible version switch and query parameter', async () => {
+    const user = userEvent.setup()
+    renderPage('/explain')
+
+    const v2Button = screen.getByRole('button', { name: 'v2' })
+    expect(v2Button).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(v2Button)
+
+    expect(v2Button).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByText('Original goals, substitutions, and negation reasons.'),
+    ).toBeInTheDocument()
+  })
+
+  it('refetches the active version when switching after a result', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
+      http.post('*/api/v1/explain/v2/legality', () => HttpResponse.json(legalityProofV2)),
+    )
+    renderPage('/explain')
+
+    const panel = screen.getByRole('tabpanel')
+    await selectDriver(panel, user, 'verstappen')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+    await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+
+    await user.click(screen.getByRole('button', { name: 'v2' }))
+
+    const tree = await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(within(tree).getByText('all clauses failed')).toBeInTheDocument()
   })
 
   it('renders a penalty proof tree on success', async () => {

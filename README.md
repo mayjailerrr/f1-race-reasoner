@@ -239,7 +239,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 97 domain tests and 82 API tests.
+Expected counts: 97 domain tests and 86 API tests.
 
 Frontend checks and browser tests:
 
@@ -253,7 +253,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Expected counts: 28 Vitest tests and 22 Playwright tests. The Playwright suite
+Expected counts: 35 Vitest tests and 22 Playwright tests. The Playwright suite
 starts and stops the Docker Compose stack automatically.
 
 ## Project History

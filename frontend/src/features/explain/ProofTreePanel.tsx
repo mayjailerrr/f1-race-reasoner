@@ -1,6 +1,6 @@
 import { ExportMarkdownButton } from './ExportMarkdownButton'
 import { ProofTree } from './ProofTree'
-import type { ProofNode } from './hooks'
+import type { ProofTreeNode } from './proofNode'
 
 export function ProofTreePanel({
   tree,
@@ -8,7 +8,7 @@ export function ProofTreePanel({
   filename,
   title = 'Proof tree',
 }: {
-  tree: ProofNode
+  tree: ProofTreeNode
   label: string
   filename: string
   title?: string

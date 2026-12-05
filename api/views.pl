@@ -23,7 +23,8 @@
     legal_strategies_page_json/4,
     strategy_evaluate_json/2,
     strategy_best_json/2,
-    explain_proof_json/2
+    explain_proof_json/2,
+    explain_proof_v2_json/2
 ]).
 
 :- use_module(library(lists)).
@@ -302,3 +303,23 @@ explain_proof_exception(Error, _) :-
 no_proof_json(_{proofTree: null, reason: no_proof}).
 
 not_explainable_json(_{proofTree: null, reason: not_explainable}).
+
+%% explain_proof_v2_json(+Goal, -Json) is det.
+%
+%  Solve Goal with the enriched meta-interpreter and return the v2 JSON
+%  node produced by json_codec:proof_subs_to_json/2. Unprovable goals
+%  keep the same no_proof envelope as the v1 explain endpoints.
+%
+explain_proof_v2_json(Goal, Json) :-
+    catch(explain_proof_v2_result(Goal, Json),
+          Error,
+          explain_proof_exception(Error, Json)).
+
+explain_proof_v2_result(Goal, Json) :-
+    (   solve_with_subs(Goal, Tree)
+    ->  (   proof_subs_to_json(Tree, Json)
+        ->  true
+        ;   not_explainable_json(Json)
+        )
+    ;   no_proof_json(Json)
+    ).

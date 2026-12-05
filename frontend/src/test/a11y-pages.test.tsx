@@ -29,6 +29,23 @@ const legalityProof = {
   ],
 }
 
+const legalityProofV2 = {
+  originalGoal: 'fully_legal_lap(leclerc,A)',
+  boundGoal: 'fully_legal_lap(leclerc,1)',
+  bindings: { A: 1 },
+  kind: 'rule',
+  children: [
+    {
+      originalGoal: '\\+illegal_action(leclerc,A,B)',
+      boundGoal: '\\+illegal_action(leclerc,1,sc)',
+      bindings: { A: 1, B: 'sc' },
+      kind: 'neg',
+      reason: 'all_failed',
+      children: [],
+    },
+  ],
+}
+
 const axeOptions = {
   rules: {
     'color-contrast': { enabled: false },
@@ -94,6 +111,24 @@ describe('page accessibility', () => {
     renderApp(path)
 
     await ready()
+
+    const results = await axe.run(document, axeOptions)
+
+    expect(formatViolations(results.violations)).toEqual([])
+  })
+
+  it('explain v2 has no axe violations with substitutions and negation reasons', async () => {
+    server.use(http.post('*/api/v1/explain/v2/legality', () => HttpResponse.json(legalityProofV2)))
+    const user = userEvent.setup()
+    renderApp('/explain?version=v2')
+
+    const panel = screen.getByRole('tabpanel')
+    await screen.findByRole('option', { name: 'Leclerc' })
+    await user.selectOptions(within(panel).getByLabelText('Driver'), 'leclerc')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+    await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(within(panel).getByText('all clauses failed')).toBeInTheDocument()
 
     const results = await axe.run(document, axeOptions)
 

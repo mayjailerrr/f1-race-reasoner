@@ -9,7 +9,13 @@ import {
 } from './ExplanationStates'
 import { ProofTreePanel } from './ProofTreePanel'
 import { driverName } from './format'
-import { useExplainLegality, type ExplainDriverLapFormValues } from './hooks'
+import {
+  useExplainLegality,
+  useExplainLegalityV2,
+  useVersionedMutation,
+  type ExplainDriverLapFormValues,
+} from './hooks'
+import { proofNodeBoundGoal, type ProofVersion } from './proofNode'
 
 function LegalitySummary({
   goal,
@@ -41,8 +47,10 @@ function LegalitySummary({
   )
 }
 
-export function LegalityExplainer() {
-  const mutation = useExplainLegality()
+export function LegalityExplainer({ version = 'v1' }: { version?: ProofVersion }) {
+  const v1Mutation = useExplainLegality()
+  const v2Mutation = useExplainLegalityV2()
+  const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
@@ -82,11 +90,11 @@ export function LegalityExplainer() {
           mutation.data.proofTree ? (
             <>
               <LegalitySummary
-                goal={mutation.data.proofTree.goal}
+                goal={proofNodeBoundGoal(mutation.data.proofTree)}
                 variables={mutation.variables!}
               />
               <ProofTreePanel
-                key={`${mutation.variables!.driver}-${mutation.variables!.lap}`}
+                key={`${version}-${mutation.variables!.driver}-${mutation.variables!.lap}`}
                 tree={mutation.data.proofTree}
                 label="Legality proof tree"
                 filename="legality-proof.md"

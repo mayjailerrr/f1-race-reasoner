@@ -384,6 +384,84 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/v1/explain/v2/legality:
+    post:
+      operationId: explainLegalityV2
+      summary: Explain a legality goal with substitutions and negation reasons
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainDriverLapRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Enriched legality explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofV2Response'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/explain/v2/penalty:
+    post:
+      operationId: explainPenaltyV2
+      summary: Explain a penalty goal with substitutions and negation reasons
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainDriverLapRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Enriched penalty explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofV2Response'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/explain/v2/strategy:
+    post:
+      operationId: explainStrategyV2
+      summary: Explain a legal-strategy goal with substitutions and negation reasons
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainStrategyRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Enriched strategy explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofV2Response'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/drivers:
     get:
       operationId: listDrivers
@@ -1011,6 +1089,43 @@ components:
           properties:
             proofTree:
               $ref: '#/components/schemas/ProofTree'
+        - type: object
+          required: [proofTree, reason]
+          properties:
+            proofTree:
+              type: 'null'
+            reason:
+              type: string
+              enum: [no_proof, not_explainable]
+
+    ProofNodeV2:
+      type: object
+      required: [originalGoal, boundGoal, bindings, kind, children]
+      properties:
+        originalGoal:
+          type: string
+        boundGoal:
+          type: string
+        bindings:
+          type: object
+          additionalProperties:
+            oneOf:
+              - type: string
+              - type: number
+        kind:
+          type: string
+          enum: [fact, builtin, rule, conj, neg]
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProofNodeV2'
+        reason:
+          type: string
+          enum: [no_clause, all_failed, depth_exceeded]
+
+    ExplainProofV2Response:
+      oneOf:
+        - $ref: '#/components/schemas/ProofNodeV2'
         - type: object
           required: [proofTree, reason]
           properties:
