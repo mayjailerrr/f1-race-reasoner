@@ -1,0 +1,209 @@
+:- module(live_endpoints_tests, []).
+
+:- use_module(library(plunit)).
+:- use_module(library(lists), [member/2]).
+:- use_module(library(http/http_open)).
+:- use_module(library(http/json)).
+:- use_module(library(socket)).
+:- use_module('../server').
+:- use_module('../../live/tests/live_fixture').
+:- use_module('../../live/live_db').
+
+:- dynamic test_port/1.
+
+:- begin_tests(live_endpoints,
+               [ setup(setup_live),
+                 cleanup(cleanup_live)
+               ]).
+
+test(current_session) :-
+    get_json('/api/v1/live/sessions/current', 200, Session),
+    get_dict(sessionKey, Session, 9001),
+    get_dict(sessionName, Session, "Race"),
+    get_dict(sessionType, Session, "Race"),
+    get_dict(isCancelled, Session, false).
+
+test(timing_board_is_ordered_by_position) :-
+    get_json('/api/v1/live/timing', 200, Dict),
+    get_dict(timing, Dict, Rows),
+    length(Rows, 3),
+    Rows = [First, Second, Last],
+    get_dict(position, First, 1),
+    get_dict(driver, First, "norris"),
+    get_dict(driverNumber, First, 4),
+    get_dict(compound, First, "soft"),
+    get_dict(tyreAge, First, 1),
+    get_dict(position, Second, 2),
+    get_dict(driver, Second, "leclerc"),
+    get_dict(laps, Second, 3),
+    get_dict(lastLapTime, Second, 91.0),
+    get_dict(bestLapTime, Second, 90.5),
+    get_dict(position, Last, 3),
+    get_dict(driver, Last, "sainz").
+
+test(events_since_cursor) :-
+    get_json('/api/v1/live/events?since=0', 200, Dict),
+    get_dict(cursor, Dict, Cursor),
+    Cursor >= 5,
+    get_dict(events, Dict, Events),
+    length(Events, 5),
+    Events = [First|_],
+    get_dict(cursor, First, 1),
+    get_dict(driver, First, "leclerc"),
+    get_dict(message, First, "TRACK LIMITS AT TURN 4"),
+    format(atom(Path), '/api/v1/live/events?since=~w', [Cursor]),
+    get_json(Path, 200, Empty),
+    get_dict(cursor, Empty, Cursor),
+    get_dict(events, Empty, []).
+
+test(events_invalid_since) :-
+    get_json('/api/v1/live/events?since=not-a-number', 422, Dict),
+    get_dict(error, Dict, Error),
+    get_dict(code, Error, "VALIDATION_ERROR").
+
+test(stream_initial_snapshot_and_timing_diff) :-
+    test_url('/api/v1/live/stream', URL),
+    http_open(URL, Stream, [status_code(Status)]),
+    Status == 200,
+    set_stream(Stream, timeout(6)),
+    call_cleanup(
+        (   read_sse_event(Stream, session, Session),
+            get_dict(sessionKey, Session, 9001),
+            read_sse_event(Stream, timing, InitialData),
+            get_dict(initial, InitialData, true),
+            get_dict(timing, InitialData, InitialRows),
+            length(InitialRows, 3),
+            live_db:query(
+                "INSERT INTO lap (session_key, driver_number, lap_number, lap_duration) VALUES (9001, 16, 4, 90.9)",
+                _),
+            read_sse_event(Stream, timing, DiffData),
+            get_dict(timing, DiffData, Changed),
+            member(Row, Changed),
+            get_dict(driver, Row, "leclerc"),
+            get_dict(laps, Row, 4),
+            get_dict(lastLapTime, Row, 90.9)
+        ),
+        close(Stream)
+    ).
+
+test(stream_emits_event_and_penalty) :-
+    test_url('/api/v1/live/stream', URL),
+    http_open(URL, Stream, [status_code(Status)]),
+    Status == 200,
+    set_stream(Stream, timeout(6)),
+    call_cleanup(
+        (   read_sse_event(Stream, session, _),
+            read_sse_event(Stream, timing, _),
+            live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, sector, message) VALUES ('e6', 9001, 16, 3, 'RaceControl', 'Driver', 5, 'TRACK LIMITS AT TURN 5')",
+                _),
+            read_sse_event(Stream, event, EventData),
+            get_dict(event, EventData, Event),
+            get_dict(message, Event, "TRACK LIMITS AT TURN 5"),
+            get_dict(driver, Event, "leclerc"),
+            read_sse_event(Stream, penalty, PenaltyData),
+            get_dict(penalty, PenaltyData, "five_second_penalty"),
+            get_dict(driver, PenaltyData, "leclerc"),
+            get_dict(lap, PenaltyData, 3)
+        ),
+        close(Stream)
+    ).
+
+test(stream_client_disconnect_keeps_server_alive) :-
+    test_url('/api/v1/live/stream', URL),
+    http_open(URL, Stream, [status_code(Status)]),
+    Status == 200,
+    set_stream(Stream, timeout(6)),
+    read_sse_event(Stream, session, _),
+    close(Stream),
+    sleep(4),
+    get_json('/api/v1/health', 200, Dict),
+    get_dict(status, Dict, "ok").
+
+:- end_tests(live_endpoints).
+
+setup_live :-
+    live_fixture:setup_live_db,
+    seed_positions,
+    start_test_server(3).
+
+cleanup_live :-
+    (   retract(test_port(_))
+    ->  stop_server
+    ;   true
+    ),
+    live_fixture:teardown_live_db.
+
+seed_positions :-
+    live_db:query(
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9001, 4, '2024-01-02T13:05:00+00:00', 1)",
+        _),
+    live_db:query(
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9001, 16, '2024-01-02T13:05:00+00:00', 2)",
+        _),
+    live_db:query(
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9001, 55, '2024-01-02T13:05:00+00:00', 3)",
+        _).
+
+start_test_server(0) :-
+    !,
+    fail.
+start_test_server(Attempts) :-
+    free_port(Port),
+    (   catch(start_server(Port), _, fail)
+    ->  assertz(test_port(Port))
+    ;   stop_server,
+        Next is Attempts - 1,
+        start_test_server(Next)
+    ).
+
+free_port(Port) :-
+    tcp_socket(Socket),
+    setup_call_cleanup(true,
+                       tcp_bind(Socket, Port),
+                       tcp_close_socket(Socket)).
+
+test_url(Path, URL) :-
+    test_port(Port),
+    format(atom(URL), 'http://127.0.0.1:~w~w', [Port, Path]).
+
+get_json(Path, ExpectedStatus, Dict) :-
+    test_url(Path, URL),
+    http_open(URL, Stream, [status_code(Status)]),
+    call_cleanup(once(json_read_dict(Stream, Dict)),
+                 close(Stream)),
+    Status == ExpectedStatus.
+
+read_sse_event(Stream, Event, Data) :-
+    read_line_to_string(Stream, Line),
+    (   Line == end_of_file
+    ->  Event = end_of_file,
+        Data = end_of_file
+    ;   Line == ""
+    ->  read_sse_event(Stream, Event, Data)
+    ;   string_concat("event: ", EventText, Line)
+    ->  atom_string(Event, EventText),
+        read_sse_data(Stream, Data)
+    ;   read_sse_event(Stream, Event, Data)
+    ).
+
+read_sse_data(Stream, Data) :-
+    read_line_to_string(Stream, Line),
+    (   Line == end_of_file
+    ->  Data = end_of_file
+    ;   Line == ""
+    ->  read_sse_data(Stream, Data)
+    ;   string_concat("data: ", Json, Line)
+    ->  atom_json_dict(Json, Data, []),
+        read_sse_blank(Stream)
+    ;   read_sse_data(Stream, Data)
+    ).
+
+read_sse_blank(Stream) :-
+    read_line_to_string(Stream, Line),
+    (   Line == ""
+    ->  true
+    ;   Line == end_of_file
+    ->  true
+    ;   read_sse_blank(Stream)
+    ).

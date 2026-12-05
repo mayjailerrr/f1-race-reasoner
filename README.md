@@ -79,6 +79,7 @@ F1-RaceReasoner/
 │   ├── handlers.pl             # HTTP handlers and error translation
 │   ├── validation.pl           # Typed request/path validation
 │   ├── views.pl                # Domain-query response builders
+│   ├── live_stream.pl          # SSE live diff stream
 │   ├── json_codec.pl           # Proof/event/strategy JSON encoding
 │   ├── errors.pl               # Uniform JSON error envelope
 │   ├── timeouts.pl             # Request time budget
@@ -113,6 +114,7 @@ F1-RaceReasoner/
 │   ├── live_db.pl              # ProsQlite connection and query helpers
 │   ├── live_names.pl           # Driver/team normalization
 │   ├── live_events.pl          # Race-control event/status translation
+│   ├── live_timing.pl          # Session, timing and event cache queries
 │   ├── live_facts.pl           # Scenario contract predicates
 │   ├── live_scenario.pl        # Registry-facing module
 │   ├── tests/                  # In-memory SQLite fixture and plunit suites
@@ -275,6 +277,8 @@ curl http://localhost:8080/api/v1/health
 curl http://localhost:8080/api/v1/drivers
 curl http://localhost:8080/api/v1/drivers/leclerc/laps
 curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
+curl http://localhost:8080/api/v1/live/timing
+curl -N http://localhost:8080/api/v1/live/stream
 ```
 
 ```bash
@@ -300,7 +304,7 @@ swipl -g run_tests -t halt api/tests/run_api_tests.pl
 swipl -g run_tests -t halt live/tests/run_tests.pl
 ```
 
-Expected counts: 110 domain tests, 102 API tests, and 17 live adapter tests.
+Expected counts: 110 domain tests, 109 API tests, and 17 live adapter tests.
 The live suite needs the `prosqlite` pack and uses an in-memory fixture; see
 [live/README.md](live/README.md).
 

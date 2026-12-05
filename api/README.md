@@ -32,6 +32,49 @@ curl http://localhost:8080/api/v1/health
 
 Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 
+## Live endpoints
+
+The live endpoints always read the ingester SQLite cache and do not use the
+`scenario` selector.
+
+| Method | Path                              | Returns                                      |
+| ------ | --------------------------------- | -------------------------------------------- |
+| GET    | `/api/v1/live/sessions/current`   | Metadata for the latest cached session.      |
+| GET    | `/api/v1/live/timing`             | Current timing board ordered by position.    |
+| GET    | `/api/v1/live/events?since=<id>`  | Race-control events after an opaque cursor.  |
+| GET    | `/api/v1/live/stream`             | SSE stream of session, timing, event, and penalty diffs. |
+
+```bash
+curl http://localhost:8080/api/v1/live/sessions/current
+curl http://localhost:8080/api/v1/live/timing
+curl 'http://localhost:8080/api/v1/live/events?since=0'
+curl -N http://localhost:8080/api/v1/live/stream
+```
+
+`/api/v1/live/sessions/current` returns the session object directly.
+`/api/v1/live/timing` returns the session plus the ordered timing board.
+The `since` cursor is the `cursor` value returned by the previous events
+response. It is an opaque non-negative integer; clients should not derive it
+from timestamps. An empty page returns the same cursor.
+
+### SSE diff strategy
+
+`/api/v1/live/stream` sends one initial `session` event and one full `timing`
+snapshot when the client connects. After that it polls SQLite every three
+seconds and emits only changes:
+
+- `session` when session metadata changes; the data is the session object.
+- `timing` with only the rows whose driver state changed, plus `removed`
+  driver numbers. The initial snapshot includes `initial: true`.
+- `event` for each new race-control row after the stream cursor.
+- `penalty` when a new event yields a penalty through the live scenario.
+- `: keep-alive` comment frames between polls so disconnected clients are
+  detected even when the race is quiet.
+
+The stream starts its event cursor at the latest cached event, so use
+`/api/v1/live/events` to load backlog before connecting. SSE responses are
+chunked and are not subject to the five-second JSON request timeout.
+
 ## Scenario selection
 
 Every fact-reading endpoint accepts an optional scenario. GET endpoints use
@@ -161,6 +204,8 @@ with `http_open/3`.
 - `scenario_context.pl` — per-request scenario fact swap with cleanup; `live`
   facts are gathered from the cache before installation.
 - `views.pl` — pure JSON response builders.
+- `live_stream.pl` — SSE loop, diffing, heartbeats and disconnect handling.
+- `../live/live_timing.pl` — live session, timing and event queries.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.
 - `json_codec.pl` — proof-tree and domain-term JSON encoding.
