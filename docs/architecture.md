@@ -16,11 +16,14 @@ domain core:
   list is the contract used by the CLI, the API, and the tests.
 - **Adapters:** `api/` translates HTTP/JSON to domain calls; `frontend/` is a
   browser client that talks to the API. Neither adapter owns race logic.
-- **Static data:** `data/base_scenario.pl` is the synthetic race. There is no
-  database, persistence layer, or live timing feed.
+- **Ingestion adapter:** `ingester/` polls OpenF1 and writes a normalized SQLite
+  cache. It is independent of the domain and is not yet an API data source.
+- **Static data:** `data/base_scenario.pl` is the synthetic race used by the
+  domain, API, and UI. The domain still has no database or live timing feed; the
+  ingester cache is a separate extension.
 
 The important rule is dependency direction: adapters depend on the core, never
-the reverse. The core does not know that HTTP or React exist.
+the reverse. The core does not know that HTTP, React, OpenF1, or SQLite exist.
 
 ## 2. Dependency diagram
 
@@ -35,13 +38,19 @@ flowchart LR
     API[api/: HTTP/JSON adapter]
   end
 
+  subgraph Ingestion
+    ING[ingester/: OpenF1 poller]
+  end
+
   subgraph Core
     DOMAIN[src/: domain rules]
     XAI[src/explanation.pl: meta-interpreter]
   end
 
   DATA[(data/base_scenario.pl: static facts)]
-  TESTS[Domain, API, and browser tests]
+  OPENF1[(OpenF1 API)]
+  CACHE[(ingester/cache.db)]
+  TESTS[Domain, API, ingester, and browser tests]
 
   UI -->|HTTP /api/v1| API
   API --> DOMAIN
@@ -51,9 +60,12 @@ flowchart LR
   XAI --> DOMAIN
   DOMAIN --> DATA
   XAI --> DATA
+  ING -->|HTTP /v1| OPENF1
+  ING --> CACHE
   TESTS -.->|verify| DOMAIN
   TESTS -.->|verify| API
   TESTS -.->|verify| UI
+  TESTS -.->|verify| ING
 ```
 
 Dependencies point from clients and adapters toward the core and data. There is
@@ -97,7 +109,8 @@ adapter.
 | Frontend app      | `frontend/src/app`                                                    | Shell, routing, providers, theme, error/loading boundaries                                     | Features, shared                                                |
 | Frontend features | `frontend/src/features/{race,legality,strategy,explain}`              | Page-level UI and TanStack Query hooks                                                         | Shared API, shared UI                                           |
 | Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
-| Tests             | `tests/`, `api/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, component, and browser verification                                           | Layer under test                                                |
+| Ingestion         | `ingester/`                                                           | Poll OpenF1, normalize sessions, and cache them in SQLite                                      | OpenF1 HTTP API, SQLite                                         |
+| Tests             | `tests/`, `api/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, ingester, component, and browser verification                  | Layer under test                                                |
 
 ## 4. Request flow
 
@@ -127,14 +140,16 @@ documented schema.
 
 These rules keep the architecture honest:
 
-- `api/` and `frontend/` must not modify `src/` or `data/`. If the API needs a
-  capability, it adapts to the existing exports.
+- `api/`, `frontend/`, and `ingester/` must not modify `src/` or `data/`. If
+  the API needs a capability, it adapts to the existing exports.
 - No endpoint accepts arbitrary Prolog text or executes a caller-supplied goal.
-- Race data is static. The API and UI must not imply live timing or real-time
-  race state.
-- The domain core remains usable from the CLI without the API or frontend.
+- The domain, API, and UI still read static scenarios. The ingester cache is not
+  an API data source yet, and the UI must not imply that it is live timing.
+- The domain core remains usable from the CLI without the API, frontend, or
+  ingester.
 - The API is the only HTTP boundary. The frontend has no direct Prolog access.
-- Domain tests remain independent of Docker, Node.js, and the browser.
+- Domain tests remain independent of Docker, Node.js, and the browser. Ingester
+  tests use fixtures and never call OpenF1.
 
 ## 6. Known limitations
 
@@ -162,8 +177,9 @@ Additional application-level limitations:
 
 - The scenario is synthetic and static; it is not a full FIA simulator.
 - The system is deterministic and has no probabilistic reasoning.
-- There is no authentication, persistence, multi-race state, or live data.
-- The web UI is a post-MVP extension, not part of the graded MVP.
+- There is no authentication or multi-race state. The ingester persists a live
+  OpenF1 cache, but the domain, API, and UI still use static scenarios.
+- The web UI and ingester are post-MVP extensions, not part of the graded MVP.
 
 ## 7. Deployment and verification
 
@@ -180,9 +196,16 @@ browser call the backend directly; in that case CORS must allow the frontend
 origin. The nginx proxy targets the backend's internal port `8080`, so keep
 `PORT=8080` for the proxied setup or set `VITE_API_URL` when overriding `PORT`.
 
+`docker-compose.dev.yml` adds the standalone `ingester` service. It bind-mounts
+`./ingester` to `/data`, so the cache appears at `ingester/cache.db` on the host.
+Run it alone with `docker compose -f docker-compose.dev.yml up ingester`, or
+merge it with the full stack with
+`docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
+
 CI is split by layer: `.github/workflows/domain.yml` runs `plunit`,
-`api.yml` runs the API suite, `frontend.yml` runs lint/typecheck/Vitest/build,
-and `docker.yml` builds both images.
+`api.yml` runs the API suite, `ingester.yml` runs the offline Vitest suite and
+fixture replay, `frontend.yml` runs lint/typecheck/Vitest/build, and `docker.yml` builds
+the backend, frontend, and ingester images.
 
 Benchmark methodology, machine details, and the measured CLP(FD) and
 meta-interpreter trade-offs are documented in
@@ -194,5 +217,7 @@ meta-interpreter trade-offs are documented in
 - API contract: [`docs/openapi.yaml`](openapi.yaml)
 - API-specific behavior: [`api/README.md`](../api/README.md)
 - Frontend layout and commands: [`frontend/README.md`](../frontend/README.md)
+- Ingester commands and configuration: [`ingester/README.md`](../ingester/README.md)
+- Ingester SQLite schema: [`ingester/SCHEMA.md`](../ingester/SCHEMA.md)
 - Scope boundaries: [`docs/scope.md`](scope.md)
 - Rule assumptions: [`docs/rules.md`](rules.md)

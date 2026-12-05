@@ -19,3 +19,10 @@ AGENTS.md
 .env
 .env.*
 !.env.example
+
+# Ingester
+ingester/node_modules/
+ingester/dist/
+ingester/coverage/
+ingester/cache.db
+ingester/cache.db-*

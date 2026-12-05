@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+tests
+fixtures
+cache.db
+cache.db-*
+*.log

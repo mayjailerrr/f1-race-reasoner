@@ -23,3 +23,6 @@ jobs:
 
       - name: Build frontend image
         run: docker build -f Dockerfile.frontend -t f1-frontend:ci ./frontend
+
+      - name: Build ingester image
+        run: docker build -t f1-ingester:ci ./ingester

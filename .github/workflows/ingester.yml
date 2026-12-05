@@ -1,0 +1,49 @@
+name: Ingester
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Ingester checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ingester
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ingester/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test offline
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke-test fixture replay
+        run: |
+          node dist/cli.js init-db --db /tmp/ingester-cache.db
+          node dist/cli.js replay --fixtures fixtures --db /tmp/ingester-cache.db
+
+      - name: Build Docker image
+        run: docker build -t f1-ingester:ci .

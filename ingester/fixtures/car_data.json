@@ -1,0 +1,38 @@
+[
+  {
+    "date": "2024-01-02T13:00:00.100000+00:00",
+    "session_key": 9001,
+    "meeting_key": 101,
+    "driver_number": 1,
+    "rpm": 11000,
+    "speed": 280,
+    "n_gear": 7,
+    "throttle": 100,
+    "brake": 0,
+    "drs": 12
+  },
+  {
+    "date": "2024-01-02T13:00:00.400000+00:00",
+    "session_key": 9001,
+    "meeting_key": 101,
+    "driver_number": 1,
+    "rpm": 10500,
+    "speed": 250,
+    "n_gear": 6,
+    "throttle": 0,
+    "brake": 100,
+    "drs": 0
+  },
+  {
+    "date": "2024-01-02T13:00:00.200000+00:00",
+    "session_key": 9001,
+    "meeting_key": 101,
+    "driver_number": 2,
+    "rpm": 10900,
+    "speed": 275,
+    "n_gear": 7,
+    "throttle": 98,
+    "brake": 0,
+    "drs": null
+  }
+]

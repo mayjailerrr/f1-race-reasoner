@@ -1,0 +1,30 @@
+[
+  {
+    "date": "2024-01-02T13:00:00+00:00",
+    "session_key": 9001,
+    "position": 1,
+    "meeting_key": 101,
+    "driver_number": 1
+  },
+  {
+    "date": "2024-01-02T13:00:00+00:00",
+    "session_key": 9001,
+    "position": 2,
+    "meeting_key": 101,
+    "driver_number": 2
+  },
+  {
+    "date": "2024-01-02T13:05:00+00:00",
+    "session_key": 9001,
+    "position": 1,
+    "meeting_key": 101,
+    "driver_number": 2
+  },
+  {
+    "date": "2024-01-02T13:05:00+00:00",
+    "session_key": 9001,
+    "position": 2,
+    "meeting_key": 101,
+    "driver_number": 1
+  }
+]

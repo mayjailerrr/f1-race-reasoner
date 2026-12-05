@@ -1,0 +1,23 @@
+services:
+  ingester:
+    build:
+      context: ./ingester
+      dockerfile: Dockerfile
+    init: true
+    environment:
+      INGESTER_SOURCE: ${INGESTER_SOURCE:-live}
+      OPENF1_BASE_URL: ${OPENF1_BASE_URL:-https://api.openf1.org/v1}
+      OPENF1_SESSION_KEY: ${OPENF1_SESSION_KEY:-}
+      OPENF1_YEAR: ${OPENF1_YEAR:-}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-5}
+      INGESTER_BACKOFF_INITIAL_SECONDS: ${INGESTER_BACKOFF_INITIAL_SECONDS:-2}
+      INGESTER_BACKOFF_MAX_SECONDS: ${INGESTER_BACKOFF_MAX_SECONDS:-60}
+      INGESTER_DB_PATH: /data/cache.db
+      INGESTER_FIXTURE_DIR: /fixtures
+      INGESTER_CAR_DATA_ENABLED: ${INGESTER_CAR_DATA_ENABLED:-true}
+      INGESTER_ONCE: ${INGESTER_ONCE:-false}
+      INGESTER_MAX_POLLS: ${INGESTER_MAX_POLLS:-}
+      INGESTER_LOG_LEVEL: ${INGESTER_LOG_LEVEL:-INFO}
+    volumes:
+      - ./ingester:/data
+      - ./ingester/fixtures:/fixtures:ro

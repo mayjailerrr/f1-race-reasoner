@@ -1,0 +1,214 @@
+# Ingester schema
+
+The cache is a single SQLite database (default `cache.db`). It is opened with
+`PRAGMA foreign_keys = ON` and `PRAGMA journal_mode = WAL`, so the ingester can
+write while another local process reads a consistent snapshot.
+
+All timestamps are stored as ISO 8601 strings exactly as OpenF1 returns them.
+OpenF1 arrays such as lap mini-sectors are stored as compact JSON text; every
+other field is a scalar column.
+
+## Entity relationship
+
+```text
+session 1───* driver
+session 1───* lap
+session 1───* position
+session 1───* stint
+session 1───* event
+session 1───* car_data
+compound 1──* stint
+```
+
+`session_key` is the OpenF1 session identifier. `driver_number` is the OpenF1
+driver identifier inside that session.
+
+## Tables
+
+### `session`
+
+One row per OpenF1 session.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK | OpenF1 session key. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `year` | INTEGER | Season. |
+| `session_name` | TEXT | e.g. `Race`, `Practice 2`. |
+| `session_type` | TEXT | e.g. `Race`, `Practice`. |
+| `country_name` | TEXT | Host country. |
+| `location` | TEXT | City or venue location. |
+| `circuit_short_name` | TEXT | Circuit label. |
+| `date_start` | TEXT | UTC start. |
+| `date_end` | TEXT | UTC end. |
+| `is_cancelled` | INTEGER | Boolean stored as `0`/`1`. |
+| `source` | TEXT | `live` or `fixture`. |
+| `updated_at` | TEXT | Ingester write time. |
+
+### `driver`
+
+One row per driver in a session.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | OpenF1 driver number. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `broadcast_name` | TEXT | TV name. |
+| `full_name` | TEXT | Full name. |
+| `name_acronym` | TEXT | Three-letter acronym. |
+| `team_name` | TEXT | Team. |
+| `team_colour` | TEXT | Hex colour without `#`. |
+| `first_name` | TEXT | First name. |
+| `last_name` | TEXT | Last name. |
+| `headshot_url` | TEXT | Portrait URL. |
+| `country_code` | TEXT | Deprecated OpenF1 country code. |
+| `updated_at` | TEXT | Ingester write time. |
+
+Primary key: `(session_key, driver_number)`.
+
+### `compound`
+
+Reference table for tyre compounds. Known compounds are seeded at schema
+creation: `soft`, `medium`, `hard`, `intermediate`, `wet`, `unknown`. Unknown
+compounds discovered in stints are added automatically with a title-cased
+display name and sort order `50`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `code` | TEXT PK | Lower-case compound code, e.g. `soft`. |
+| `display_name` | TEXT | Human-readable name. |
+| `is_wet` | INTEGER | `1` for intermediate/wet, otherwise `0`. |
+| `sort_order` | INTEGER | Soft=1, medium=2, hard=3, inter=4, wet=5. |
+| `updated_at` | TEXT | Ingester write time. |
+
+### `lap`
+
+One row per driver lap.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `lap_number` | INTEGER PK | Sequential lap. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `date_start` | TEXT | Approximate lap start. |
+| `lap_duration` | REAL | Seconds; may be null while the lap is in progress. |
+| `duration_sector_1` | REAL | Sector 1 seconds. |
+| `duration_sector_2` | REAL | Sector 2 seconds. |
+| `duration_sector_3` | REAL | Sector 3 seconds. |
+| `i1_speed` | REAL | Intermediate 1 speed. |
+| `i2_speed` | REAL | Intermediate 2 speed. |
+| `st_speed` | REAL | Speed trap. |
+| `is_pit_out_lap` | INTEGER | Boolean stored as `0`/`1`. |
+| `segments_sector_1` | TEXT | JSON array of mini-sector status codes. |
+| `segments_sector_2` | TEXT | JSON array. |
+| `segments_sector_3` | TEXT | JSON array. |
+| `updated_at` | TEXT | Ingester write time. |
+
+Primary key: `(session_key, driver_number, lap_number)`. Laps are fetched in
+full on every poll so an in-progress lap can be updated with its final duration.
+
+### `position`
+
+One row per position update.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `date` | TEXT PK | UTC update time. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `position` | INTEGER | Race position, starting at `1`. |
+| `updated_at` | TEXT | Ingester write time. |
+
+Primary key: `(session_key, driver_number, date)`. The table name is quoted in
+SQL because `position` is also a common SQL function name.
+
+### `stint`
+
+One row per driver stint.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `stint_number` | INTEGER PK | Sequential stint. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `lap_start` | INTEGER | First lap of the stint. |
+| `lap_end` | INTEGER | Last lap of the stint. |
+| `compound` | TEXT FK | References `compound.code`. |
+| `tyre_age_at_start` | INTEGER | Tyre age in laps at stint start. |
+| `updated_at` | TEXT | Ingester write time. |
+
+Primary key: `(session_key, driver_number, stint_number)`. Stint compounds are
+normalized to lower case and inserted into `compound` before the stint row.
+
+### `event`
+
+Race-control and session-status events from `/v1/race_control`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `event_key` | TEXT PK | SHA-1 of the normalized event fields. |
+| `session_key` | INTEGER FK | References `session`. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `date` | TEXT | UTC event time. |
+| `driver_number` | INTEGER | Nullable for session-wide events. |
+| `lap_number` | INTEGER | Nullable. |
+| `category` | TEXT | e.g. `SessionStatus`, `Flag`, `SafetyCar`. |
+| `flag` | TEXT | e.g. `YELLOW`, `GREEN`. |
+| `scope` | TEXT | e.g. `Track`, `Driver`, `Sector`. |
+| `sector` | INTEGER | Nullable sector. |
+| `qualifying_phase` | INTEGER | Nullable qualifying phase. |
+| `message` | TEXT | Human-readable message. |
+| `updated_at` | TEXT | Ingester write time. |
+
+`event_key` is deterministic: re-ingesting the same event updates the existing
+row instead of creating a duplicate. OpenF1 does not expose a stable event id.
+
+### `car_data`
+
+Per-driver telemetry samples from `/v1/car_data`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `date` | TEXT PK | UTC sample time. |
+| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `rpm` | INTEGER | Engine RPM. |
+| `speed` | INTEGER | km/h. |
+| `n_gear` | INTEGER | Gear, `0` for neutral. |
+| `throttle` | INTEGER | Percentage. |
+| `brake` | INTEGER | `100` pressed, `0` released. |
+| `drs` | INTEGER | DRS status code; nullable. |
+| `updated_at` | TEXT | Ingester write time. |
+
+Primary key: `(session_key, driver_number, date)`. This table is an addition to
+the minimum schema so the implemented car-data client has a durable target. It
+is fetched per driver with a `date>` cursor, which keeps live polling
+incremental.
+
+## Indexes
+
+```text
+lap(session_key)
+position(session_key, date)
+stint(session_key)
+event(session_key, date)
+car_data(session_key, date)
+```
+
+## Source endpoints
+
+| Table | OpenF1 endpoint |
+| --- | --- |
+| `session` | `/v1/sessions` |
+| `driver` | `/v1/drivers` |
+| `lap` | `/v1/laps` |
+| `position` | `/v1/position` |
+| `stint` | `/v1/stints` |
+| `event` | `/v1/race_control` |
+| `car_data` | `/v1/car_data` |
+| `compound` | derived from `stint.compound` |

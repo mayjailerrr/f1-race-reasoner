@@ -45,6 +45,7 @@ HTTP API and React frontend are a post-MVP engineering extension.
 | Frontend state and forms | TanStack Query 5, React Hook Form, Zod                                    |
 | Frontend UI              | TailwindCSS 4, shadcn/ui, lucide-react, Recharts                          |
 | Frontend tests           | Vitest, Testing Library, MSW, axe-core, Playwright                        |
+| Live data ingester       | Node.js 24, TypeScript 5, `node:sqlite`, OpenF1 API                        |
 | Tooling                  | ESLint, Prettier, Docker, Docker Compose, GitHub Actions                  |
 
 ## Architecture
@@ -99,6 +100,12 @@ F1-RaceReasoner/
 │   ├── src/                    # App shell, features, shared UI, and tests
 │   ├── e2e/                    # Playwright browser flows
 │   └── README.md               # Frontend-specific commands
+├── ingester/                   # OpenF1 → SQLite ingestion service (extension)
+│   ├── src/                    # Client, store, pipeline, and CLI
+│   ├── fixtures/               # Offline OpenF1 JSON fixtures
+│   ├── tests/                  # Fixture-based Vitest suite
+│   ├── SCHEMA.md               # Cache tables and normalization rules
+│   └── README.md               # Ingester-specific commands
 ├── src/                        # Declarative domain core
 │   ├── facts.pl                # Basic access predicates
 │   ├── rules_legality.pl       # Legality rules with NAF
@@ -109,6 +116,7 @@ F1-RaceReasoner/
 │   └── pretty_print.pl         # Readable proof-tree formatting
 ├── tests/                      # Domain plunit suites
 ├── docker-compose.yml          # Full-stack local deployment
+├── docker-compose.dev.yml      # Ingester dev service
 ├── Dockerfile.backend
 └── Dockerfile.frontend
 ```
@@ -168,6 +176,37 @@ different port, set `PORT` and update `frontend/vite.config.ts` or use
 
 Frontend-specific commands are documented in [frontend/README.md](frontend/README.md).
 API-specific details are documented in [api/README.md](api/README.md).
+
+## Live Data Ingester (Extension)
+
+The `ingester/` service is a standalone TypeScript adapter that polls OpenF1 and
+writes a normalized SQLite cache (`cache.db`). It is not wired into the API or
+domain yet: the Prolog core and the web app still read the static scenarios.
+
+```bash
+cd ingester
+npm ci
+npm run build
+node dist/cli.js poll
+```
+
+Replay the checked-in fixtures offline:
+
+```bash
+node dist/cli.js replay --fixtures fixtures
+```
+
+Run it in Docker, alone or next to the backend/frontend stack:
+
+```bash
+docker compose -f docker-compose.dev.yml up --build ingester
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+The cache is written to `ingester/cache.db`. See
+[ingester/README.md](ingester/README.md) for configuration, source switching,
+and Docker usage, and [ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite
+schema. The ingester tests use fixtures only and never call OpenF1.
 
 ## CLI Usage
 
@@ -258,8 +297,18 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Expected counts: 35 Vitest tests and 22 Playwright tests. The Playwright suite
+Expected counts: 40 Vitest tests and 23 Playwright tests. The Playwright suite
 starts and stops the Docker Compose stack automatically.
+
+Ingester tests are fixture-based and run without network access:
+
+```bash
+cd ingester
+npm run typecheck
+npm test
+```
+
+Expected count: 35 Vitest tests.
 
 ## Project History
 
@@ -289,6 +338,8 @@ starts and stops the Docker Compose stack automatically.
 - [docs/benchmarks.md](docs/benchmarks.md) — reproducible CLP(FD) and meta-interpreter timings with interpretation
 - [api/README.md](api/README.md) — API-specific usage and endpoints
 - [frontend/README.md](frontend/README.md) — frontend commands and layout
+- [ingester/README.md](ingester/README.md) — OpenF1 ingester commands and configuration
+- [ingester/SCHEMA.md](ingester/SCHEMA.md) — SQLite cache schema and normalization rules
 
 ## License
 
