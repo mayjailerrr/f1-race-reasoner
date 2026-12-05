@@ -3,18 +3,49 @@
 ## 1. Introduction
 This document defines the core entities (predicates) and their arguments (arity) that will be used to model the Formula 1 race scenario. The model is designed to be declarative, simple, and optimized for rule evaluation and recursion. 
 
-All entities are represented as Prolog facts in `data/base_scenario.pl`.
+The dry scenario's entities are represented as Prolog facts in
+`data/base_scenario.pl`. The registry in `data/scenario_registry.pl` lets the
+API and tests select a scenario by name instead of importing a scenario module
+directly.
 
-## 2. Core Entities
+## 2. Scenarios
 
-### 2.1 Teams and Drivers
+A scenario is a named set of race facts. The registry exports:
+
+* `scenario(?Name)` — enumerates registered scenario names. Initially only
+  `dry` is registered.
+* `scenario_name(+Module, ?Name)` — maps the module that owns the facts to the
+  API scenario name. For example, `scenario_name(base_scenario, dry)`.
+* `scenario_data(+Name, -Module)` — returns the module that owns the facts. For
+  example, `scenario_data(dry, base_scenario)`.
+
+Every scenario module must supply the following predicates with exactly these
+arities and the semantics described in §3:
+
+* `team/1`
+* `driver/2`
+* `compound_pace/3`
+* `track_status/2`
+* `lap_time/3`
+* `stint/4`
+* `pit_stop/3`
+* `event/4`
+
+The registry does not copy, rewrite, or validate the facts; it only names the
+module that owns them. `data/base_scenario.pl` remains the `dry` scenario and is
+imported by the registry. Additional scenarios, such as `wet`, are added in
+later issues and must satisfy the same contract.
+
+## 3. Core Entities
+
+### 3.1 Teams and Drivers
 *   `team(TeamName)` 
     *   `TeamName`: Atom (e.g., `ferrari`, `red_bull`).
 *   `driver(DriverName, TeamName)`
     *   `DriverName`: Atom (e.g., `leclerc`, `verstappen`).
     *   `TeamName`: Atom (must match a `team/1` fact).
 
-### 2.2 Race State & Lap Times
+### 3.2 Race State & Lap Times
 *   `track_status(Lap, Status)`
     *   `Lap`: Integer (1..15).
     *   `Status`: Atom (`green`, `sc`, `vsc`). 
@@ -24,7 +55,7 @@ All entities are represented as Prolog facts in `data/base_scenario.pl`.
     *   `Lap`: Integer.
     *   `TimeSeconds`: Number (e.g., `92.5`).
 
-### 2.3 Tires and Stints
+### 3.3 Tires and Stints
 *   `compound_pace(Compound, BaseTime, DegradationPerLap)`
     *   `Compound`: Atom (`soft`, `medium`, `hard`).
     *   `BaseTime`: Number (base lap time in seconds).
@@ -36,7 +67,7 @@ All entities are represented as Prolog facts in `data/base_scenario.pl`.
     *   `EndLap`: Integer.
     *   *Note:* Represents the exact tire history of a driver.
 
-### 2.4 Events & Incidents
+### 3.4 Events & Incidents
 Used to evaluate legality and penalties.
 
 *   `event(Lap, EventType, Driver, Details)`
@@ -49,14 +80,14 @@ Used to evaluate legality and penalties.
     *   `Lap`: Integer.
     *   `DurationSeconds`: Number (time spent in the pit lane, e.g., `24.5`).
 
-### 2.5 Strategy Constants (in `src/strategy.pl`)
+### 3.5 Strategy Constants (in `src/strategy.pl`)
 These are not facts about the race but declarative constants used by the strategy module. See `rules.md` §3 for rationale.
 
 *   `race_laps(TotalLaps)` — total number of laps in the scenario (15).
 *   `max_stints(Max)` — maximum stints per legal strategy (3).
 *   `pit_stop_loss(Seconds)` — fixed time penalty per pit stop (25 s).
 
-## 3. Example Data (excerpt from the real scenario)
+## 4. Example Data (excerpt from the dry scenario)
 
 ```prolog
 % Teams and Drivers

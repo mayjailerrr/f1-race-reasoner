@@ -10,6 +10,7 @@
 
 :- use_module(library(plunit)).
 :- consult('tests/base_scenario_tests.pl').
+:- consult('tests/scenario_registry_tests.pl').
 :- consult('tests/facts_tests.pl').
 :- consult('tests/rules_legality_tests.pl').
 :- consult('tests/rules_penalties_tests.pl').

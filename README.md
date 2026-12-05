@@ -80,7 +80,8 @@ F1-RaceReasoner/
 │   ├── timeouts.pl             # Request time budget
 │   └── tests/                  # API adapter tests
 ├── data/
-│   └── base_scenario.pl        # Synthetic race facts
+│   ├── base_scenario.pl        # Dry scenario facts
+│   └── scenario_registry.pl    # Scenario contract and name registry
 ├── demos/
 │   ├── demo.pl                 # Guided 5-section CLI demo
 │   └── benchmark_clpfd.pl      # One-shot CLP(FD) benchmark
@@ -90,6 +91,7 @@ F1-RaceReasoner/
 │   ├── data-model.md           # Entities, predicates, and arities
 │   ├── rules.md                # Rules, assumptions, and limitations
 │   ├── a11y.md                 # Responsive and accessibility baseline
+│   ├── benchmarks.md           # CLP(FD) and meta-interpreter timings
 │   └── openapi.yaml            # HTTP API contract
 ├── frontend/                   # React + TypeScript web client (extension)
 │   ├── src/                    # App shell, features, shared UI, and tests
@@ -239,7 +241,7 @@ swipl -g run_tests -t halt tests/run_tests.pl
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-Expected counts: 97 domain tests and 86 API tests.
+Expected counts: 105 domain tests and 86 API tests.
 
 Frontend checks and browser tests:
 
