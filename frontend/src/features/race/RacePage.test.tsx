@@ -18,8 +18,8 @@ describe('RacePage', () => {
 
     render(<RacePage />, { wrapper: createTestWrapper() })
 
-    expect(await screen.findByRole('link', { name: 'Leclerc' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Verstappen' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Verstappen/ })).toBeInTheDocument()
     expect(screen.getByText('Ferrari')).toBeInTheDocument()
     expect(screen.getByText('Red Bull')).toBeInTheDocument()
   })
@@ -44,7 +44,7 @@ describe('RacePage', () => {
     render(<RacePage />, { wrapper: createTestWrapper() })
 
     expect(await screen.findByText('Sprint scenario')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Sprint Driver' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Sprint Driver/ })).toBeInTheDocument()
     expect(requestedScenarios).toContain('sprint')
   })
 
@@ -59,7 +59,7 @@ describe('RacePage', () => {
     const { container } = render(<RacePage />, { wrapper: createTestWrapper() })
 
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
-    expect(await screen.findByRole('link', { name: 'Leclerc' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
   })
 
   it('shows an error state when the API fails', async () => {

@@ -1,6 +1,8 @@
 import { AlertTriangle, Gauge, Layers, RefreshCw, Timer, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { DriverCard, TyreBadge } from '@/shared/components/f1'
+import { driverFullName } from '@/shared/f1/drivers'
 import { Button, buttonVariants } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import {
@@ -11,14 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/components/ui/table'
-import {
-  compoundClassName,
-  formatLapTime,
-  formatRaceTime,
-  formatStintRange,
-  teamMeta,
-  titleCase,
-} from './format'
+import { formatLapTime, formatRaceTime, formatStintRange } from './format'
 import { useDriver, useDriverLaps } from './hooks'
 
 type DriverDetailProps = {
@@ -99,7 +94,7 @@ function DriverDetailEmpty() {
       <div>
         <h2 className="font-medium">Select a driver</h2>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Choose a driver from the table to inspect their lap times and tyre stints.
+          Choose a driver from the list to inspect their lap times and tyre stints.
         </p>
       </div>
     </div>
@@ -134,42 +129,32 @@ export function DriverDetail({ driverId }: DriverDetailProps) {
 
   const driver = driverQuery.data
   const laps = lapsQuery.data.laps
-  const meta = teamMeta(driver.team)
-  const driverName = titleCase(driver.driver)
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-xl border bg-card p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-lg bg-red-600 text-lg font-semibold text-white">
-              {driverName.charAt(0)}
-            </span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">{driverName}</h2>
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span className={`size-2 rounded-full ${meta.color}`} aria-hidden />
-                {meta.label}, {laps.length} laps
-              </p>
-            </div>
-          </div>
-
-          <div className="ml-auto flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="sr-only">{driverFullName(driver.driver)}</h2>
+        <DriverCard
+          driver={driver.driver}
+          team={driver.team}
+          className="min-w-64 flex-1"
+          trailing={
             <div className="text-right">
               <p className="text-xs text-muted-foreground">Race time</p>
               <p className="font-mono text-lg font-semibold tabular-nums">
                 {formatRaceTime(driver.totalTime)}
               </p>
+              <p className="text-[0.7rem] text-muted-foreground">{laps.length} laps</p>
             </div>
-            <Link
-              to="/"
-              aria-label="Close driver detail"
-              className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
-            >
-              <X aria-hidden />
-            </Link>
-          </div>
-        </div>
+          }
+        />
+        <Link
+          to="/"
+          aria-label="Close driver detail"
+          className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
+        >
+          <X aria-hidden />
+        </Link>
       </div>
 
       <div className="flex flex-col gap-6">
@@ -237,11 +222,7 @@ export function DriverDetail({ driverId }: DriverDetailProps) {
                   {driver.stints.map((stint) => (
                     <TableRow key={`${stint.compound}-${stint.startLap}`}>
                       <TableCell>
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${compoundClassName(stint.compound)}`}
-                        >
-                          {titleCase(stint.compound)}
-                        </span>
+                        <TyreBadge compound={stint.compound} showName />
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {stint.endLap - stint.startLap + 1}

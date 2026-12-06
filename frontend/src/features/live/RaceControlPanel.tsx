@@ -143,6 +143,11 @@ export function RaceControlPanel({
 }) {
   const latestPenalty = penalties[0] ?? null
   const latestEvent = events[0] ?? null
+  const latestEventIsPenalty =
+    latestEvent !== null &&
+    latestPenalty !== null &&
+    (latestEvent.eventKey === latestPenalty.event.eventKey ||
+      latestEvent.cursor === latestPenalty.event.cursor)
 
   return (
     <section aria-labelledby="race-control-heading" className="flex flex-col gap-4">
@@ -164,7 +169,7 @@ export function RaceControlPanel({
       </p>
 
       <div className="flex flex-col gap-4">
-        {latestEvent ? <LatestEventCard event={latestEvent} /> : null}
+        {latestEvent && !latestEventIsPenalty ? <LatestEventCard event={latestEvent} /> : null}
 
         <div className="rounded-xl border bg-card p-5">
           {latestPenalty ? (

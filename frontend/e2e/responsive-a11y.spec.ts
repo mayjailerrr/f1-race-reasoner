@@ -5,7 +5,7 @@ const pages = [
     name: 'race',
     path: '/',
     ready: async (page: Page) => {
-      await expect(page.getByRole('link', { name: 'Leclerc', exact: true })).toBeVisible()
+      await expect(page.getByRole('link', { name: /Leclerc/ })).toBeVisible()
     },
   },
   {
@@ -13,6 +13,13 @@ const pages = [
     path: '/legality',
     ready: async (page: Page) => {
       await expect(page.getByLabel('Driver', { exact: true }).locator('option')).not.toHaveCount(0)
+    },
+  },
+  {
+    name: 'live',
+    path: '/live',
+    ready: async (page: Page) => {
+      await expect(page.getByRole('heading', { name: 'Live timing', level: 1 })).toBeVisible()
     },
   },
   {

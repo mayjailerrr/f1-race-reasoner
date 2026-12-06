@@ -1,7 +1,8 @@
+import { compoundName } from '@/shared/f1/compounds'
 import type { Compound } from './hooks'
 
 export function compoundLabel(compound: Compound): string {
-  return compound.charAt(0).toUpperCase() + compound.slice(1)
+  return compoundName(compound)
 }
 
 export function strategyLabel(strategy: Compound[]): string {

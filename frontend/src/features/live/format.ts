@@ -1,5 +1,5 @@
-export { compoundClassName, formatLapTime, teamMeta, titleCase } from '@/features/race/format'
-export { compoundLabel, penaltyLabel } from '@/features/explain/format'
+export { formatLapTime, titleCase } from '@/features/race/format'
+export { penaltyLabel } from '@/features/explain/format'
 
 export function formatGap(gap: number | null | undefined, position: number | null): string {
   if (position === 1) {
@@ -11,14 +11,6 @@ export function formatGap(gap: number | null | undefined, position: number | nul
   }
 
   return `+${gap.toFixed(3)}s`
-}
-
-export function formatTyreAge(age: number | null): string {
-  if (age === null) {
-    return '—'
-  }
-
-  return `${age} ${age === 1 ? 'lap' : 'laps'}`
 }
 
 export function formatSessionDate(value: string | null): string {

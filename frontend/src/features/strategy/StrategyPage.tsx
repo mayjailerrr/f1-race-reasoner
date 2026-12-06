@@ -3,10 +3,12 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 
 import { useScenario } from '@/app/use-scenario'
 import { useDrivers } from '@/features/race'
+import { DriverCard } from '@/shared/components/f1'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Skeleton } from '@/shared/components/ui/skeleton'
+import { driverFullName } from '@/shared/f1/drivers'
 import { cn } from '@/shared/lib/utils'
 import { BestStrategyPanel } from './BestStrategyPanel'
 import { CompoundChips } from './CompoundChips'
@@ -20,13 +22,6 @@ const MAX_COMPARISON = 5
 
 const selectClassName =
   'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
-
-function driverName(driver: string): string {
-  return driver
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-}
 
 function SelectedStrategyPanel({
   selected,
@@ -212,6 +207,7 @@ export function StrategyPage() {
     }
   }, [driverId, drivers])
 
+  const selectedDriver = drivers.find((driver) => driver.driver === driverId)
   const selectedKey = selected ? strategyKey(selected.strategy) : null
   const evaluationError = evaluate.error instanceof Error ? evaluate.error : null
   const comparisonKeys = new Set(comparison.map((item) => strategyKey(item.strategy)))
@@ -298,11 +294,19 @@ export function StrategyPage() {
                 </option>
                 {drivers.map((driver) => (
                   <option key={driver.driver} value={driver.driver}>
-                    {driverName(driver.driver)}
+                    {driverFullName(driver.driver)}
                   </option>
                 ))}
               </select>
             </div>
+
+            {selectedDriver ? (
+              <DriverCard
+                driver={selectedDriver.driver}
+                team={selectedDriver.team}
+                className="mt-4"
+              />
+            ) : null}
 
             {driversQuery.isError ? (
               <div

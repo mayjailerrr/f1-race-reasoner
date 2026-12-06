@@ -7,12 +7,10 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(page.getByRole('heading', { name: 'Race', level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Drivers', level: 2 })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Leclerc', exact: true }).click()
+    await page.getByRole('link', { name: /Leclerc/ }).click()
 
     await expect(page).toHaveURL(/\?driver=leclerc$/)
-    await expect(
-      page.getByRole('heading', { name: 'Leclerc', level: 2, exact: true }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Leclerc/, level: 2 })).toBeVisible()
 
     const lapsSection = page.getByRole('region', { name: 'Lap times' })
     await expect(lapsSection).toBeVisible()

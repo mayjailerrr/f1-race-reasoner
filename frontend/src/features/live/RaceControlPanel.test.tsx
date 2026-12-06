@@ -67,6 +67,18 @@ describe('RaceControlPanel', () => {
     expect(await screen.findByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
   })
 
+  it('does not repeat the penalty event as the latest race control message', async () => {
+    server.use(http.post('*/api/v1/explain/v2/penalty', () => HttpResponse.json(proofTree)))
+
+    render(<RaceControlPanel penalties={[penalty]} events={[penalty.event]} />, {
+      wrapper: createTestWrapper(),
+    })
+
+    expect(screen.getAllByText('TRACK LIMITS AT TURN 5')).toHaveLength(1)
+    expect(screen.queryByText('Latest race control')).not.toBeInTheDocument()
+    expect(await screen.findByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
+  })
+
   it('shows the latest race control event', () => {
     render(<RaceControlPanel penalties={[]} events={[raceControlEvent]} />, {
       wrapper: createTestWrapper(),

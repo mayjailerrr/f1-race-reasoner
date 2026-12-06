@@ -57,7 +57,7 @@ const pages = [
   {
     name: 'race',
     path: '/',
-    ready: () => screen.findByRole('link', { name: 'Leclerc' }),
+    ready: () => screen.findByRole('link', { name: /Leclerc/ }),
   },
   {
     name: 'legality',

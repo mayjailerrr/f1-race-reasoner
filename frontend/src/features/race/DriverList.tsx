@@ -1,17 +1,12 @@
-import { AlertTriangle, ChevronRight, RefreshCw, Users } from 'lucide-react'
+import { AlertTriangle, RefreshCw, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { DriverCard } from '@/shared/components/f1'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/components/ui/table'
-import { formatRaceTime, teamMeta, titleCase } from './format'
+import { driverFullName } from '@/shared/f1/drivers'
+import { cn } from '@/shared/lib/utils'
+import { formatRaceTime } from './format'
 import { useDrivers } from './hooks'
 
 type DriverListProps = {
@@ -20,42 +15,17 @@ type DriverListProps = {
 
 function DriverListSkeleton() {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Driver</TableHead>
-          <TableHead>Team</TableHead>
-          <TableHead className="text-right">Time</TableHead>
-          <TableHead className="w-10">
-            <span className="sr-only">View</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {Array.from({ length: 5 }, (_, index) => (
-          <TableRow key={index}>
-            <TableCell>
-              <Skeleton className="h-4 w-24" />
-            </TableCell>
-            <TableCell>
-              <Skeleton className="h-4 w-20" />
-            </TableCell>
-            <TableCell>
-              <Skeleton className="ml-auto h-4 w-16" />
-            </TableCell>
-            <TableCell>
-              <Skeleton className="ml-auto size-4" />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <div className="flex flex-col gap-2" aria-hidden>
+      {Array.from({ length: 5 }, (_, index) => (
+        <Skeleton key={index} className="h-[4.75rem] w-full rounded-xl" />
+      ))}
+    </div>
   )
 }
 
 function DriverListError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-4 p-5">
+    <div className="flex flex-col items-start gap-4 rounded-xl border bg-card p-5">
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 size-5 text-destructive" aria-hidden />
         <div>
@@ -73,7 +43,7 @@ function DriverListError({ message, onRetry }: { message: string; onRetry: () =>
 
 function DriverListEmpty() {
   return (
-    <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-5 py-12 text-center">
       <Users className="size-8 text-muted-foreground" aria-hidden />
       <div>
         <h3 className="font-medium">No drivers found</h3>
@@ -105,74 +75,54 @@ export function DriverList({ selectedDriverId }: DriverListProps) {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {driversQuery.isPending ? (
-          <DriverListSkeleton />
-        ) : driversQuery.isError ? (
-          <DriverListError
-            message={
-              driversQuery.error instanceof Error
-                ? driversQuery.error.message
-                : 'The driver list could not be loaded.'
-            }
-            onRetry={() => void driversQuery.refetch()}
-          />
-        ) : drivers.length === 0 ? (
-          <DriverListEmpty />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Driver</TableHead>
-                <TableHead>Team</TableHead>
-                <TableHead className="text-right">Time</TableHead>
-                <TableHead className="w-10">
-                  <span className="sr-only">View</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {drivers.map((driver) => {
-                const meta = teamMeta(driver.team)
-                const isSelected = selectedDriverId === driver.driver
-                const detailHref = `/?driver=${encodeURIComponent(driver.driver)}`
+      {driversQuery.isPending ? (
+        <DriverListSkeleton />
+      ) : driversQuery.isError ? (
+        <DriverListError
+          message={
+            driversQuery.error instanceof Error
+              ? driversQuery.error.message
+              : 'The driver list could not be loaded.'
+          }
+          onRetry={() => void driversQuery.refetch()}
+        />
+      ) : drivers.length === 0 ? (
+        <DriverListEmpty />
+      ) : (
+        <ul className="flex flex-col gap-2" aria-label="Drivers">
+          {drivers.map((driver) => {
+            const isSelected = selectedDriverId === driver.driver
+            const detailHref = `/?driver=${encodeURIComponent(driver.driver)}`
+            const name = driverFullName(driver.driver)
 
-                return (
-                  <TableRow key={driver.driver} data-state={isSelected ? 'selected' : undefined}>
-                    <TableCell>
-                      <Link
-                        to={detailHref}
-                        aria-current={isSelected ? 'true' : undefined}
-                        className="font-medium transition-colors hover:text-red-700 dark:hover:text-red-400"
-                      >
-                        {titleCase(driver.driver)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <span className="inline-flex items-center gap-2 text-muted-foreground">
-                        <span className={`size-2 rounded-full ${meta.color}`} aria-hidden />
-                        {meta.label}
+            return (
+              <li key={driver.driver}>
+                <Link
+                  to={detailHref}
+                  aria-current={isSelected ? 'true' : undefined}
+                  aria-label={`View ${name} lap times`}
+                  className={cn(
+                    'block rounded-xl transition-colors',
+                    isSelected
+                      ? 'ring-2 ring-red-600/60 ring-offset-2 ring-offset-background'
+                      : 'hover:bg-muted/40',
+                  )}
+                >
+                  <DriverCard
+                    driver={driver.driver}
+                    team={driver.team}
+                    trailing={
+                      <span className="font-mono text-sm tabular-nums text-muted-foreground">
+                        {formatRaceTime(driver.totalTime)}
                       </span>
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-muted-foreground">
-                      {formatRaceTime(driver.totalTime)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Link
-                        to={detailHref}
-                        aria-label={`View ${titleCase(driver.driver)} lap times`}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      >
-                        <ChevronRight className="size-4" aria-hidden />
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </div>
+                    }
+                  />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }

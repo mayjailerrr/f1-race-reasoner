@@ -1,6 +1,7 @@
 import { Activity, RefreshCw, WifiOff } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 
+import { DriverCard, TyreBadge } from '@/shared/components/f1'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import {
@@ -12,15 +13,7 @@ import {
   TableRow,
 } from '@/shared/components/ui/table'
 import { cn } from '@/shared/lib/utils'
-import {
-  compoundClassName,
-  compoundLabel,
-  formatGap,
-  formatLapTime,
-  formatTyreAge,
-  teamMeta,
-  titleCase,
-} from './format'
+import { formatGap, formatLapTime } from './format'
 import {
   sortTimingRows,
   type LiveConnectionState,
@@ -82,33 +75,26 @@ function PositionBadge({ position }: { position: number | null }) {
 }
 
 function TimingRow({ row }: { row: LiveTimingRow }) {
-  const meta = teamMeta(row.team ?? '')
-  const driver = row.driver ? titleCase(row.driver) : 'Unknown driver'
-
   return (
     <TableRow>
       <TableCell>
         <PositionBadge position={row.position} />
       </TableCell>
       <TableCell>
-        <div className="flex min-w-44 items-center gap-2.5">
-          <span className={cn('h-8 w-1 shrink-0 rounded-full', meta.color)} aria-hidden />
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="truncate font-medium">{driver}</span>
-              <span className="font-mono text-xs text-muted-foreground">#{row.driverNumber}</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span>{meta.label}</span>
-              {row.laps !== null ? (
-                <>
-                  <span className="h-2.5 w-px bg-border" aria-hidden />
-                  <span className="font-mono tabular-nums">L{row.laps}</span>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
+        <DriverCard
+          driver={row.driver}
+          team={row.team}
+          number={row.driverNumber}
+          variant="inline"
+          className="min-w-44"
+          trailing={
+            row.laps !== null ? (
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                L{row.laps}
+              </span>
+            ) : null
+          }
+        />
       </TableCell>
       <TableCell className="text-right font-mono text-sm tabular-nums text-muted-foreground">
         {formatGap(row.gap, row.position)}
@@ -117,21 +103,7 @@ function TimingRow({ row }: { row: LiveTimingRow }) {
         {row.lastLapTime === null ? '—' : formatLapTime(row.lastLapTime)}
       </TableCell>
       <TableCell>
-        {row.compound ? (
-          <span
-            className={cn(
-              'inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1',
-              compoundClassName(row.compound),
-            )}
-          >
-            {compoundLabel(row.compound)}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-      </TableCell>
-      <TableCell className="text-right font-mono text-sm tabular-nums text-muted-foreground">
-        {formatTyreAge(row.tyreAge)}
+        <TyreBadge compound={row.compound} age={row.tyreAge} showName />
       </TableCell>
     </TableRow>
   )
@@ -188,10 +160,7 @@ export function TimingBoard({
                 <TableHead scope="col" className="text-right">
                   Last lap
                 </TableHead>
-                <TableHead scope="col">Compound</TableHead>
-                <TableHead scope="col" className="text-right">
-                  Stint age
-                </TableHead>
+                <TableHead scope="col">Tyre</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
