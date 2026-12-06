@@ -131,6 +131,9 @@
   html {
     @apply font-sans;
   }
+  select option {
+    @apply bg-popover text-popover-foreground;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

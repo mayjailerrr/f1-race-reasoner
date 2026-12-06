@@ -18,10 +18,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install SWI-Prolog
+      - name: Install SWI-Prolog and ProsQlite dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y swi-prolog
+          sudo apt-get install -y swi-prolog build-essential libsqlite3-dev pkg-config
+          swipl -g "use_module(library(prolog_pack)), pack_install(prosqlite,[interactive(false)]), halt" -t halt
 
       - name: Verify SWI-Prolog
         run: swipl --version
