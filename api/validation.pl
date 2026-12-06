@@ -80,9 +80,11 @@ resolve_scenario(Raw, Scenario) :-
     ),
     (   scenario(Atom)
     ->  Scenario = Atom
-    ;   format(string(Message),
-               "Unknown scenario: ~w. Allowed scenarios: dry, wet, sprint, live.",
-               [Atom]),
+    ;   findall(Name, scenario(Name), Names),
+        atomic_list_concat(Names, ', ', Allowed),
+        format(string(Message),
+               "Unknown scenario: ~w. Allowed scenarios: ~w.",
+               [Atom, Allowed]),
         api_error(validation_error, Message)
     ).
 

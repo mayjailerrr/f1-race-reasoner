@@ -1,0 +1,1387 @@
+{
+  "schemaVersion": 1,
+  "race": "replay_2024_monza",
+  "session": {
+    "session_key": 20240901,
+    "meeting_key": 20240901,
+    "year": 2024,
+    "session_name": "Italian Grand Prix",
+    "session_type": "Race",
+    "country_name": "Italy",
+    "location": "Monza",
+    "circuit_short_name": "Monza",
+    "date_start": "2024-09-01T13:00:00+00:00",
+    "date_end": null,
+    "is_cancelled": false
+  },
+  "drivers": [
+    {
+      "driver_number": 1,
+      "broadcast_name": "M VERSTAPPEN",
+      "full_name": "Max Verstappen",
+      "name_acronym": "VER",
+      "team_name": "Red Bull Racing",
+      "team_colour": "3671C6",
+      "first_name": "Max",
+      "last_name": "Verstappen",
+      "country_code": "NED"
+    },
+    {
+      "driver_number": 16,
+      "broadcast_name": "C LECLERC",
+      "full_name": "Charles Leclerc",
+      "name_acronym": "LEC",
+      "team_name": "Ferrari",
+      "team_colour": "E8002D",
+      "first_name": "Charles",
+      "last_name": "Leclerc",
+      "country_code": "MON"
+    },
+    {
+      "driver_number": 44,
+      "broadcast_name": "L HAMILTON",
+      "full_name": "Lewis Hamilton",
+      "name_acronym": "HAM",
+      "team_name": "Mercedes",
+      "team_colour": "27F4D2",
+      "first_name": "Lewis",
+      "last_name": "Hamilton",
+      "country_code": "GBR"
+    },
+    {
+      "driver_number": 81,
+      "broadcast_name": "O PIASTRI",
+      "full_name": "Oscar Piastri",
+      "name_acronym": "PIA",
+      "team_name": "McLaren",
+      "team_colour": "FF8000",
+      "first_name": "Oscar",
+      "last_name": "Piastri",
+      "country_code": "AUS"
+    },
+    {
+      "driver_number": 55,
+      "broadcast_name": "C SAINZ",
+      "full_name": "Carlos Sainz",
+      "name_acronym": "SAI",
+      "team_name": "Ferrari",
+      "team_colour": "E8002D",
+      "first_name": "Carlos",
+      "last_name": "Sainz",
+      "country_code": "ESP"
+    }
+  ],
+  "stints": [
+    {
+      "driver_number": 16,
+      "stint_number": 1,
+      "lap_start": 1,
+      "lap_end": 5,
+      "compound": "SOFT",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 16,
+      "stint_number": 2,
+      "lap_start": 6,
+      "lap_end": 15,
+      "compound": "HARD",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 1,
+      "stint_number": 1,
+      "lap_start": 1,
+      "lap_end": 10,
+      "compound": "MEDIUM",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 1,
+      "stint_number": 2,
+      "lap_start": 11,
+      "lap_end": 15,
+      "compound": "SOFT",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 44,
+      "stint_number": 1,
+      "lap_start": 1,
+      "lap_end": 15,
+      "compound": "MEDIUM",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 81,
+      "stint_number": 1,
+      "lap_start": 1,
+      "lap_end": 15,
+      "compound": "SOFT",
+      "tyre_age_at_start": 0
+    },
+    {
+      "driver_number": 55,
+      "stint_number": 1,
+      "lap_start": 1,
+      "lap_end": 15,
+      "compound": "MEDIUM",
+      "tyre_age_at_start": 0
+    }
+  ],
+  "laps": [
+    {
+      "driver_number": 1,
+      "lap_number": 1,
+      "date_start": "2024-09-01T13:00:00+00:00",
+      "lap_duration": 89.2,
+      "duration_sector_1": 29.436,
+      "duration_sector_2": 30.328,
+      "duration_sector_3": 29.436,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 2,
+      "date_start": "2024-09-01T13:01:29.200000+00:00",
+      "lap_duration": 89.5,
+      "duration_sector_1": 29.535,
+      "duration_sector_2": 30.43,
+      "duration_sector_3": 29.535,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 3,
+      "date_start": "2024-09-01T13:02:58.700000+00:00",
+      "lap_duration": 89.8,
+      "duration_sector_1": 29.634,
+      "duration_sector_2": 30.532,
+      "duration_sector_3": 29.634,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 4,
+      "date_start": "2024-09-01T13:04:28.500000+00:00",
+      "lap_duration": 90.0,
+      "duration_sector_1": 29.7,
+      "duration_sector_2": 30.6,
+      "duration_sector_3": 29.7,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 5,
+      "date_start": "2024-09-01T13:05:58.500000+00:00",
+      "lap_duration": 90.2,
+      "duration_sector_1": 29.766,
+      "duration_sector_2": 30.668,
+      "duration_sector_3": 29.766,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 6,
+      "date_start": "2024-09-01T13:07:28.700000+00:00",
+      "lap_duration": 113.5,
+      "duration_sector_1": 37.455,
+      "duration_sector_2": 38.59,
+      "duration_sector_3": 37.455,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 7,
+      "date_start": "2024-09-01T13:09:22.200000+00:00",
+      "lap_duration": 128.5,
+      "duration_sector_1": 42.405,
+      "duration_sector_2": 43.69,
+      "duration_sector_3": 42.405,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 8,
+      "date_start": "2024-09-01T13:11:30.700000+00:00",
+      "lap_duration": 129.0,
+      "duration_sector_1": 42.57,
+      "duration_sector_2": 43.86,
+      "duration_sector_3": 42.57,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 9,
+      "date_start": "2024-09-01T13:13:39.700000+00:00",
+      "lap_duration": 90.5,
+      "duration_sector_1": 29.865,
+      "duration_sector_2": 30.77,
+      "duration_sector_3": 29.865,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 10,
+      "date_start": "2024-09-01T13:15:10.200000+00:00",
+      "lap_duration": 90.8,
+      "duration_sector_1": 29.964,
+      "duration_sector_2": 30.872,
+      "duration_sector_3": 29.964,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 11,
+      "date_start": "2024-09-01T13:16:41+00:00",
+      "lap_duration": 91.0,
+      "duration_sector_1": 30.03,
+      "duration_sector_2": 30.94,
+      "duration_sector_3": 30.03,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 12,
+      "date_start": "2024-09-01T13:18:12+00:00",
+      "lap_duration": 91.2,
+      "duration_sector_1": 30.096,
+      "duration_sector_2": 31.008,
+      "duration_sector_3": 30.096,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 13,
+      "date_start": "2024-09-01T13:19:43.200000+00:00",
+      "lap_duration": 91.5,
+      "duration_sector_1": 30.195,
+      "duration_sector_2": 31.11,
+      "duration_sector_3": 30.195,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 14,
+      "date_start": "2024-09-01T13:21:14.700000+00:00",
+      "lap_duration": 91.8,
+      "duration_sector_1": 30.294,
+      "duration_sector_2": 31.212,
+      "duration_sector_3": 30.294,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 1,
+      "lap_number": 15,
+      "date_start": "2024-09-01T13:22:46.500000+00:00",
+      "lap_duration": 92.0,
+      "duration_sector_1": 30.36,
+      "duration_sector_2": 31.28,
+      "duration_sector_3": 30.36,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 1,
+      "date_start": "2024-09-01T13:00:00.400000+00:00",
+      "lap_duration": 89.5,
+      "duration_sector_1": 29.535,
+      "duration_sector_2": 30.43,
+      "duration_sector_3": 29.535,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 2,
+      "date_start": "2024-09-01T13:01:29.900000+00:00",
+      "lap_duration": 89.8,
+      "duration_sector_1": 29.634,
+      "duration_sector_2": 30.532,
+      "duration_sector_3": 29.634,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 3,
+      "date_start": "2024-09-01T13:02:59.700000+00:00",
+      "lap_duration": 90.0,
+      "duration_sector_1": 29.7,
+      "duration_sector_2": 30.6,
+      "duration_sector_3": 29.7,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 4,
+      "date_start": "2024-09-01T13:04:29.700000+00:00",
+      "lap_duration": 90.2,
+      "duration_sector_1": 29.766,
+      "duration_sector_2": 30.668,
+      "duration_sector_3": 29.766,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 5,
+      "date_start": "2024-09-01T13:05:59.900000+00:00",
+      "lap_duration": 90.5,
+      "duration_sector_1": 29.865,
+      "duration_sector_2": 30.77,
+      "duration_sector_3": 29.865,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 6,
+      "date_start": "2024-09-01T13:07:30.400000+00:00",
+      "lap_duration": 114.0,
+      "duration_sector_1": 37.62,
+      "duration_sector_2": 38.76,
+      "duration_sector_3": 37.62,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 7,
+      "date_start": "2024-09-01T13:09:24.400000+00:00",
+      "lap_duration": 129.0,
+      "duration_sector_1": 42.57,
+      "duration_sector_2": 43.86,
+      "duration_sector_3": 42.57,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 8,
+      "date_start": "2024-09-01T13:11:33.400000+00:00",
+      "lap_duration": 129.5,
+      "duration_sector_1": 42.735,
+      "duration_sector_2": 44.03,
+      "duration_sector_3": 42.735,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 9,
+      "date_start": "2024-09-01T13:13:42.900000+00:00",
+      "lap_duration": 91.0,
+      "duration_sector_1": 30.03,
+      "duration_sector_2": 30.94,
+      "duration_sector_3": 30.03,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 10,
+      "date_start": "2024-09-01T13:15:13.900000+00:00",
+      "lap_duration": 91.2,
+      "duration_sector_1": 30.096,
+      "duration_sector_2": 31.008,
+      "duration_sector_3": 30.096,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 11,
+      "date_start": "2024-09-01T13:16:45.100000+00:00",
+      "lap_duration": 91.5,
+      "duration_sector_1": 30.195,
+      "duration_sector_2": 31.11,
+      "duration_sector_3": 30.195,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 12,
+      "date_start": "2024-09-01T13:18:16.600000+00:00",
+      "lap_duration": 91.8,
+      "duration_sector_1": 30.294,
+      "duration_sector_2": 31.212,
+      "duration_sector_3": 30.294,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 13,
+      "date_start": "2024-09-01T13:19:48.400000+00:00",
+      "lap_duration": 92.0,
+      "duration_sector_1": 30.36,
+      "duration_sector_2": 31.28,
+      "duration_sector_3": 30.36,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 14,
+      "date_start": "2024-09-01T13:21:20.400000+00:00",
+      "lap_duration": 92.2,
+      "duration_sector_1": 30.426,
+      "duration_sector_2": 31.348,
+      "duration_sector_3": 30.426,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 16,
+      "lap_number": 15,
+      "date_start": "2024-09-01T13:22:52.600000+00:00",
+      "lap_duration": 92.5,
+      "duration_sector_1": 30.525,
+      "duration_sector_2": 31.45,
+      "duration_sector_3": 30.525,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 1,
+      "date_start": "2024-09-01T13:00:00.900000+00:00",
+      "lap_duration": 90.0,
+      "duration_sector_1": 29.7,
+      "duration_sector_2": 30.6,
+      "duration_sector_3": 29.7,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 2,
+      "date_start": "2024-09-01T13:01:30.900000+00:00",
+      "lap_duration": 90.2,
+      "duration_sector_1": 29.766,
+      "duration_sector_2": 30.668,
+      "duration_sector_3": 29.766,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 3,
+      "date_start": "2024-09-01T13:03:01.100000+00:00",
+      "lap_duration": 90.5,
+      "duration_sector_1": 29.865,
+      "duration_sector_2": 30.77,
+      "duration_sector_3": 29.865,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 4,
+      "date_start": "2024-09-01T13:04:31.600000+00:00",
+      "lap_duration": 90.8,
+      "duration_sector_1": 29.964,
+      "duration_sector_2": 30.872,
+      "duration_sector_3": 29.964,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 5,
+      "date_start": "2024-09-01T13:06:02.400000+00:00",
+      "lap_duration": 91.0,
+      "duration_sector_1": 30.03,
+      "duration_sector_2": 30.94,
+      "duration_sector_3": 30.03,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 6,
+      "date_start": "2024-09-01T13:07:33.400000+00:00",
+      "lap_duration": 115.0,
+      "duration_sector_1": 37.95,
+      "duration_sector_2": 39.1,
+      "duration_sector_3": 37.95,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 7,
+      "date_start": "2024-09-01T13:09:28.400000+00:00",
+      "lap_duration": 130.0,
+      "duration_sector_1": 42.9,
+      "duration_sector_2": 44.2,
+      "duration_sector_3": 42.9,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 8,
+      "date_start": "2024-09-01T13:11:38.400000+00:00",
+      "lap_duration": 130.5,
+      "duration_sector_1": 43.065,
+      "duration_sector_2": 44.37,
+      "duration_sector_3": 43.065,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 9,
+      "date_start": "2024-09-01T13:13:48.900000+00:00",
+      "lap_duration": 91.5,
+      "duration_sector_1": 30.195,
+      "duration_sector_2": 31.11,
+      "duration_sector_3": 30.195,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 10,
+      "date_start": "2024-09-01T13:15:20.400000+00:00",
+      "lap_duration": 91.8,
+      "duration_sector_1": 30.294,
+      "duration_sector_2": 31.212,
+      "duration_sector_3": 30.294,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 11,
+      "date_start": "2024-09-01T13:16:52.200000+00:00",
+      "lap_duration": 92.0,
+      "duration_sector_1": 30.36,
+      "duration_sector_2": 31.28,
+      "duration_sector_3": 30.36,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 12,
+      "date_start": "2024-09-01T13:18:24.200000+00:00",
+      "lap_duration": 92.2,
+      "duration_sector_1": 30.426,
+      "duration_sector_2": 31.348,
+      "duration_sector_3": 30.426,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 13,
+      "date_start": "2024-09-01T13:19:56.400000+00:00",
+      "lap_duration": 92.5,
+      "duration_sector_1": 30.525,
+      "duration_sector_2": 31.45,
+      "duration_sector_3": 30.525,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 14,
+      "date_start": "2024-09-01T13:21:28.900000+00:00",
+      "lap_duration": 92.8,
+      "duration_sector_1": 30.624,
+      "duration_sector_2": 31.552,
+      "duration_sector_3": 30.624,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 44,
+      "lap_number": 15,
+      "date_start": "2024-09-01T13:23:01.700000+00:00",
+      "lap_duration": 93.0,
+      "duration_sector_1": 30.69,
+      "duration_sector_2": 31.62,
+      "duration_sector_3": 30.69,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 1,
+      "date_start": "2024-09-01T13:00:01.400000+00:00",
+      "lap_duration": 90.5,
+      "duration_sector_1": 29.865,
+      "duration_sector_2": 30.77,
+      "duration_sector_3": 29.865,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 2,
+      "date_start": "2024-09-01T13:01:31.900000+00:00",
+      "lap_duration": 90.8,
+      "duration_sector_1": 29.964,
+      "duration_sector_2": 30.872,
+      "duration_sector_3": 29.964,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 3,
+      "date_start": "2024-09-01T13:03:02.700000+00:00",
+      "lap_duration": 91.0,
+      "duration_sector_1": 30.03,
+      "duration_sector_2": 30.94,
+      "duration_sector_3": 30.03,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 4,
+      "date_start": "2024-09-01T13:04:33.700000+00:00",
+      "lap_duration": 91.2,
+      "duration_sector_1": 30.096,
+      "duration_sector_2": 31.008,
+      "duration_sector_3": 30.096,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 5,
+      "date_start": "2024-09-01T13:06:04.900000+00:00",
+      "lap_duration": 91.5,
+      "duration_sector_1": 30.195,
+      "duration_sector_2": 31.11,
+      "duration_sector_3": 30.195,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 6,
+      "date_start": "2024-09-01T13:07:36.400000+00:00",
+      "lap_duration": 116.0,
+      "duration_sector_1": 38.28,
+      "duration_sector_2": 39.44,
+      "duration_sector_3": 38.28,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 7,
+      "date_start": "2024-09-01T13:09:32.400000+00:00",
+      "lap_duration": 131.0,
+      "duration_sector_1": 43.23,
+      "duration_sector_2": 44.54,
+      "duration_sector_3": 43.23,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 8,
+      "date_start": "2024-09-01T13:11:43.400000+00:00",
+      "lap_duration": 131.5,
+      "duration_sector_1": 43.395,
+      "duration_sector_2": 44.71,
+      "duration_sector_3": 43.395,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 9,
+      "date_start": "2024-09-01T13:13:54.900000+00:00",
+      "lap_duration": 92.0,
+      "duration_sector_1": 30.36,
+      "duration_sector_2": 31.28,
+      "duration_sector_3": 30.36,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 10,
+      "date_start": "2024-09-01T13:15:26.900000+00:00",
+      "lap_duration": 92.2,
+      "duration_sector_1": 30.426,
+      "duration_sector_2": 31.348,
+      "duration_sector_3": 30.426,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 11,
+      "date_start": "2024-09-01T13:16:59.100000+00:00",
+      "lap_duration": 92.5,
+      "duration_sector_1": 30.525,
+      "duration_sector_2": 31.45,
+      "duration_sector_3": 30.525,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 12,
+      "date_start": "2024-09-01T13:18:31.600000+00:00",
+      "lap_duration": 92.8,
+      "duration_sector_1": 30.624,
+      "duration_sector_2": 31.552,
+      "duration_sector_3": 30.624,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 13,
+      "date_start": "2024-09-01T13:20:04.400000+00:00",
+      "lap_duration": 93.0,
+      "duration_sector_1": 30.69,
+      "duration_sector_2": 31.62,
+      "duration_sector_3": 30.69,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 14,
+      "date_start": "2024-09-01T13:21:37.400000+00:00",
+      "lap_duration": 93.2,
+      "duration_sector_1": 30.756,
+      "duration_sector_2": 31.688,
+      "duration_sector_3": 30.756,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 81,
+      "lap_number": 15,
+      "date_start": "2024-09-01T13:23:10.600000+00:00",
+      "lap_duration": 93.5,
+      "duration_sector_1": 30.855,
+      "duration_sector_2": 31.79,
+      "duration_sector_3": 30.855,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 1,
+      "date_start": "2024-09-01T13:00:01.900000+00:00",
+      "lap_duration": 90.0,
+      "duration_sector_1": 29.7,
+      "duration_sector_2": 30.6,
+      "duration_sector_3": 29.7,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 2,
+      "date_start": "2024-09-01T13:01:31.900000+00:00",
+      "lap_duration": 90.1,
+      "duration_sector_1": 29.733,
+      "duration_sector_2": 30.634,
+      "duration_sector_3": 29.733,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 3,
+      "date_start": "2024-09-01T13:03:02+00:00",
+      "lap_duration": 90.3,
+      "duration_sector_1": 29.799,
+      "duration_sector_2": 30.702,
+      "duration_sector_3": 29.799,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 4,
+      "date_start": "2024-09-01T13:04:32.300000+00:00",
+      "lap_duration": 90.5,
+      "duration_sector_1": 29.865,
+      "duration_sector_2": 30.77,
+      "duration_sector_3": 29.865,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 5,
+      "date_start": "2024-09-01T13:06:02.800000+00:00",
+      "lap_duration": 90.7,
+      "duration_sector_1": 29.931,
+      "duration_sector_2": 30.838,
+      "duration_sector_3": 29.931,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 6,
+      "date_start": "2024-09-01T13:07:33.500000+00:00",
+      "lap_duration": 115.5,
+      "duration_sector_1": 38.115,
+      "duration_sector_2": 39.27,
+      "duration_sector_3": 38.115,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 7,
+      "date_start": "2024-09-01T13:09:29+00:00",
+      "lap_duration": 130.2,
+      "duration_sector_1": 42.966,
+      "duration_sector_2": 44.268,
+      "duration_sector_3": 42.966,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 8,
+      "date_start": "2024-09-01T13:11:39.200000+00:00",
+      "lap_duration": 130.6,
+      "duration_sector_1": 43.098,
+      "duration_sector_2": 44.404,
+      "duration_sector_3": 43.098,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 9,
+      "date_start": "2024-09-01T13:13:49.800000+00:00",
+      "lap_duration": 91.3,
+      "duration_sector_1": 30.129,
+      "duration_sector_2": 31.042,
+      "duration_sector_3": 30.129,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 10,
+      "date_start": "2024-09-01T13:15:21.100000+00:00",
+      "lap_duration": 91.5,
+      "duration_sector_1": 30.195,
+      "duration_sector_2": 31.11,
+      "duration_sector_3": 30.195,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 11,
+      "date_start": "2024-09-01T13:16:52.600000+00:00",
+      "lap_duration": 91.7,
+      "duration_sector_1": 30.261,
+      "duration_sector_2": 31.178,
+      "duration_sector_3": 30.261,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 12,
+      "date_start": "2024-09-01T13:18:24.300000+00:00",
+      "lap_duration": 91.9,
+      "duration_sector_1": 30.327,
+      "duration_sector_2": 31.246,
+      "duration_sector_3": 30.327,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 13,
+      "date_start": "2024-09-01T13:19:56.200000+00:00",
+      "lap_duration": 92.1,
+      "duration_sector_1": 30.393,
+      "duration_sector_2": 31.314,
+      "duration_sector_3": 30.393,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 14,
+      "date_start": "2024-09-01T13:21:28.300000+00:00",
+      "lap_duration": 92.3,
+      "duration_sector_1": 30.459,
+      "duration_sector_2": 31.382,
+      "duration_sector_3": 30.459,
+      "is_pit_out_lap": false
+    },
+    {
+      "driver_number": 55,
+      "lap_number": 15,
+      "date_start": "2024-09-01T13:23:00.600000+00:00",
+      "lap_duration": 92.6,
+      "duration_sector_1": 30.558,
+      "duration_sector_2": 31.484,
+      "duration_sector_3": 30.558,
+      "is_pit_out_lap": false
+    }
+  ],
+  "positions": [
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": 81,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": 55,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:01:32.400000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:01:32.400000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:01:32.400000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:01:32.400000+00:00",
+      "driver_number": 81,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:01:32.400000+00:00",
+      "driver_number": 55,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:03:03.200000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:03:03.200000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:03:03.200000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:03:03.200000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:03:03.200000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:04:34.200000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:04:34.200000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:04:34.200000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:04:34.200000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:04:34.200000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:06:05.400000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:06:05.400000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:06:05.400000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:06:05.400000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:06:05.400000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:07:36.900000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:07:36.900000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:07:36.900000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:07:36.900000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:07:36.900000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:09:32.900000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:09:32.900000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:09:32.900000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:09:32.900000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:09:32.900000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:11:43.900000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:11:43.900000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:11:43.900000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:11:43.900000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:11:43.900000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:13:55.400000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:13:55.400000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:13:55.400000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:13:55.400000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:13:55.400000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:15:27.400000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:15:27.400000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:15:27.400000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:15:27.400000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:15:27.400000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:16:59.600000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:16:59.600000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:16:59.600000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:16:59.600000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:16:59.600000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:18:32.100000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:18:32.100000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:18:32.100000+00:00",
+      "driver_number": 44,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:18:32.100000+00:00",
+      "driver_number": 55,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:18:32.100000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:20:04.900000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:20:04.900000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:20:04.900000+00:00",
+      "driver_number": 55,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:20:04.900000+00:00",
+      "driver_number": 44,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:20:04.900000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:21:37.900000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:21:37.900000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:21:37.900000+00:00",
+      "driver_number": 55,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:21:37.900000+00:00",
+      "driver_number": 44,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:21:37.900000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:23:11.100000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:23:11.100000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:23:11.100000+00:00",
+      "driver_number": 55,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:23:11.100000+00:00",
+      "driver_number": 44,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:23:11.100000+00:00",
+      "driver_number": 81,
+      "position": 5
+    },
+    {
+      "date": "2024-09-01T13:24:44.600000+00:00",
+      "driver_number": 1,
+      "position": 1
+    },
+    {
+      "date": "2024-09-01T13:24:44.600000+00:00",
+      "driver_number": 16,
+      "position": 2
+    },
+    {
+      "date": "2024-09-01T13:24:44.600000+00:00",
+      "driver_number": 55,
+      "position": 3
+    },
+    {
+      "date": "2024-09-01T13:24:44.600000+00:00",
+      "driver_number": 44,
+      "position": 4
+    },
+    {
+      "date": "2024-09-01T13:24:44.600000+00:00",
+      "driver_number": 81,
+      "position": 5
+    }
+  ],
+  "race_control": [
+    {
+      "date": "2024-09-01T13:00:00+00:00",
+      "driver_number": null,
+      "lap_number": null,
+      "category": "SessionStatus",
+      "flag": null,
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "SESSION STARTED"
+    },
+    {
+      "date": "2024-09-01T13:04:31.700000+00:00",
+      "driver_number": 16,
+      "lap_number": 3,
+      "category": "RaceControl",
+      "flag": null,
+      "scope": "Driver",
+      "sector": 4,
+      "qualifying_phase": null,
+      "message": "TRACK LIMITS AT TURN 4"
+    },
+    {
+      "date": "2024-09-01T13:09:35.400000+00:00",
+      "driver_number": null,
+      "lap_number": 6,
+      "category": "SafetyCar",
+      "flag": null,
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "SAFETY CAR DEPLOYED"
+    },
+    {
+      "date": "2024-09-01T13:09:34+00:00",
+      "driver_number": 55,
+      "lap_number": 6,
+      "category": "RaceControl",
+      "flag": null,
+      "scope": "Driver",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "UNSAFE RELEASE"
+    },
+    {
+      "date": "2024-09-01T13:11:46.400000+00:00",
+      "driver_number": null,
+      "lap_number": 7,
+      "category": "SafetyCar",
+      "flag": null,
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "SAFETY CAR IN THIS LAP"
+    },
+    {
+      "date": "2024-09-01T13:11:40.400000+00:00",
+      "driver_number": 44,
+      "lap_number": 7,
+      "category": "RaceControl",
+      "flag": null,
+      "scope": "Driver",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "OVERTAKE"
+    },
+    {
+      "date": "2024-09-01T13:13:57.900000+00:00",
+      "driver_number": null,
+      "lap_number": 8,
+      "category": "SafetyCar",
+      "flag": null,
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "SAFETY CAR IN THIS LAP"
+    },
+    {
+      "date": "2024-09-01T13:19:45.200000+00:00",
+      "driver_number": 1,
+      "lap_number": 12,
+      "category": "RaceControl",
+      "flag": null,
+      "scope": "Driver",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "OVERTAKE"
+    },
+    {
+      "date": "2024-09-01T13:24:49.100000+00:00",
+      "driver_number": null,
+      "lap_number": 15,
+      "category": "SessionStatus",
+      "flag": null,
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "SESSION FINISHED"
+    }
+  ]
+}

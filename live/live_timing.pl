@@ -10,7 +10,7 @@
 :- use_module(live_names).
 
 current_session(Session) :-
-    catch(with_connection(current_session_db(Session)), _, fail).
+    catch(once(with_connection(current_session_db(Session))), _, fail).
 
 current_session_db(Session) :-
     live_db:query(
@@ -45,7 +45,7 @@ current_session_db(Session) :-
                 updatedAt: UpdatedValue}.
 
 timing_board(Rows) :-
-    with_connection(timing_board_db(Rows)).
+    once(with_connection(timing_board_db(Rows))).
 
 timing_board_db(Rows) :-
     live_db:latest_session_key(SessionKey),
@@ -194,7 +194,7 @@ compare_position(A, B, Order) :-
     compare(Order, A, B).
 
 events_since(Cursor, Events, NextCursor) :-
-    with_connection(events_since_db(Cursor, Events, NextCursor)).
+    once(with_connection(events_since_db(Cursor, Events, NextCursor))).
 
 events_since_db(Cursor, Events, NextCursor) :-
     live_db:latest_session_key(SessionKey),
@@ -235,7 +235,7 @@ events_since_row(Sql, Event) :-
               message: MessageValue}.
 
 max_event_cursor(Cursor) :-
-    with_connection(max_event_cursor_db(Cursor)).
+    once(with_connection(max_event_cursor_db(Cursor))).
 
 max_event_cursor_db(Cursor) :-
     live_db:latest_session_key(SessionKey),

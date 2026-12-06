@@ -30,8 +30,10 @@ npm run format:check # Prettier check
 ## End-to-end tests
 
 Playwright starts the full stack from the repository root with
-`docker compose up --build -d --wait`, runs the seven browser flows, and
-tears it down with `docker compose down -v`. Install Chromium once:
+`docker compose up --build -d --wait`, runs the browser flows, and tears it down
+with `docker compose down -v`. The replay flow additionally starts
+`docker-compose.replay.yml` on ports `18081`/`13001`, replays Monza at 20x, and
+asserts that `/live` reaches `L15` and `SESSION FINISHED`. Install Chromium once:
 
 ```bash
 npx playwright install chromium
@@ -40,7 +42,9 @@ npm run test:e2e
 
 The default target is `http://localhost:3000`. Host port overrides are
 available through `FRONTEND_PORT`, `PORT`, `VITE_API_URL`, and
-`FRONTEND_ORIGIN`; `E2E_BASE_URL` overrides the Playwright base URL.
+`FRONTEND_ORIGIN`; `E2E_BASE_URL` overrides the Playwright base URL. Replay
+ports are controlled by `REPLAY_BACKEND_PORT` and `REPLAY_FRONTEND_PORT` in
+`docker-compose.replay.yml`.
 
 ## Testing
 

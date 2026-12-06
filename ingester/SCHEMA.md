@@ -42,7 +42,7 @@ One row per OpenF1 session.
 | `date_start` | TEXT | UTC start. |
 | `date_end` | TEXT | UTC end. |
 | `is_cancelled` | INTEGER | Boolean stored as `0`/`1`. |
-| `source` | TEXT | `live` or `fixture`. |
+| `source` | TEXT | `live`, `fixture`, or `replay`. |
 | `updated_at` | TEXT | Ingester write time. |
 
 ### `driver`

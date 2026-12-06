@@ -13,18 +13,19 @@ info:
     below.
 
     Every fact-reading endpoint accepts an optional `scenario` selector.
-    GET requests use the `?scenario=dry|wet|sprint|live` query parameter; POST
-    requests accept a `scenario` field in the JSON body (or the same query
-    parameter). The default is `dry`, which preserves the existing
-    behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
+    GET requests use the `?scenario=dry|wet|sprint|live|replay_2024_monza|replay_2024_spa`
+    query parameter; POST requests accept a `scenario` field in the JSON body
+    (or the same query parameter). The default is `dry`, which preserves the
+    existing behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
 
     Known limitations:
     - `strategy_time/3` and `best_strategy/3` are not explainable through
       the HTTP API. `/api/v1/explain/strategy` explains `legal_strategy/2`
       only; the CLI meta-interpreter can follow private helpers. See
       `docs/rules.md` section 4 for the full meta-interpreter limitations.
-    - The default `dry` scenario is static. `scenario=live` reads the latest
-      session from the ingester SQLite cache; it is not a real-time feed.
+    - The default `dry` scenario is static. `scenario=live` and the replay
+      scenarios read the ingester SQLite cache; replay is a deterministic clock
+      over a fixture, not a live OpenF1 feed.
     - Proof trees show one derivation, not every possible derivation.
   license:
     name: Academic project
@@ -865,7 +866,7 @@ components:
 
     ScenarioName:
       type: string
-      enum: [dry, wet, sprint, live]
+      enum: [dry, wet, sprint, live, replay_2024_monza, replay_2024_spa]
       default: dry
 
     Health:

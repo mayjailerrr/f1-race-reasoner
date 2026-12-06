@@ -6,7 +6,7 @@ import { TimingBoard } from './TimingBoard'
 import { useLiveStream } from './useLiveStream'
 
 export function LivePage() {
-  const { connection, session, timing, penalties, error, reconnect } = useLiveStream()
+  const { connection, session, timing, events, penalties, error, reconnect } = useLiveStream()
 
   return (
     <section
@@ -45,7 +45,7 @@ export function LivePage() {
           error={error}
           onReconnect={reconnect}
         />
-        <RaceControlPanel penalties={penalties} />
+        <RaceControlPanel penalties={penalties} events={events} />
       </div>
     </section>
   )

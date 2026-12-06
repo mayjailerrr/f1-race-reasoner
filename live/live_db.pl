@@ -112,9 +112,9 @@ table_exists(Table) :-
 %  more than one session, so the live adapter always reads one session.
 %
 latest_session_key(SessionKey) :-
-    query(
+    once(query(
         "SELECT session_key FROM session ORDER BY date_start DESC, session_key DESC LIMIT 1",
-        row(SessionKey)).
+        row(SessionKey))).
 
 open_configured_connection :-
     db_path(Path),

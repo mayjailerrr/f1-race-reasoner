@@ -60,6 +60,10 @@ For the project to be submitted, the following criteria must be met:
 - **Live Scenario Adapter:** A read-only Prolog layer in `live/` exposes the
   latest cached session through the scenario contract as `scenario(live)`.
   It does not modify `src/` or `data/`, and it does not poll OpenF1.
+- **Deterministic Replay:** A replay runner in `ingester/replay/` writes a JSON
+  fixture into the cache at 1x, 10x, or 100x. The registered
+  `replay_2024_monza` and `replay_2024_spa` names let the API and `/live` page
+  consume a replay as a scenario without changing the domain.
 
 The extension does not change the MVP criteria in §2 or the exclusions in §3.
 Implementation boundaries and dependency rules are documented in

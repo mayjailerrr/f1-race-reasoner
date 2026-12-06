@@ -13,7 +13,8 @@ directly.
 A scenario is a named set of race facts. The registry exports:
 
 * `scenario(?Name)` — enumerates registered scenario names. The registry
-  currently exposes `dry`, `wet`, `sprint`, and `live`.
+  currently exposes `dry`, `wet`, `sprint`, `live`, `replay_2024_monza`, and
+  `replay_2024_spa`.
 * `scenario_name(+Module, ?Name)` — maps the module that owns the facts to the
   API scenario name. For example, `scenario_name(base_scenario, dry)`.
 * `scenario_data(+Name, -Module)` — returns the module that owns the facts. For
@@ -35,7 +36,8 @@ The registry does not copy, rewrite, or validate the facts; it only names the
 module that owns them. `data/base_scenario.pl` remains the `dry` scenario and is
 loaded by the registry. The wet and sprint modules are loaded independently and
 must satisfy the same contract. The live module reads the ingester SQLite cache
-instead of static facts.
+instead of static facts. The replay scenarios also map to `live_scenario`; they
+differ only by API name and share the current replay cache.
 
 ### 2.1 Dry (baseline)
 
@@ -83,8 +85,18 @@ eight contract predicates as the static scenarios. The cache does not store
 domain event keys or pit-stop durations, so `live_events.pl` maps race-control
 messages to the event vocabulary, `pit_stop/3` is inferred from consecutive
 stints with duration `0.0`, and `compound_pace/3` uses the baseline dry pace
-table. The adapter is not a real-time feed and does not modify `src/` or
+table. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
+
+### 2.5 Replay
+
+`replay_2024_monza` and `replay_2024_spa` are registered names that map to
+`live_scenario`. A replay runner writes the cache from a JSON fixture on a timed
+timeline, so the `/live` page and the fact-reading endpoints see a session
+advance deterministically at 1x, 10x, or 100x. Unlike static scenarios, replay
+scenarios are not snapshotted at startup: each request reads the current cache.
+The fixture format and recording recipe are documented in
+[replay.md](replay.md).
 
 ## 3. Core Entities
 

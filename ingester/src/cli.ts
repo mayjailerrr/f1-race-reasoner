@@ -5,10 +5,11 @@ import { initDb } from "./db";
 import { FixtureClient } from "./fixture";
 import { OpenF1Client } from "./openf1";
 import { Ingester } from "./pipeline";
+import { runReplaySessionFromEnv } from "./replay_session";
 import { Store } from "./store";
 import type { Config, Logger, Source } from "./types";
 
-const COMMANDS = new Set(["poll", "replay", "init-db"]);
+const COMMANDS = new Set(["poll", "replay", "replay-session", "init-db"]);
 const LOG_LEVELS: Record<string, number> = {
   DEBUG: 10,
   INFO: 20,
@@ -34,6 +35,9 @@ export async function main(
         year: { type: "string" },
         once: { type: "boolean" },
         "max-polls": { type: "string" },
+        race: { type: "string" },
+        speed: { type: "string" },
+        fixture: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -51,6 +55,10 @@ export async function main(
   if (!command || !COMMANDS.has(command)) {
     printUsage();
     return 2;
+  }
+
+  if (command === "replay-session") {
+    return runReplaySessionCommand(parsed.values, env);
   }
 
   let config: Config;
@@ -111,6 +119,45 @@ function configFor(
   const merged = { ...config, ...overrides };
   validateConfig(merged);
   return merged;
+}
+
+
+async function runReplaySessionCommand(
+  values: Record<string, unknown>,
+  env: Record<string, string | undefined>,
+): Promise<number> {
+  const replayEnv = { ...env };
+  if (typeof values.race === "string") {
+    replayEnv.REPLAY_RACE = values.race;
+  }
+  if (typeof values.speed === "string") {
+    replayEnv.REPLAY_SPEED = values.speed;
+  }
+  if (typeof values.fixture === "string") {
+    replayEnv.REPLAY_FIXTURE = values.fixture;
+  }
+  if (typeof values.fixtures === "string") {
+    replayEnv.REPLAY_FIXTURE_DIR = values.fixtures;
+  }
+  if (typeof values.db === "string") {
+    replayEnv.INGESTER_DB_PATH = values.db;
+  }
+
+  const logger = buildLogger((env.INGESTER_LOG_LEVEL ?? "INFO").trim().toUpperCase());
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  try {
+    await runReplaySessionFromEnv(replayEnv, logger, controller.signal);
+    return 0;
+  } catch (error) {
+    logger.error(`replay stopped: ${errorMessage(error)}`);
+    return 1;
+  } finally {
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
+  }
 }
 
 async function run(config: Config): Promise<number> {
@@ -176,9 +223,10 @@ function printUsage(): void {
   console.log(`Usage: node dist/cli.js <command> [options]
 
 Commands:
-  poll       Poll the configured source until stopped
-  replay     Replay fixture files once
-  init-db    Create the SQLite schema
+  poll             Poll the configured source until stopped
+  replay           Ingest fixture files once
+  replay-session   Replay one fixture over time at REPLAY_SPEED
+  init-db          Create the SQLite schema
 
 Options:
   --source <live|fixture>  Override INGESTER_SOURCE
@@ -188,6 +236,9 @@ Options:
   --year <number>          Select the latest session from a season
   --once                   Exit after one successful poll
   --max-polls <number>     Stop after this many attempts
+  --race <name>            Replay fixture name (replay-session)
+  --speed <number>         Replay speed multiplier (replay-session)
+  --fixture <path>         Replay fixture JSON path (replay-session)
   -h, --help               Show this help`);
 }
 

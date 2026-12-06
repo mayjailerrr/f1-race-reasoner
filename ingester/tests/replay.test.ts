@@ -1,0 +1,301 @@
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+
+import {
+  buildReplayTimeline,
+  loadReplayConfig,
+  parseReplayFixture,
+  readReplayFixture,
+  runReplaySession,
+  type ReplayFixture,
+} from "../src/replay_session";
+import {
+  countRows,
+  makeTempDir,
+  removeTempDir,
+  silentLogger,
+} from "./helpers";
+
+function rawFixture(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const { raceControl, ...rest } = fixture();
+  return { ...rest, race_control: raceControl, ...overrides };
+}
+
+function fixture(overrides: Partial<ReplayFixture> = {}): ReplayFixture {
+  return {
+    schemaVersion: 1,
+    race: "test_race",
+    session: {
+      session_key: 42,
+      meeting_key: 7,
+      year: 2024,
+      session_name: "Test Grand Prix",
+      session_type: "Race",
+      country_name: "Testland",
+      location: "Test City",
+      circuit_short_name: "Test Circuit",
+      date_start: "2024-01-01T00:00:00+00:00",
+      date_end: null,
+      is_cancelled: false,
+    },
+    drivers: [
+      {
+        driver_number: 1,
+        full_name: "Max Verstappen",
+        last_name: "Verstappen",
+        name_acronym: "VER",
+        team_name: "Red Bull Racing",
+      },
+    ],
+    stints: [
+      {
+        driver_number: 1,
+        stint_number: 1,
+        lap_start: 1,
+        lap_end: 2,
+        compound: "SOFT",
+        tyre_age_at_start: 0,
+      },
+    ],
+    laps: [
+      {
+        driver_number: 1,
+        lap_number: 1,
+        date_start: "2024-01-01T00:00:00+00:00",
+        lap_duration: 1,
+      },
+      {
+        driver_number: 1,
+        lap_number: 2,
+        date_start: "2024-01-01T00:00:01+00:00",
+        lap_duration: 1,
+      },
+    ],
+    positions: [
+      {
+        date: "2024-01-01T00:00:00+00:00",
+        driver_number: 1,
+        position: 1,
+      },
+    ],
+    raceControl: [
+      {
+        date: "2024-01-01T00:00:00+00:00",
+        driver_number: null,
+        lap_number: null,
+        category: "SessionStatus",
+        message: "SESSION STARTED",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("replay fixtures", () => {
+  it("parses the checked-in Monza fixture", async () => {
+    const replay = await readReplayFixture(
+      join(process.cwd(), "replay", "fixtures", "replay_2024_monza.json"),
+    );
+
+    expect(replay.race).toBe("replay_2024_monza");
+    expect(replay.session.session_key).toBe(20240901);
+    expect(replay.drivers).toHaveLength(5);
+    expect(replay.laps).toHaveLength(75);
+    expect(replay.raceControl.some((event) => event.message === "SESSION FINISHED")).toBe(true);
+  });
+
+  it("fills session and meeting keys on child records", () => {
+    const replay = parseReplayFixture(rawFixture());
+
+    expect(replay.drivers[0]?.session_key).toBe(42);
+    expect(replay.drivers[0]?.meeting_key).toBe(7);
+    expect(replay.laps[0]?.session_key).toBe(42);
+  });
+
+  it("rejects malformed fixtures", () => {
+    expect(() => parseReplayFixture({ schemaVersion: 2 })).toThrow(/schemaVersion/);
+    expect(() => parseReplayFixture({ schemaVersion: 1, race: "x" })).toThrow(/session/);
+    expect(() =>
+      parseReplayFixture({
+        schemaVersion: 1,
+        race: "x",
+        session: { session_key: 1, date_start: "2024-01-01T00:00:00Z" },
+        drivers: [],
+        stints: [],
+        laps: [],
+        positions: [],
+      }),
+    ).toThrow(/race_control/);
+  });
+});
+
+describe("replay timeline", () => {
+  it("schedules laps at completion and appends a finish event", () => {
+    const frames = buildReplayTimeline(fixture());
+
+    expect(frames[0]?.actions.map((action) => action.kind)).toEqual([
+      "session",
+      "drivers",
+      "stint",
+      "position",
+      "event",
+    ]);
+    expect(frames[1]?.at).toBe(Date.parse("2024-01-01T00:00:01+00:00"));
+    expect(frames[1]?.actions.map((action) => action.kind)).toContain("lap");
+
+    const last = frames[frames.length - 1];
+    expect(last?.actions.map((action) => action.kind)).toEqual([
+      "lap",
+      "event",
+      "session_end",
+    ]);
+    const finish = last?.actions[1];
+    expect(finish?.kind).toBe("event");
+    if (finish?.kind === "event") {
+      expect(finish.record.message).toBe("SESSION FINISHED");
+    }
+    const sessionEnd = last?.actions[2];
+    expect(sessionEnd?.kind).toBe("session_end");
+    if (sessionEnd?.kind === "session_end") {
+      expect(sessionEnd.record.date_end).toBe("2024-01-01T00:00:02.000Z");
+    }
+  });
+
+  it("keeps an explicit finish event and is deterministic", () => {
+    const withFinish = fixture({
+      raceControl: [
+        {
+          date: "2024-01-01T00:00:03+00:00",
+          driver_number: null,
+          lap_number: 2,
+          category: "SessionStatus",
+          message: "SESSION FINISHED",
+        },
+      ],
+    });
+    const first = buildReplayTimeline(withFinish);
+    const second = buildReplayTimeline(withFinish);
+
+    expect(first).toEqual(second);
+    const finishEvents = first
+      .flatMap((frame) => frame.actions)
+      .filter((action) => action.kind === "event" && action.record.message === "SESSION FINISHED");
+    expect(finishEvents).toHaveLength(1);
+  });
+
+  it("rejects a stint without a matching lap start", () => {
+    expect(() =>
+      buildReplayTimeline(
+        fixture({
+          stints: [
+            {
+              driver_number: 1,
+              stint_number: 1,
+              lap_start: 9,
+              lap_end: 10,
+              compound: "SOFT",
+            },
+          ],
+        }),
+      ),
+    ).toThrow(/lap 9/);
+  });
+});
+
+describe("replay execution", () => {
+  it("writes the replay timeline to SQLite", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "replay.db");
+    try {
+      const stats = await runReplaySession({
+        fixture: fixture(),
+        dbPath,
+        speed: 1000,
+        logger: silentLogger,
+        wait: async () => false,
+      });
+      const db = new DatabaseSync(dbPath);
+      try {
+        expect(stats.sessionKey).toBe(42);
+        expect(stats.simulatedMs).toBe(2000);
+        expect(countRows(db, "session")).toBe(1);
+        expect(countRows(db, "driver")).toBe(1);
+        expect(countRows(db, "lap")).toBe(2);
+        expect(countRows(db, "stint")).toBe(1);
+        expect(countRows(db, "position")).toBe(1);
+        expect(countRows(db, "event")).toBe(2);
+        const session = db
+          .prepare("SELECT source, date_end FROM session WHERE session_key = 42")
+          .get() as { source: string; date_end: string };
+        expect(session.source).toBe("replay");
+        expect(session.date_end).toBe("2024-01-01T00:00:02.000Z");
+      } finally {
+        db.close();
+      }
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+
+  it("resets previous cache rows", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "replay.db");
+    try {
+      await runReplaySession({
+        fixture: fixture(),
+        dbPath,
+        speed: 1000,
+        wait: async () => false,
+      });
+      await runReplaySession({
+        fixture: fixture({
+          race: "second_race",
+          session: {
+            ...fixture().session,
+            session_key: 99,
+            session_name: "Second Grand Prix",
+          },
+          drivers: [{ driver_number: 2, last_name: "Driver", team_name: "Test Team" }],
+          stints: [],
+          laps: [],
+          positions: [],
+          raceControl: [],
+        }),
+        dbPath,
+        speed: 1000,
+        wait: async () => false,
+      });
+      const db = new DatabaseSync(dbPath);
+      try {
+        expect(countRows(db, "session")).toBe(1);
+        expect(countRows(db, "driver")).toBe(1);
+        const session = db.prepare("SELECT session_key FROM session").get() as {
+          session_key: number;
+        };
+        expect(session.session_key).toBe(99);
+      } finally {
+        db.close();
+      }
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+});
+
+describe("replay configuration", () => {
+  it("uses safe defaults", () => {
+    const config = loadReplayConfig({});
+
+    expect(config.race).toBe("replay_2024_monza");
+    expect(config.speed).toBe(10);
+    expect(config.fixturePath).toBe("replay/fixtures/replay_2024_monza.json");
+    expect(config.reset).toBe(true);
+  });
+
+  it("rejects unsafe races and speeds", () => {
+    expect(() => loadReplayConfig({ REPLAY_RACE: "../escape" })).toThrow(/REPLAY_RACE/);
+    expect(() => loadReplayConfig({ REPLAY_SPEED: "0" })).toThrow(/REPLAY_SPEED/);
+    expect(() => loadReplayConfig({ REPLAY_RESET: "maybe" })).toThrow(/REPLAY_RESET/);
+  });
+});

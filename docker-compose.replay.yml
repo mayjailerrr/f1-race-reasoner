@@ -1,0 +1,73 @@
+name: f1-race-reasoner-replay
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      PORT: 8080
+      FRONTEND_ORIGIN: ${REPLAY_FRONTEND_ORIGIN:-http://localhost:13000}
+      INGESTER_DB_PATH: /data/replay.db
+    ports:
+      - "${REPLAY_BACKEND_PORT:-18080}:8080"
+    volumes:
+      - replay-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - replay-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../Dockerfile.frontend
+      args:
+        VITE_API_URL: ${REPLAY_VITE_API_URL:-}
+    ports:
+      - "${REPLAY_FRONTEND_PORT:-13000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - replay-net
+
+  replay:
+    build:
+      context: ./ingester
+      dockerfile: Dockerfile
+    entrypoint: ["node", "dist/cli.js"]
+    command: ["replay-session"]
+    environment:
+      REPLAY_RACE: ${REPLAY_RACE:-replay_2024_monza}
+      REPLAY_SPEED: ${REPLAY_SPEED:-10}
+      REPLAY_FIXTURE_DIR: /app/replay/fixtures
+      REPLAY_RESET: ${REPLAY_RESET:-true}
+      INGESTER_DB_PATH: /data/replay.db
+      INGESTER_LOG_LEVEL: ${INGESTER_LOG_LEVEL:-INFO}
+    volumes:
+      - replay-data:/data
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - replay-net
+
+volumes:
+  replay-data:
+
+networks:
+  replay-net:
+    driver: bridge

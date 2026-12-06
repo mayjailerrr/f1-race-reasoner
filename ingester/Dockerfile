@@ -17,6 +17,7 @@ WORKDIR /app
 
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+COPY replay ./replay
 
 ENTRYPOINT ["node", "dist/cli.js"]
 CMD ["poll"]

@@ -78,13 +78,14 @@ chunked and are not subject to the five-second JSON request timeout.
 ## Scenario selection
 
 Every fact-reading endpoint accepts an optional scenario. GET endpoints use
-`?scenario=dry|wet|sprint|live`; POST query and explain endpoints use a `"scenario"`
-field in the JSON body. The default is `dry`, and omitting the selector keeps
-the existing dry response. Unknown names return `422 VALIDATION_ERROR`.
+`?scenario=dry|wet|sprint|live|replay_2024_monza|replay_2024_spa`; POST query and
+explain endpoints use a `"scenario"` field in the JSON body. The default is
+`dry`, and omitting the selector keeps the existing dry response. Unknown names
+return `422 VALIDATION_ERROR`.
 
-`scenario=live` reads the latest session from the ingester SQLite cache. It
-requires the `prosqlite` pack and a populated cache; see
-[../live/README.md](../live/README.md).
+`scenario=live` and the replay scenarios read the latest session from the
+ingester SQLite cache. They require the `prosqlite` pack and a populated cache;
+see [../live/README.md](../live/README.md) and [../docs/replay.md](../docs/replay.md).
 
 ```bash
 curl 'http://localhost:8080/api/v1/track-status?scenario=wet'

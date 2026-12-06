@@ -3,7 +3,8 @@
 Standalone OpenF1 polling service for F1 RaceReasoner. It normalizes live or
 historical OpenF1 session data into a local SQLite cache (`cache.db`). It is an
 independent adapter: it does **not** modify the Prolog domain, the HTTP API, or
-the React frontend, and the API does not read this cache yet.
+the React frontend. The API reads this cache through `scenario(live)` and the
+registered replay scenarios.
 
 ## Why TypeScript
 
@@ -41,12 +42,15 @@ node dist/cli.js poll
 node dist/cli.js poll --once
 node dist/cli.js poll --session-key 9662 --max-polls 2
 node dist/cli.js replay --fixtures fixtures
+node dist/cli.js replay-session
 node dist/cli.js init-db
 ```
 
 - `poll` follows the configured source until stopped.
 - `poll --once` performs one successful pass, then exits.
 - `replay` forces fixture mode, ingests one snapshot, and exits.
+- `replay-session` builds a timed timeline from one replay fixture and writes it
+  to the cache at `REPLAY_SPEED`.
 - `init-db` creates the schema and seeds the compound reference rows.
 
 `npm start -- <command>` runs the compiled CLI as well.
@@ -68,6 +72,11 @@ node dist/cli.js init-db
 | `INGESTER_ONCE` | `false` | Exit after one successful poll. |
 | `INGESTER_MAX_POLLS` | unset | Stop after this many attempts. |
 | `INGESTER_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. |
+| `REPLAY_RACE` | `replay_2024_monza` | Fixture name used by `replay-session`. |
+| `REPLAY_SPEED` | `10` | Playback multiplier for `replay-session`. |
+| `REPLAY_FIXTURE_DIR` | `replay/fixtures` | Directory containing replay fixtures. |
+| `REPLAY_FIXTURE` | unset | Explicit replay fixture path; overrides the race path. |
+| `REPLAY_RESET` | `true` | Clear the cache before a replay starts. |
 
 The poller retries failed passes with exponential backoff. A successful pass
 resets the delay. `poll --once` and `replay` fail fast instead of retrying.
@@ -131,6 +140,16 @@ docker compose -f docker-compose.dev.yml run --rm ingester \
   replay --fixtures /fixtures --db /data/cache.db
 ```
 
+Run the full deterministic replay stack (backend, frontend, and replay runner)
+from the repository root:
+
+```bash
+docker compose -f docker-compose.replay.yml up replay
+```
+
+See [../docs/replay.md](../docs/replay.md) for the replay fixture format, speed
+table, and OpenF1 recording recipe.
+
 ## Tests
 
 ```bash
@@ -139,25 +158,23 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 35 Vitest tests. The suite uses local fixtures only. It never
+Expected count: 46 Vitest tests. The suite uses local fixtures only. It never
 calls OpenF1, so it is safe for CI and offline development.
 
 ## Schema and data flow
 
 ```text
-OpenF1 HTTP or fixture JSON
-        |
-        v
- OpenF1Client / FixtureClient
-        |
-        v
- Ingester.runOnce()
-        |
-        v
- Store upserts (SQLite, WAL, foreign keys)
-        |
-        v
- cache.db
+OpenF1 HTTP or fixture JSON          replay fixture JSON
+        |                                    |
+        v                                    v
+ OpenF1Client / FixtureClient        replay_session timeline
+        |                                    |
+        v                                    v
+ Ingester.runOnce()                  Store upserts (SQLite, WAL)
+        |                                    |
+        +----------------+-------------------+
+                         v
+                      cache.db
 ```
 
 See [SCHEMA.md](SCHEMA.md) for every table, key, and normalization rule.

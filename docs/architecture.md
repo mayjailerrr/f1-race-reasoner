@@ -42,6 +42,7 @@ flowchart LR
 
   subgraph Ingestion
     ING[ingester/: OpenF1 poller]
+    REPLAY[ingester/replay: fixture runner]
     LIVE[live/: SQLite scenario adapter]
   end
 
@@ -65,6 +66,7 @@ flowchart LR
   XAI --> DATA
   ING -->|HTTP /v1| OPENF1
   ING --> CACHE
+  REPLAY --> CACHE
   API --> LIVE
   LIVE --> CACHE
   TESTS -.->|verify| DOMAIN
@@ -79,8 +81,10 @@ no arrow from `src/` or `data/` back to `api/` or `frontend`.
 
 The scenario registry is the deliberate catalog seam: `data/scenario_registry.pl`
 imports each scenario data module, including `live/live_scenario.pl`, so callers
-can enumerate names. It does not import the API or frontend, and the domain
-rules in `src/` never import `live/`.
+can enumerate names. The `live` and `replay_*` names all resolve to
+`live_scenario`; replay names are dynamic and read the cache per request. The
+registry does not import the API or frontend, and the domain rules in `src/`
+never import `live/`.
 
 ### 2.1 CLP(FD) alternative solver
 
@@ -122,6 +126,7 @@ adapter.
 | Frontend features | `frontend/src/features/{race,legality,strategy,explain}`              | Page-level UI and TanStack Query hooks                                                         | Shared API, shared UI                                           |
 | Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
 | Ingestion         | `ingester/`                                                           | Poll OpenF1, normalize sessions, and cache them in SQLite                                      | OpenF1 HTTP API, SQLite                                         |
+| Replay            | `ingester/replay/`, `ingester/src/replay_session.ts`                  | Rebuild a deterministic timed session from a JSON fixture                                      | SQLite, replay fixtures                                         |
 | Live scenario     | `live/`                                                               | Read the latest cached session and expose the scenario contract                                | `ingester/cache.db`, `prosqlite`                                |
 | Live read models  | `live/live_timing.pl`                                                 | Session metadata, timing board, and cursor-based event queries                                  | `live/live_db.pl`, `live/live_names.pl`                          |
 | Tests             | `tests/`, `api/tests/`, `live/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, live, ingester, component, and browser verification | Layer under test                                                |
@@ -135,7 +140,8 @@ Read-only example, `GET /api/v1/drivers/leclerc/laps`:
 3. `api/handlers.pl` validates the driver and scenario through
    `api/validation.pl`.
 4. `api/scenario_context.pl` installs the selected scenario for the request.
-   `dry`, `wet`, and `sprint` use static facts; `live` reads the ingester cache.
+   `dry`, `wet`, and `sprint` use static facts; `live` and the replay scenarios
+   read the ingester cache.
 5. `api/views.pl` calls `src/facts.pl` / the installed scenario facts.
 6. `api/json_codec.pl` converts the result to the documented JSON shape.
 7. `api/handlers.pl` replies with JSON; failures use the envelope from
@@ -162,9 +168,9 @@ These rules keep the architecture honest:
 - `data/scenario_registry.pl` is the only data module that may import `live/`;
   it is a catalog seam, not a rule dependency.
 - No endpoint accepts arbitrary Prolog text or executes a caller-supplied goal.
-- `dry` remains the default. `live` is an explicitly selected scenario backed by
-  the ingester cache; it is not a real-time feed and must not be presented as
-  live timing.
+- `dry` remains the default. `live` and `replay_2024_monza`/`replay_2024_spa`
+  are explicitly selected scenarios backed by the ingester cache. Replay is a
+  deterministic clock over a fixture, not a live OpenF1 feed.
 - The domain core remains usable from the CLI without the API, frontend,
   ingester, or live adapter.
 - The API is the only HTTP boundary. The frontend has no direct Prolog access.
@@ -225,6 +231,9 @@ origin. The nginx proxy targets the backend's internal port `8080`, so keep
 Run it alone with `docker compose -f docker-compose.dev.yml up ingester`, or
 merge it with the full stack with
 `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
+`docker-compose.replay.yml` is a self-contained replay stack with a named SQLite
+volume, `REPLAY_RACE`, and `REPLAY_SPEED`; start it with
+`docker compose -f docker-compose.replay.yml up replay`.
 
 CI is split by layer: `.github/workflows/domain.yml` runs `plunit`,
 `api.yml` runs the API suite, `live.yml` installs `prosqlite` and runs the live

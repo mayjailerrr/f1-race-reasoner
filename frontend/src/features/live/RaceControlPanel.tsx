@@ -5,7 +5,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { formatSessionDate, penaltyLabel, titleCase } from './format'
 import { useLivePenaltyExplanation } from './hooks'
-import type { LivePenalty } from './useLiveStream'
+import type { LiveEvent, LivePenalty } from './useLiveStream'
 
 function PenaltyProof({ penalty }: { penalty: LivePenalty }) {
   const explanation = useLivePenaltyExplanation(penalty)
@@ -110,8 +110,39 @@ function PenaltyCard({ penalty, total }: { penalty: LivePenalty; total: number }
   )
 }
 
-export function RaceControlPanel({ penalties }: { penalties: LivePenalty[] }) {
+function LatestEventCard({ event }: { event: LiveEvent }) {
+  return (
+    <div className="rounded-lg border bg-background/60 p-4">
+      <p className="text-xs font-medium text-muted-foreground">Latest race control</p>
+      <p className="mt-1 font-medium">{event.message ?? 'Race control message'}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        {event.category ? <span>{event.category}</span> : null}
+        {event.lap !== null ? (
+          <>
+            <span className="h-2.5 w-px bg-border" aria-hidden />
+            <span>Lap {event.lap}</span>
+          </>
+        ) : null}
+        {event.date ? (
+          <>
+            <span className="h-2.5 w-px bg-border" aria-hidden />
+            <span>{formatSessionDate(event.date)}</span>
+          </>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function RaceControlPanel({
+  penalties,
+  events = [],
+}: {
+  penalties: LivePenalty[]
+  events?: LiveEvent[]
+}) {
   const latestPenalty = penalties[0] ?? null
+  const latestEvent = events[0] ?? null
 
   return (
     <section aria-labelledby="race-control-heading" className="flex flex-col gap-4">
@@ -132,23 +163,27 @@ export function RaceControlPanel({ penalties }: { penalties: LivePenalty[] }) {
           : ''}
       </p>
 
-      <div className="rounded-xl border bg-card p-5">
-        {latestPenalty ? (
-          <>
-            <PenaltyCard penalty={latestPenalty} total={penalties.length} />
-            <PenaltyProof penalty={latestPenalty} />
-          </>
-        ) : (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-center">
-            <ShieldCheck className="size-8 text-muted-foreground" aria-hidden />
-            <div>
-              <h3 className="font-medium">No penalties on the board</h3>
-              <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-                When race control reports a penalty, the decision and its proof tree appear here.
-              </p>
+      <div className="flex flex-col gap-4">
+        {latestEvent ? <LatestEventCard event={latestEvent} /> : null}
+
+        <div className="rounded-xl border bg-card p-5">
+          {latestPenalty ? (
+            <>
+              <PenaltyCard penalty={latestPenalty} total={penalties.length} />
+              <PenaltyProof penalty={latestPenalty} />
+            </>
+          ) : (
+            <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-center">
+              <ShieldCheck className="size-8 text-muted-foreground" aria-hidden />
+              <div>
+                <h3 className="font-medium">No penalties on the board</h3>
+                <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+                  When race control reports a penalty, the decision and its proof tree appear here.
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   )

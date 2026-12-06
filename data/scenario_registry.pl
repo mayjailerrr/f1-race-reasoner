@@ -3,6 +3,8 @@
 %% =====================================================================
 %% Maps API/test scenario names to the module that owns the scenario facts.
 %% The registry does not copy or alter facts; it only names the modules.
+%% Replay scenarios are read from the live SQLite cache, so they share the
+%% live_scenario module while keeping distinct API names.
 %%
 %% Every scenario module must supply:
 %%   team/1, driver/2, compound_pace/3, track_status/2,
@@ -28,6 +30,8 @@ scenario(dry).
 scenario(wet).
 scenario(sprint).
 scenario(live).
+scenario(replay_2024_monza).
+scenario(replay_2024_spa).
 
 %% scenario_name(+Module, ?Name) is det.
 %
@@ -37,12 +41,14 @@ scenario_name(base_scenario, dry).
 scenario_name(wet_scenario, wet).
 scenario_name(sprint_scenario, sprint).
 scenario_name(live_scenario, live).
+scenario_name(live_scenario, replay_2024_monza).
+scenario_name(live_scenario, replay_2024_spa).
 
 %% scenario_data(+Name, -Module) is semidet.
 %
 %  Module owns the facts for the named scenario: base_scenario for dry,
 %  wet_scenario for wet, sprint_scenario for sprint, and live_scenario
-%  for live.
+%  for live and the replay scenarios.
 %
 scenario_data(Name, Module) :-
     scenario_name(Module, Name).

@@ -1,0 +1,241 @@
+# Replay Mode
+
+Replay mode turns a recorded race into a deterministic, clocked feed for the
+`/live` page and the API. It is the honest "real-time" path for demos: a fixture
+is replayed at 1x, 10x, or 100x, and every observer sees the same frames in the
+same order.
+
+The replay runner writes into the same SQLite cache used by the OpenF1 ingester.
+The API reads that cache through `scenario(live)` and the registered replay
+names `replay_2024_monza` and `replay_2024_spa`.
+
+## Quick start
+
+```bash
+docker compose -f docker-compose.replay.yml up replay
+```
+
+Open <http://localhost:13000/live>. The replay service waits for the backend and
+frontend health checks, resets the replay cache, then streams a race at
+`REPLAY_SPEED=10`. The Monza fixture takes about 2.5 minutes at 10x. Use
+`Ctrl+C` to stop; `docker compose -f docker-compose.replay.yml down -v` removes
+the replay volume.
+
+Run the pieces manually:
+
+```bash
+docker compose -f docker-compose.replay.yml up --build -d --wait backend frontend
+docker compose -f docker-compose.replay.yml up replay
+```
+
+Run the replay runner locally:
+
+```bash
+cd ingester
+npm ci
+npm run build
+REPLAY_RACE=replay_2024_monza \
+REPLAY_SPEED=10 \
+INGESTER_DB_PATH=replay.db \
+node dist/cli.js replay-session
+```
+
+During development use `npm run replay:dev` from `ingester/`.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `REPLAY_RACE` | `replay_2024_monza` | Fixture name; loads `<fixture-dir>/<name>.json`. |
+| `REPLAY_SPEED` | `10` | Playback multiplier. Must be greater than zero. |
+| `REPLAY_FIXTURE_DIR` | `replay/fixtures` | Directory containing replay fixtures. |
+| `REPLAY_FIXTURE` | unset | Explicit fixture path; overrides the race name path. |
+| `REPLAY_RESET` | `true` | Delete previous cache rows before replaying. |
+| `INGESTER_DB_PATH` | `cache.db` | SQLite cache path shared with the API. |
+| `REPLAY_BACKEND_PORT` | `18080` | Host port for the replay backend. |
+| `REPLAY_FRONTEND_PORT` | `13000` | Host port for the replay frontend. |
+
+Speed examples for the bundled Monza fixture (about 24.8 simulated minutes):
+
+| Speed | Wall-clock duration |
+| --- | --- |
+| 1x | ~24.8 min |
+| 10x | ~2.5 min |
+| 100x | ~15 s |
+
+The bundled Spa fixture is about 26 simulated minutes.
+
+## Replay semantics
+
+The runner builds a sorted timeline from the fixture:
+
+1. The session row is inserted with `date_end = null`.
+2. Drivers are inserted at `session.date_start`.
+3. A stint is scheduled at the `date_start` of its `lap_start`.
+4. A lap is scheduled at `date_start + lap_duration`.
+5. Positions and race-control events are scheduled at their `date`.
+6. If the fixture has no `FINISHED` or `CHEQUERED` message, the runner appends a
+   `SESSION FINISHED` event on the last lap.
+7. The session `date_end` is set to the last timeline timestamp.
+
+Actions at the same timestamp are ordered: session, drivers, stints, positions,
+laps, events, then session end. The runner waits `(frame_time - previous_time) /
+speed` between frames and writes each frame in its own SQLite transaction. The
+`source` column is set to `replay`.
+
+`REPLAY_RESET=true` removes previous cache rows before the first frame, so a
+replay is reproducible and does not mix with an earlier session. The `compound`
+reference table is preserved.
+
+## Fixture format
+
+A replay fixture is one JSON object with `schemaVersion: 1`:
+
+```json
+{
+  "schemaVersion": 1,
+  "race": "replay_2024_monza",
+  "session": {
+    "session_key": 20240901,
+    "meeting_key": 20240901,
+    "year": 2024,
+    "session_name": "Italian Grand Prix",
+    "session_type": "Race",
+    "country_name": "Italy",
+    "location": "Monza",
+    "circuit_short_name": "Monza",
+    "date_start": "2024-09-01T13:00:00+00:00",
+    "date_end": null,
+    "is_cancelled": false
+  },
+  "drivers": [],
+  "stints": [],
+  "laps": [],
+  "positions": [],
+  "race_control": []
+}
+```
+
+### Top-level fields
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `schemaVersion` | integer | yes | Must be `1`. |
+| `race` | string | yes | Must match `REPLAY_RACE` and the file name. |
+| `session` | object | yes | Must contain integer `session_key` and ISO `date_start`. |
+| `drivers` | array | yes | May be empty; drives the timing board. |
+| `stints` | array | yes | Each stint needs `driver_number`, `lap_start`, `lap_end`, `compound`. |
+| `laps` | array | yes | Each lap needs `driver_number`, `lap_number`, `date_start`, `lap_duration`. |
+| `positions` | array | yes | Each sample needs `date`, `driver_number`, `position`. |
+| `race_control` | array | yes | Each event needs `date` and `message`; `category`, `lap_number`, `driver_number`, `sector` are optional. |
+
+The runner injects `session_key` and `meeting_key` into every child record when
+they are missing. Extra OpenF1 fields are ignored by the runner and preserved in
+SQLite only when the store has a matching column.
+
+### Drivers
+
+The timing board uses `driver_number`, `full_name`, `last_name`,
+`name_acronym`, `team_name`, and `team_colour`. OpenF1's raw driver records work
+unchanged.
+
+### Laps and timing
+
+`date_start` is when the lap began. The replay runner schedules the lap row at
+`date_start + lap_duration`, so the timing board sees a completed lap at the end
+of the lap rather than at the start. Sector fields are optional.
+
+### Positions
+
+Positions are point-in-time samples. A fixture can contain one sample per lap or
+many samples per lap. The timing board reads the latest sample and computes gaps
+from the cached lap times.
+
+### Race control
+
+`race_control` is the source of penalties and track status:
+
+* `TRACK LIMITS` with `sector` maps to `track_limits` and `turn_N`.
+* `UNSAFE RELEASE` maps to `unsafe_release`.
+* `OVERTAKE` maps to `overtake`.
+* `SAFETY CAR` maps to `track_status(Lap, sc)`.
+* `VIRTUAL SAFETY CAR` maps to `track_status(Lap, vsc)`.
+
+Use `category: "RaceControl"` for driver incidents, `category: "SafetyCar"` with
+`scope: "Track"` for safety-car periods, and `category: "SessionStatus"` for
+`SESSION STARTED` and `SESSION FINISHED`.
+
+## Recording a new race from OpenF1
+
+Pick a session key from the OpenF1 sessions endpoint, then download the arrays
+that a replay fixture needs:
+
+```bash
+SESSION_KEY=20240901
+RACE=replay_2024_monza
+OUT=/tmp/$RACE
+mkdir -p "$OUT"
+
+curl -fsS "https://api.openf1.org/v1/sessions?session_key=$SESSION_KEY" > "$OUT/sessions.json"
+curl -fsS "https://api.openf1.org/v1/drivers?session_key=$SESSION_KEY" > "$OUT/drivers.json"
+curl -fsS "https://api.openf1.org/v1/stints?session_key=$SESSION_KEY" > "$OUT/stints.json"
+curl -fsS "https://api.openf1.org/v1/laps?session_key=$SESSION_KEY" > "$OUT/laps.json"
+curl -fsS "https://api.openf1.org/v1/position?session_key=$SESSION_KEY" > "$OUT/positions.json"
+curl -fsS "https://api.openf1.org/v1/race_control?session_key=$SESSION_KEY" > "$OUT/race_control.json"
+
+jq -n \
+  --arg race "$RACE" \
+  --slurpfile sessions "$OUT/sessions.json" \
+  --slurpfile drivers "$OUT/drivers.json" \
+  --slurpfile stints "$OUT/stints.json" \
+  --slurpfile laps "$OUT/laps.json" \
+  --slurpfile positions "$OUT/positions.json" \
+  --slurpfile raceControl "$OUT/race_control.json" \
+  '{
+    schemaVersion: 1,
+    race: $race,
+    session: ($sessions[0][0] | .date_end = null),
+    drivers: $drivers[0],
+    stints: $stints[0],
+    laps: $laps[0],
+    positions: $positions[0],
+    race_control: $raceControl[0]
+  }' > "ingester/replay/fixtures/$RACE.json"
+```
+
+Then register the name in `data/scenario_registry.pl`:
+
+```prolog
+scenario(replay_2024_monza).
+scenario_name(live_scenario, replay_2024_monza).
+```
+
+Validate the fixture before using it in a demo:
+
+```bash
+cd ingester
+REPLAY_RACE=replay_2024_monza \
+REPLAY_SPEED=1000 \
+INGESTER_DB_PATH=/tmp/replay-check.db \
+node dist/cli.js replay-session
+```
+
+A full OpenF1 race produces a large fixture because `position` contains many
+samples. Trim drivers, laps, or position samples for a short demo, but keep the
+lap `date_start` values consistent with the positions you keep.
+
+## Tests
+
+```bash
+cd ingester
+npm run typecheck
+npx vitest run tests/replay.test.ts tests/cli.test.ts
+```
+
+The Playwright flow starts the replay stack on ports `18081`/`13001`, replays
+Monza at 20x, and waits for `L15` and `SESSION FINISHED` on `/live`:
+
+```bash
+cd frontend
+npm run test:e2e -- e2e/replay.spec.ts
+```

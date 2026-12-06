@@ -45,5 +45,12 @@ jobs:
           node dist/cli.js init-db --db /tmp/ingester-cache.db
           node dist/cli.js replay --fixtures fixtures --db /tmp/ingester-cache.db
 
+      - name: Smoke-test timed replay
+        run: |
+          node dist/cli.js replay-session \
+            --fixture replay/fixtures/replay_2024_monza.json \
+            --speed 1000 \
+            --db /tmp/replay-cache.db
+
       - name: Build Docker image
         run: docker build -t f1-ingester:ci .

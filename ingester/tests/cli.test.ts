@@ -48,6 +48,37 @@ describe("CLI", () => {
     }
   });
 
+  it("runs a replay session from the bundled fixtures", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "replay.db");
+    try {
+      await expect(
+        main(
+          [
+            "replay-session",
+            "--fixture",
+            join(process.cwd(), "replay", "fixtures", "replay_2024_monza.json"),
+            "--speed",
+            "1000",
+            "--db",
+            dbPath,
+          ],
+          { INGESTER_LOG_LEVEL: "ERROR" },
+        ),
+      ).resolves.toBe(0);
+      const db = new DatabaseSync(dbPath);
+      try {
+        expect(countRows(db, "session")).toBe(1);
+        expect(countRows(db, "driver")).toBe(5);
+        expect(countRows(db, "event")).toBe(9);
+      } finally {
+        db.close();
+      }
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+
   it("polls fixtures once", async () => {
     const dir = makeTempDir();
     const dbPath = join(dir, "cache.db");

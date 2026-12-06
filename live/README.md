@@ -6,8 +6,9 @@ by [`ingester/`](../ingester/). It exposes the same scenario contract as
 `src/` or the static scenarios.
 
 The adapter reads the **latest cached session** and does not poll OpenF1. It is
-not a real-time timing feed: the ingester owns collection and normalization; the
-domain still consumes plain Prolog facts.
+not a live OpenF1 feed: the ingester owns collection and normalization, and the
+replay runner can write the same cache from a deterministic fixture. The domain
+still consumes plain Prolog facts.
 
 ## Requirements
 
@@ -54,6 +55,25 @@ true.
    with_scenario(live, penalty(leclerc, 3, Penalty)).
 Penalty = five_second_penalty.
 ```
+
+Replay scenarios use the same cache and the same `live_scenario` module, but keep
+distinct API names:
+
+```prolog
+?- scenario(replay_2024_monza).
+true.
+
+?- scenario_data(replay_2024_monza, live_scenario).
+true.
+
+?- init_scenario_context,
+   with_scenario(replay_2024_monza, penalty(leclerc, 3, Penalty)).
+Penalty = five_second_penalty.
+```
+
+Replay scenarios are not snapshotted at startup: every request reads the current
+cache, so a running replay is visible through the API. See
+[`docs/replay.md`](../docs/replay.md) for the runner and fixture format.
 
 The same contract predicates are available directly from `live_scenario`:
 
@@ -125,7 +145,7 @@ The live suite builds an in-memory SQLite fixture and never calls the network:
 swipl -g run_tests -t halt live/tests/run_tests.pl
 ```
 
-Expected count: 17 tests. The fixture uses a temporary working directory because
+Expected count: 19 tests. The fixture uses a temporary working directory because
 `prosqlite` treats `:memory:` as a filename when opening a connection.
 
 ## Limitations

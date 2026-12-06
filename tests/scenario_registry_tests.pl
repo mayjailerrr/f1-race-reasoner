@@ -24,21 +24,27 @@ test(scenario_name_mappings) :-
     scenario_name(base_scenario, dry),
     scenario_name(wet_scenario, wet),
     scenario_name(sprint_scenario, sprint),
-    scenario_name(live_scenario, live).
+    scenario_name(live_scenario, live),
+    scenario_name(live_scenario, replay_2024_monza),
+    scenario_name(live_scenario, replay_2024_spa).
 
 % Test 5: Each scenario resolves to a facts module.
 test(scenario_data_available) :-
     scenario_data(dry, _),
     scenario_data(wet, _),
     scenario_data(sprint, _),
-    scenario_data(live, _).
+    scenario_data(live, _),
+    scenario_data(replay_2024_monza, _),
+    scenario_data(replay_2024_spa, _).
 
 % Test 6: Each scenario resolves to its expected facts module.
 test(scenario_data_modules) :-
     scenario_data(dry, base_scenario),
     scenario_data(wet, wet_scenario),
     scenario_data(sprint, sprint_scenario),
-    scenario_data(live, live_scenario).
+    scenario_data(live, live_scenario),
+    scenario_data(replay_2024_monza, live_scenario),
+    scenario_data(replay_2024_spa, live_scenario).
 
 % Test 7: An unregistered scenario name fails.
 test(unknown_scenario_fails) :-

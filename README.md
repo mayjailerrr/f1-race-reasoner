@@ -46,6 +46,7 @@ HTTP API and React frontend are a post-MVP engineering extension.
 | Frontend UI              | TailwindCSS 4, shadcn/ui, lucide-react, Recharts                          |
 | Frontend tests           | Vitest, Testing Library, MSW, axe-core, Playwright                        |
 | Live data ingester       | Node.js 24, TypeScript 5, `node:sqlite`, OpenF1 API                        |
+| Replay runner            | Node.js 24, TypeScript 5, `node:sqlite`, deterministic fixture timeline     |
 | Live scenario adapter    | SWI-Prolog, ProsQlite                                                      |
 | Tooling                  | ESLint, Prettier, Docker, Docker Compose, GitHub Actions                  |
 
@@ -63,6 +64,7 @@ flowchart LR
   XAI --> CORE
   XAI --> DATA
   LIVE --> CACHE[(ingester/cache.db)]
+  REPLAY[ingester/replay: fixture runner] --> CACHE
 ```
 
 The domain core is inside the hexagon. The API and frontend are adapters around
@@ -99,14 +101,16 @@ F1-RaceReasoner/
 │   ├── rules.md                # Rules, assumptions, and limitations
 │   ├── a11y.md                 # Responsive and accessibility baseline
 │   ├── benchmarks.md           # CLP(FD) and meta-interpreter timings
+│   ├── replay.md               # Replay fixture format and recording guide
 │   └── openapi.yaml            # HTTP API contract
 ├── frontend/                   # React + TypeScript web client (extension)
 │   ├── src/                    # App shell, features, shared UI, and tests
 │   ├── e2e/                    # Playwright browser flows
 │   └── README.md               # Frontend-specific commands
 ├── ingester/                   # OpenF1 → SQLite ingestion service (extension)
-│   ├── src/                    # Client, store, pipeline, and CLI
+│   ├── src/                    # Client, store, pipeline, replay, and CLI
 │   ├── fixtures/               # Offline OpenF1 JSON fixtures
+│   ├── replay/                 # Replay runner wrapper and bundled fixtures
 │   ├── tests/                  # Fixture-based Vitest suite
 │   ├── SCHEMA.md               # Cache tables and normalization rules
 │   └── README.md               # Ingester-specific commands
@@ -130,6 +134,7 @@ F1-RaceReasoner/
 ├── tests/                      # Domain plunit suites
 ├── docker-compose.yml          # Full-stack local deployment
 ├── docker-compose.dev.yml      # Ingester dev service
+├── docker-compose.replay.yml   # Replay stack with bundled fixtures
 ├── Dockerfile.backend
 └── Dockerfile.frontend
 ```
@@ -205,10 +210,16 @@ npm run build
 node dist/cli.js poll
 ```
 
-Replay the checked-in fixtures offline:
+Ingest the checked-in OpenF1 fixtures once:
 
 ```bash
 node dist/cli.js replay --fixtures fixtures
+```
+
+Run a deterministic, clocked replay instead:
+
+```bash
+REPLAY_RACE=replay_2024_monza REPLAY_SPEED=10 node dist/cli.js replay-session
 ```
 
 Run it in Docker, alone or next to the backend/frontend stack:
@@ -225,6 +236,23 @@ once the cache exists. See
 and Docker usage, [ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite
 schema, and [live/README.md](live/README.md) for the scenario adapter. The
 ingester tests use fixtures only and never call OpenF1.
+
+### Deterministic replay
+
+`replay` mode builds a timed timeline from a JSON fixture and writes it into the
+same SQLite cache at 1x, 10x, or 100x. It is the honest "real-time" path for
+demos: the `/live` page updates from the replay clock, and every run produces the
+same session.
+
+```bash
+docker compose -f docker-compose.replay.yml up replay
+```
+
+Open <http://localhost:13000/live>. The bundled fixtures are registered as
+`scenario(replay_2024_monza)` and `scenario(replay_2024_spa)`; both read the
+replay cache through the live scenario adapter. See
+[docs/replay.md](docs/replay.md) for the fixture format, speed table, and the
+OpenF1 recording recipe.
 
 ## CLI Usage
 

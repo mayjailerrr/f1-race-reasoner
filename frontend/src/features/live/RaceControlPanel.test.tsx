@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { server } from '@/test/msw-server'
 import { createTestWrapper } from '@/test/utils'
 import { RaceControlPanel } from './RaceControlPanel'
-import type { LivePenalty } from './useLiveStream'
+import type { LiveEvent, LivePenalty } from './useLiveStream'
 
 const penalty: LivePenalty = {
   penalty: 'five_second_penalty',
@@ -24,6 +24,20 @@ const penalty: LivePenalty = {
     sector: 5,
     message: 'TRACK LIMITS AT TURN 5',
   },
+}
+
+const raceControlEvent: LiveEvent = {
+  cursor: 7,
+  eventKey: 'e7',
+  date: '2024-09-01T13:20:00+00:00',
+  driver: null,
+  driverNumber: null,
+  lap: 15,
+  category: 'SessionStatus',
+  flag: null,
+  scope: 'Track',
+  sector: null,
+  message: 'SESSION FINISHED',
 }
 
 const proofTree = {
@@ -51,6 +65,17 @@ describe('RaceControlPanel', () => {
     expect(screen.getByText('Five-second penalty')).toBeInTheDocument()
     expect(screen.getByText('TRACK LIMITS AT TURN 5')).toBeInTheDocument()
     expect(await screen.findByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
+  })
+
+  it('shows the latest race control event', () => {
+    render(<RaceControlPanel penalties={[]} events={[raceControlEvent]} />, {
+      wrapper: createTestWrapper(),
+    })
+
+    expect(screen.getByText('Latest race control')).toBeInTheDocument()
+    expect(screen.getByText('SESSION FINISHED')).toBeInTheDocument()
+    expect(screen.getByText('Lap 15')).toBeInTheDocument()
+    expect(screen.getByText('No penalties on the board')).toBeInTheDocument()
   })
 
   it('shows an empty state when no penalty has arrived', () => {
