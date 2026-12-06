@@ -1,4 +1,12 @@
 export {
+  CIRCUITS,
+  getCircuit,
+  pointAtProgress,
+  type CircuitDefinition,
+  type CircuitId,
+  type CircuitPoint,
+} from './circuits'
+export {
   COMPOUNDS,
   compoundLetter,
   compoundName,

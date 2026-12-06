@@ -1,6 +1,7 @@
 import { AlertTriangle, RefreshCw, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard } from '@/shared/components/f1'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -11,6 +12,7 @@ import { useDrivers } from './hooks'
 
 type DriverListProps = {
   selectedDriverId: string | null
+  scenarioOverride?: ApiScenario
 }
 
 function DriverListSkeleton() {
@@ -55,8 +57,8 @@ function DriverListEmpty() {
   )
 }
 
-export function DriverList({ selectedDriverId }: DriverListProps) {
-  const driversQuery = useDrivers()
+export function DriverList({ selectedDriverId, scenarioOverride }: DriverListProps) {
+  const driversQuery = useDrivers(scenarioOverride)
   const drivers = driversQuery.data?.drivers ?? []
 
   return (

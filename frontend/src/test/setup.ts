@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 
 import { server } from './msw-server'
 
@@ -37,6 +38,22 @@ if (typeof URL.revokeObjectURL !== 'function') {
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' })
+})
+
+beforeEach(() => {
+  server.use(
+    http.get('*/api/v1/live/sessions/current', () =>
+      HttpResponse.json(
+        {
+          error: {
+            code: 'NOT_FOUND',
+            message: 'No live session is available.',
+          },
+        },
+        { status: 404 },
+      ),
+    ),
+  )
 })
 
 afterEach(() => {

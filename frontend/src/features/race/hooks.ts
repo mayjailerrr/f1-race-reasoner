@@ -2,12 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
-import { fetchJson } from '@/shared/api/client'
-import type { Scenario } from '@/shared/scenario'
+import { fetchJson, type ApiScenario } from '@/shared/api/client'
 
 const lapTimeSchema = z.object({
   lap: z.number().int().positive(),
   time: z.number().nonnegative(),
+})
+
+const pitStopSchema = z.object({
+  lap: z.number().int().positive(),
+  duration: z.number().nonnegative(),
 })
 
 const stintSchema = z.object({
@@ -25,6 +29,7 @@ const driverSummarySchema = z.object({
 const driverDetailSchema = driverSummarySchema.extend({
   laps: z.array(lapTimeSchema),
   stints: z.array(stintSchema),
+  pitStops: z.array(pitStopSchema),
 })
 
 const driversResponseSchema = z.object({
@@ -37,51 +42,62 @@ const driverLapsResponseSchema = z.object({
 })
 
 export type LapTime = z.infer<typeof lapTimeSchema>
+export type PitStop = z.infer<typeof pitStopSchema>
 export type Stint = z.infer<typeof stintSchema>
 export type DriverSummary = z.infer<typeof driverSummarySchema>
 export type DriverDetail = z.infer<typeof driverDetailSchema>
 export type DriverLapsResponse = z.infer<typeof driverLapsResponseSchema>
 
 export const driverKeys = {
-  all: (scenario: Scenario) => ['drivers', scenario] as const,
-  detail: (driverId: string, scenario: Scenario) => ['drivers', scenario, driverId] as const,
-  laps: (driverId: string, scenario: Scenario) => ['drivers', scenario, driverId, 'laps'] as const,
+  all: (scenario: ApiScenario) => ['drivers', scenario] as const,
+  detail: (driverId: string, scenario: ApiScenario) => ['drivers', scenario, driverId] as const,
+  laps: (driverId: string, scenario: ApiScenario) =>
+    ['drivers', scenario, driverId, 'laps'] as const,
 }
 
-export function useDrivers() {
+export async function fetchDriverDetail(
+  driverId: string,
+  scenario: ApiScenario,
+): Promise<DriverDetail> {
+  return driverDetailSchema.parse(
+    await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId)}`, { scenario }),
+  )
+}
+
+export function useDrivers(scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.all(scenario),
+    queryKey: driverKeys.all(activeScenario),
     queryFn: async () =>
-      driversResponseSchema.parse(await fetchJson<unknown>('/api/v1/drivers', { scenario })),
+      driversResponseSchema.parse(
+        await fetchJson<unknown>('/api/v1/drivers', { scenario: activeScenario }),
+      ),
   })
 }
 
-export function useDriver(driverId: string | undefined) {
+export function useDriver(driverId: string | undefined, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.detail(driverId ?? '', scenario),
-    queryFn: async () =>
-      driverDetailSchema.parse(
-        await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}`, {
-          scenario,
-        }),
-      ),
+    queryKey: driverKeys.detail(driverId ?? '', activeScenario),
+    queryFn: () => fetchDriverDetail(driverId ?? '', activeScenario),
     enabled: Boolean(driverId),
   })
 }
 
-export function useDriverLaps(driverId: string | undefined) {
+export function useDriverLaps(driverId: string | undefined, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.laps(driverId ?? '', scenario),
+    queryKey: driverKeys.laps(driverId ?? '', activeScenario),
     queryFn: async () =>
       driverLapsResponseSchema.parse(
         await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}/laps`, {
-          scenario,
+          scenario: activeScenario,
         }),
       ),
     enabled: Boolean(driverId),

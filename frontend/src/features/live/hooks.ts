@@ -7,8 +7,8 @@ import {
   type ExplainReason,
   type ProofTreeNode,
 } from '@/features/explain/proofNode'
-import { fetchJson } from '@/shared/api/client'
-import type { LivePenalty } from './useLiveStream'
+import { ApiError, fetchJson } from '@/shared/api/client'
+import { sessionSchema, type LivePenalty, type LiveSession } from './useLiveStream'
 
 const livePenaltyExplanationSchema = z.union([
   proofNodeV2Schema,
@@ -21,6 +21,27 @@ const livePenaltyExplanationSchema = z.union([
 export type LivePenaltyExplanation = {
   proofTree: ProofTreeNode | null
   reason: ExplainReason | null
+}
+
+async function fetchCurrentLiveSession(): Promise<LiveSession | null> {
+  try {
+    return sessionSchema.parse(await fetchJson<unknown>('/api/v1/live/sessions/current'))
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+export function useCurrentLiveSession() {
+  return useQuery({
+    queryKey: ['live', 'current-session'],
+    queryFn: fetchCurrentLiveSession,
+    retry: false,
+    staleTime: 10_000,
+  })
 }
 
 async function fetchLivePenaltyExplanation(penalty: LivePenalty): Promise<LivePenaltyExplanation> {

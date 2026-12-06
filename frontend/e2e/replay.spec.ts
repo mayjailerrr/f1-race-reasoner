@@ -50,4 +50,21 @@ test.describe('replay mode', () => {
     await expect(page.getByText('L15').first()).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText('SESSION FINISHED')).toBeVisible({ timeout: 120_000 })
   })
+
+  test('shows the circuit map and the replay lap chart', async ({ page }) => {
+    await page.goto(replayURL)
+
+    await expect(page.getByRole('region', { name: 'Circuit map' })).toBeVisible()
+    await expect(page.getByTestId('circuit-driver-dot').first()).toBeVisible({
+      timeout: 30_000,
+    })
+
+    await page.goto('http://localhost:13001/')
+
+    await expect(page.getByText(/Replay · Monza/)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: 'Replay lap chart' })).toBeVisible()
+    await expect(
+      page.getByRole('figure', { name: /Position by lap chart for the top five drivers/ }),
+    ).toBeVisible({ timeout: 30_000 })
+  })
 })

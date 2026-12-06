@@ -17,9 +17,11 @@ docker compose -f docker-compose.replay.yml up replay
 
 Open <http://localhost:13000/live>. The replay service waits for the backend and
 frontend health checks, resets the replay cache, then streams a race at
-`REPLAY_SPEED=10`. The Monza fixture takes about 2.5 minutes at 10x. Use
-`Ctrl+C` to stop; `docker compose -f docker-compose.replay.yml down -v` removes
-the replay volume.
+`REPLAY_SPEED=10`. The `/live` page shows the circuit map and timing board; the
+`/` race page detects the replay session and shows the replay lap chart. The
+Monza fixture takes about 2.5 minutes at 10x. Use `Ctrl+C` to stop;
+`docker compose -f docker-compose.replay.yml down -v` removes the replay
+volume.
 
 Run the pieces manually:
 

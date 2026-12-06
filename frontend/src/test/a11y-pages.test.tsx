@@ -29,6 +29,30 @@ const legalityProof = {
   ],
 }
 
+const replaySession = {
+  sessionKey: 20240901,
+  meetingKey: 20240901,
+  year: 2024,
+  sessionName: 'Race',
+  sessionType: 'Race',
+  countryName: 'Italy',
+  location: 'Monza',
+  circuitShortName: 'Monza',
+  dateStart: '2024-09-01T13:00:00+00:00',
+  dateEnd: '2024-09-01T15:00:00+00:00',
+  isCancelled: false,
+  source: 'replay',
+  updatedAt: '2024-09-01T13:05:00+00:00',
+}
+
+const replayDrivers = [
+  { driver: 'norris', team: 'mclaren', totalTime: 540 },
+  { driver: 'leclerc', team: 'ferrari', totalTime: 541 },
+  { driver: 'verstappen', team: 'red_bull', totalTime: 542 },
+  { driver: 'hamilton', team: 'mercedes', totalTime: 543 },
+  { driver: 'piastri', team: 'mclaren', totalTime: 544 },
+]
+
 const legalityProofV2 = {
   originalGoal: 'fully_legal_lap(leclerc,A)',
   boundGoal: 'fully_legal_lap(leclerc,1)',
@@ -134,6 +158,44 @@ describe('page accessibility', () => {
     await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
     await within(panel).findByRole('tree', { name: 'Legality proof tree' })
     expect(within(panel).getByText('all clauses failed')).toBeInTheDocument()
+
+    const results = await axe.run(document, axeOptions)
+
+    expect(formatViolations(results.violations)).toEqual([])
+  })
+
+  it('race replay lap chart has no axe violations', async () => {
+    server.use(
+      http.get('*/api/v1/live/sessions/current', () => HttpResponse.json(replaySession)),
+      http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers: replayDrivers })),
+      http.get('*/api/v1/drivers/:driver', ({ params }) => {
+        const summary = replayDrivers.find((driver) => driver.driver === String(params.driver))
+
+        if (!summary) {
+          return HttpResponse.json(
+            { error: { code: 'NOT_FOUND', message: 'Driver not found.' } },
+            { status: 404 },
+          )
+        }
+
+        return HttpResponse.json({
+          ...summary,
+          laps: [
+            { lap: 1, time: 90 },
+            { lap: 2, time: 91 },
+            { lap: 3, time: 92 },
+          ],
+          stints: [{ compound: 'medium', startLap: 1, endLap: 3 }],
+          pitStops: [{ lap: 2, duration: 24 }],
+        })
+      }),
+    )
+
+    renderApp('/')
+
+    await screen.findByRole('figure', {
+      name: /Position by lap chart for the top five drivers/,
+    })
 
     const results = await axe.run(document, axeOptions)
 

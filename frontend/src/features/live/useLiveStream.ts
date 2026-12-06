@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { apiUrl } from '@/shared/api/client'
 
-const sessionSchema = z.object({
+export const sessionSchema = z.object({
   sessionKey: z.number().int(),
   meetingKey: z.number().int().nullable(),
   year: z.number().int().nullable(),

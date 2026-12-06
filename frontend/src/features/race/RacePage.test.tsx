@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -11,6 +11,45 @@ const drivers = [
   { driver: 'leclerc', team: 'ferrari', totalTime: 1479.7 },
   { driver: 'verstappen', team: 'red_bull', totalTime: 1473.5 },
 ]
+
+const replaySession = {
+  sessionKey: 20240901,
+  meetingKey: 20240901,
+  year: 2024,
+  sessionName: 'Race',
+  sessionType: 'Race',
+  countryName: 'Italy',
+  location: 'Monza',
+  circuitShortName: 'Monza',
+  dateStart: '2024-09-01T13:00:00+00:00',
+  dateEnd: '2024-09-01T15:00:00+00:00',
+  isCancelled: false,
+  source: 'replay',
+  updatedAt: '2024-09-01T13:05:00+00:00',
+}
+
+const replayDrivers = [
+  { driver: 'norris', team: 'mclaren', totalTime: 540 },
+  { driver: 'leclerc', team: 'ferrari', totalTime: 541 },
+  { driver: 'verstappen', team: 'red_bull', totalTime: 542 },
+  { driver: 'hamilton', team: 'mercedes', totalTime: 543 },
+  { driver: 'piastri', team: 'mclaren', totalTime: 544 },
+]
+
+function replayDriverDetail(driver: string, team: string, totalTime: number) {
+  return {
+    driver,
+    team,
+    totalTime,
+    laps: [
+      { lap: 1, time: 90 },
+      { lap: 2, time: 91 },
+      { lap: 3, time: 92 },
+    ],
+    stints: [{ compound: 'medium', startLap: 1, endLap: 3 }],
+    pitStops: [{ lap: 2, duration: 24 }],
+  }
+}
 
 describe('RacePage', () => {
   it('renders the driver list', async () => {
@@ -81,5 +120,45 @@ describe('RacePage', () => {
 
     expect(await screen.findByText('Drivers could not be loaded')).toBeInTheDocument()
     expect(screen.getByText('The race feed is unavailable.')).toBeInTheDocument()
+  })
+
+  it('loads replay data and renders the lap chart when a replay session is active', async () => {
+    const requestedScenarios: Array<string | null> = []
+    server.use(
+      http.get('*/api/v1/live/sessions/current', () => HttpResponse.json(replaySession)),
+      http.get('*/api/v1/drivers', ({ request }) => {
+        const scenario = new URL(request.url).searchParams.get('scenario')
+        requestedScenarios.push(scenario)
+        return HttpResponse.json({ drivers: scenario === 'live' ? replayDrivers : drivers })
+      }),
+      http.get('*/api/v1/drivers/:driver', ({ params, request }) => {
+        const scenario = new URL(request.url).searchParams.get('scenario')
+        const driverId = String(params.driver)
+        const summary = replayDrivers.find((entry) => entry.driver === driverId)
+
+        if (scenario !== 'live' || !summary) {
+          return HttpResponse.json(
+            { error: { code: 'NOT_FOUND', message: 'Driver not found.' } },
+            { status: 404 },
+          )
+        }
+
+        return HttpResponse.json(
+          replayDriverDetail(summary.driver, summary.team, summary.totalTime),
+        )
+      }),
+    )
+
+    const { container } = render(<RacePage />, { wrapper: createTestWrapper() })
+
+    expect(await screen.findByText('Replay · Monza')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Replay lap chart' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('figure', {
+        name: /Position by lap chart for the top five drivers/,
+      }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(container.querySelectorAll('.recharts-line')).toHaveLength(5))
+    expect(requestedScenarios).toContain('live')
   })
 })

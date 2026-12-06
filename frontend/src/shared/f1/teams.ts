@@ -7,6 +7,7 @@ export type TeamTheme = {
   primary: string
   secondary: string
   onPrimary: string
+  chartColor: string
   logoUrl: string
 }
 
@@ -25,6 +26,7 @@ export const TEAMS = {
     primary: 'bg-red-600',
     secondary: 'bg-amber-300',
     onPrimary: 'text-white',
+    chartColor: '#dc2626',
     logoUrl: '/f1/teams/ferrari.svg',
   },
   red_bull: {
@@ -34,6 +36,7 @@ export const TEAMS = {
     primary: 'bg-blue-700',
     secondary: 'bg-amber-300',
     onPrimary: 'text-white',
+    chartColor: '#1d4ed8',
     logoUrl: '/f1/teams/red-bull.svg',
   },
   mercedes: {
@@ -43,6 +46,7 @@ export const TEAMS = {
     primary: 'bg-teal-400',
     secondary: 'bg-zinc-900',
     onPrimary: 'text-zinc-950',
+    chartColor: '#2dd4bf',
     logoUrl: '/f1/teams/mercedes.svg',
   },
   mclaren: {
@@ -52,6 +56,7 @@ export const TEAMS = {
     primary: 'bg-orange-500',
     secondary: 'bg-sky-400',
     onPrimary: 'text-zinc-950',
+    chartColor: '#f97316',
     logoUrl: '/f1/teams/mclaren.svg',
   },
 } satisfies Record<KnownTeam, TeamTheme>
@@ -63,6 +68,7 @@ const FALLBACK_TEAM: TeamTheme = {
   primary: 'bg-muted-foreground',
   secondary: 'bg-muted',
   onPrimary: 'text-background',
+  chartColor: '#71717a',
   logoUrl: '',
 }
 

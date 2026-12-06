@@ -1,6 +1,7 @@
 import { AlertTriangle, Gauge, Layers, RefreshCw, Timer, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard, TyreBadge } from '@/shared/components/f1'
 import { driverFullName } from '@/shared/f1/drivers'
 import { Button, buttonVariants } from '@/shared/components/ui/button'
@@ -18,6 +19,7 @@ import { useDriver, useDriverLaps } from './hooks'
 
 type DriverDetailProps = {
   driverId: string | null
+  scenarioOverride?: ApiScenario
 }
 
 function DriverDetailSkeleton() {
@@ -101,9 +103,9 @@ function DriverDetailEmpty() {
   )
 }
 
-export function DriverDetail({ driverId }: DriverDetailProps) {
-  const driverQuery = useDriver(driverId ?? undefined)
-  const lapsQuery = useDriverLaps(driverId ?? undefined)
+export function DriverDetail({ driverId, scenarioOverride }: DriverDetailProps) {
+  const driverQuery = useDriver(driverId ?? undefined, scenarioOverride)
+  const lapsQuery = useDriverLaps(driverId ?? undefined, scenarioOverride)
 
   if (!driverId) {
     return <DriverDetailEmpty />

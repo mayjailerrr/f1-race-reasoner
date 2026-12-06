@@ -148,6 +148,15 @@ test('live timing board updates from the SSE fixture stream', async ({ page }) =
   await expect(firstRow).toContainText('1:30.900')
   await expect(firstRow).toContainText('Leader')
 
+  const circuitMap = page.getByRole('region', { name: 'Circuit map' })
+  await expect(circuitMap).toBeVisible()
+  await expect(circuitMap.getByTestId('circuit-driver-dot')).toHaveCount(3)
+  const circuitLegend = circuitMap.getByRole('list', {
+    name: 'Driver positions on circuit',
+  })
+  await expect(circuitLegend.getByRole('listitem').first()).toContainText('Leclerc')
+  await expect(circuitLegend.getByRole('listitem').first()).toContainText('P1')
+
   await expect(page.getByRole('heading', { name: 'Five-second penalty' })).toBeVisible()
   await expect(page.getByText('TRACK LIMITS AT TURN 5')).toBeVisible()
   await expect(page.getByRole('tree', { name: 'Penalty proof tree' })).toBeVisible()
