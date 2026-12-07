@@ -19,7 +19,7 @@ The project will be considered **complete and functional** (MVP achieved) when t
 To ensure a high-quality, focused deliverable, the following features are explicitly **out of scope** and will not be implemented:
 
 - **Full FIA Regulations:** The system uses a simplified, synthetic subset of F1 rules (e.g., a basic track limits rule, a basic SC overtaking rule). It is not a legal simulator.
-- **Real-time Data Integration in the MVP:** The domain, API, and UI will not connect to live timing APIs or real telemetry feeds. Their default data remains static Prolog facts. The post-MVP ingester and `live/` adapter can expose a cached session as an explicitly selected scenario, but this is not a real-time feed and does not change the MVP.
+- **Real-time Network Data in the MVP:** The domain, API, and UI will not connect to live timing APIs or real telemetry feeds. Their default data remains static Prolog facts. The post-MVP extension streams a deterministic replay clock over cached fixtures; that is simulated real-time, not a network feed, and does not change the MVP. OpenF1 is an optional, authenticated input, not a requirement.
 - **Probabilistic Reasoning:** The system uses deterministic logic. It will not calculate probabilities of rain or the likelihood of a mechanical failure.
 
 ## 4. Declarative Coverage (Academic Requirements)
@@ -55,15 +55,20 @@ For the project to be submitted, the following criteria must be met:
   reasoning engine documented in the original scope. The web UI in `frontend/`
   is an engineering extension that demonstrates the domain modules can be
   consumed by a real client without modifying `src/` or `data/`.
-- **OpenF1 Ingester:** A standalone TypeScript service in `ingester/` polls
-  OpenF1 and caches normalized session data in SQLite.
+- **Source-Agnostic Ingester:** A standalone TypeScript service in `ingester/`
+  normalizes a selected source into SQLite. Jolpica-F1 is the primary historical
+  source; replay fixtures are mandatory for demos; OpenF1 is optional and opt-in
+  via `INGESTER_SOURCE`. The current code ships the OpenF1 and fixture/replay
+  adapters; the Jolpica adapter is a follow-up. See
+  [data-sources.md](data-sources.md).
 - **Live Scenario Adapter:** A read-only Prolog layer in `live/` exposes the
   latest cached session through the scenario contract as `scenario(live)`.
-  It does not modify `src/` or `data/`, and it does not poll OpenF1.
+  It does not modify `src/` or `data/`, and it does not poll a network source.
 - **Deterministic Replay:** A replay runner in `ingester/replay/` writes a JSON
-  fixture into the cache at 1x, 10x, or 100x. The registered
-  `replay_2024_monza` and `replay_2024_spa` names let the API and `/live` page
-  consume a replay as a scenario without changing the domain.
+  fixture into the cache at 1x, 10x, or 100x. It is the mandatory demo and CI
+  path. The registered `replay_2024_monza` and `replay_2024_spa` names let the
+  API and `/live` page consume a replay as a scenario without changing the
+  domain or touching the network.
 
 The extension does not change the MVP criteria in §2 or the exclusions in §3.
 Implementation boundaries and dependency rules are documented in

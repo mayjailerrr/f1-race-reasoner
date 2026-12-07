@@ -1,13 +1,16 @@
 # Replay Mode
 
 Replay mode turns a recorded race into a deterministic, clocked feed for the
-`/live` page and the API. It is the honest "real-time" path for demos: a fixture
-is replayed at 1x, 10x, or 100x, and every observer sees the same frames in the
-same order.
+`/live` page and the API. It is the mandatory demo and CI path: a fixture is
+replayed at 1x, 10x, or 100x, and every observer sees the same frames in the
+same order without network access.
 
-The replay runner writes into the same SQLite cache used by the OpenF1 ingester.
-The API reads that cache through `scenario(live)` and the registered replay
-names `replay_2024_monza` and `replay_2024_spa`.
+The replay runner writes into the same SQLite cache used by the source-agnostic
+ingester (Jolpica-F1 historical, replay/fixture, or optional OpenF1). The API
+reads that cache through `scenario(live)` and the registered replay names
+`replay_2024_monza` and `replay_2024_spa`. The source policy and OpenF1
+authentication requirement are recorded in
+[data-sources.md](data-sources.md).
 
 ## Quick start
 
@@ -167,10 +170,13 @@ Use `category: "RaceControl"` for driver incidents, `category: "SafetyCar"` with
 `scope: "Track"` for safety-car periods, and `category: "SessionStatus"` for
 `SESSION STARTED` and `SESSION FINISHED`.
 
-## Recording a new race from OpenF1
+## Recording a new race from OpenF1 (optional)
 
-Pick a session key from the OpenF1 sessions endpoint, then download the arrays
-that a replay fixture needs:
+OpenF1 is not required for replay or demos. During a live F1 session it requires
+a paid API key and blocks even historical endpoints for unauthenticated clients;
+see [data-sources.md](data-sources.md) §3. When authorized, pick a session key
+from the OpenF1 sessions endpoint, then download the arrays that a replay
+fixture needs:
 
 ```bash
 SESSION_KEY=20240901

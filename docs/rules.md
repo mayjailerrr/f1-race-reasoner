@@ -226,6 +226,6 @@ sufficient to satisfy the course's metaprogramming requirement.
 
 ## 5. Out of scope (reminder)
 
-See `scope.md` §3. In particular: full FIA regulations, real-time
-data, GUI and probabilistic reasoning are not implemented and not
-planned.
+See `scope.md` §3. In particular: full FIA regulations, live network timing
+feeds, GUI and probabilistic reasoning are not implemented and not planned for
+the MVP. Deterministic replay streaming is a post-MVP extension (`scope.md` §6).

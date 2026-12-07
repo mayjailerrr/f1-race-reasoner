@@ -7,9 +7,10 @@ by [`ingester/`](../ingester/). It exposes the same scenario contract as
 
 The adapter reads the **latest cached session** for live timing and the latest
 cached race season for the calendar and championship standings. It does not poll
-OpenF1. It is not a live OpenF1 feed: the ingester owns collection and
-normalization, and the replay runner can write the same cache from a
-deterministic fixture. The domain still consumes plain Prolog facts.
+a network source. It is not a live network feed: the source-agnostic ingester
+owns collection and normalization, and the replay runner can write the same
+cache from a deterministic fixture. The domain still consumes plain Prolog
+facts.
 
 ## Requirements
 

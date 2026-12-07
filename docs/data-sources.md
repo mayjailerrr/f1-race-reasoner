@@ -1,0 +1,94 @@
+# Data Sources and Ingester Strategy
+
+This document records the live-data source decision made on **2026-12-06**
+during live validation of the extension. It is a policy record: the code
+changes needed to add a Jolpica adapter or authenticated OpenF1 support are
+separate issues.
+
+## 1. Decision
+
+The ingester is **source-agnostic**. Every source normalizes into the same
+SQLite cache, and the rest of the stack does not care which adapter produced
+the rows:
+
+```text
+Jolpica-F1 ─┐
+Replay     ─┼─► ingester ─► SQLite cache ─► live/ ─► SSE ─► UI
+OpenF1     ─┘
+```
+
+The decision is:
+
+1. **Jolpica-F1 is the primary source for historical data.**
+2. **Deterministic replay is mandatory for demos and CI.**
+3. **OpenF1 is optional and opt-in only**, behind an environment-variable
+   source selector. It must never be required for a demo, test, or CI run.
+4. **OpenF1 is not the primary live source** and must not be documented as
+   such.
+
+## 2. Source comparison
+
+| Source | Role | Authentication | Real-time capability | Demo/CI requirement |
+| :--- | :--- | :--- | :--- | :--- |
+| **Jolpica-F1** | Primary historical source | Public HTTP API; no API key required by the current public policy. Cache responses and respect rate limits. | Historical and current-season results; not a live timing stream. | Not required at runtime; historical data should be cached. |
+| **Replay** | Mandatory demo path | None. Fixtures are checked into the repository. | Simulated real-time: a deterministic clock replays a recorded session at 1x, 10x, or 100x through the same SQLite cache. | Required for `/live` demos and browser E2E; no network access. |
+| **OpenF1** | Optional live input | Paid API key required while a live F1 session is active. During that window, even historical endpoints are restricted to authenticated users. | Live timing and race-control data when authenticated; restricted or unavailable otherwise. | Never required. Opt-in only via the source selector. |
+
+## 3. OpenF1 policy change evidence
+
+**Discovery date:** 2026-12-06, during live data validation while a race
+session was active.
+
+**Observed response:** HTTP `401 Unauthorized` for every request, including
+requests for historical data.
+
+Verbatim captured error body:
+
+```json
+{"detail": "Live F1 session in progress. Global API access (including past sessions) is restricted to authenticated users until the session ends. Get an API key here: https://buy.stripe.com/..."}
+```
+
+The Stripe URL is truncated exactly as captured in the response. It is not a
+working link in this document.
+
+This is a policy change, not a transient outage: OpenF1 now requires paid
+authentication during live sessions and blocks unauthenticated historical
+access while a session is in progress. The project therefore cannot depend on
+OpenF1 for demos, tests, or historical ingestion.
+
+## 4. Consequences for the project
+
+- **Historical ingestion:** use Jolpica-F1 as the default source. It provides
+  the Ergast-compatible data the ingester needs without a live-session gate.
+- **Demos:** use replay. It is deterministic, offline, and produces the same
+  `/live` page behavior at 1x, 10x, or 100x. The bundled
+  `replay_2024_monza` and `replay_2024_spa` scenarios are the supported demo
+  paths.
+- **OpenF1:** keep it as an optional adapter. It is selected explicitly with
+  `INGESTER_SOURCE`; it is not the default historical source and must not be
+  used by CI or demo instructions.
+- **Tests:** ingester and browser tests use fixtures only and never call an
+  external source.
+
+## 5. Current implementation status
+
+This section distinguishes the decision from the code that exists today:
+
+| Area | Current state |
+| :--- | :--- |
+| OpenF1 adapter | Implemented in `ingester/src/openf1.ts`; selected by `INGESTER_SOURCE=live`. The current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
+| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/fixture.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. |
+| Jolpica adapter | Not implemented yet. The decision makes it the primary historical source; adding the adapter is a follow-up code issue, not part of this docs-only record. |
+| Source selector | `INGESTER_SOURCE` currently accepts `live` (OpenF1) and `fixture`. The legacy default is `live`; until a later code change flips it, run replay/fixture commands for demos and treat `poll` as an explicit OpenF1 action. |
+
+## 6. Traceability
+
+- **Policy discovered:** 2026-12-06, live validation.
+- **Evidence:** HTTP 401 body quoted in §3.
+- **Decision:** Jolpica-F1 primary historical source, replay mandatory for
+  demos, OpenF1 optional and opt-in.
+- **Architecture:** [`docs/architecture.md`](architecture.md) §7 describes the
+  source-agnostic pipeline and deployment.
+- **Runtime docs:** [`README.md`](../README.md) and
+  [`ingester/README.md`](../ingester/README.md) point here instead of claiming
+  OpenF1 is the primary source.

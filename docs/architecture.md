@@ -16,16 +16,19 @@ domain core:
   list is the contract used by the CLI, the API, and the tests.
 - **Adapters:** `api/` translates HTTP/JSON to domain calls; `frontend/` is a
   browser client that talks to the API. Neither adapter owns race logic.
-- **Ingestion adapter:** `ingester/` polls OpenF1 and writes a normalized SQLite
-  cache.
+- **Ingestion adapter:** `ingester/` is source-agnostic: it normalizes a selected
+  source (Jolpica-F1 for historical data, replay fixtures, or optional OpenF1)
+  into a SQLite cache.
 - **Live scenario adapter:** `live/` reads the latest cached session and exposes
   it through the scenario contract. It is selected per request by the API; it
-  does not poll OpenF1 and is not a real-time timing feed.
+  does not poll a network source and is not a live timing feed. Replay supplies
+  the deterministic "real-time" clock for demos.
 - **Static data:** `data/base_scenario.pl` is the default synthetic race. The
   domain still consumes plain Prolog facts; `dry` remains the default scenario.
 
 The important rule is dependency direction: adapters depend on the core, never
-the reverse. The core does not know that HTTP, React, OpenF1, or SQLite exist.
+the reverse. The core does not know that HTTP, React, Jolpica, OpenF1, replay,
+or SQLite exist.
 
 ## 2. Dependency diagram
 
@@ -41,7 +44,7 @@ flowchart LR
   end
 
   subgraph Ingestion
-    ING[ingester/: OpenF1 poller]
+    ING[ingester/: source adapters]
     REPLAY[ingester/replay: fixture runner]
     LIVE[live/: SQLite scenario adapter]
   end
@@ -52,7 +55,8 @@ flowchart LR
   end
 
   DATA[(data/: static scenarios)]
-  OPENF1[(OpenF1 API)]
+  JOLPICA[(Jolpica-F1 API: historical)]
+  OPENF1[(OpenF1 API: optional)]
   CACHE[(ingester/cache.db)]
   TESTS[Domain, API, live, ingester, and browser tests]
 
@@ -64,7 +68,8 @@ flowchart LR
   XAI --> DOMAIN
   DOMAIN --> DATA
   XAI --> DATA
-  ING -->|HTTP /v1| OPENF1
+  ING -->|primary historical| JOLPICA
+  ING -.->|opt-in, authenticated| OPENF1
   ING --> CACHE
   REPLAY --> CACHE
   API --> LIVE
@@ -126,7 +131,7 @@ adapter.
 | Frontend app      | `frontend/src/app`                                                    | Shell, routing, providers, theme, error/loading boundaries                                     | Features, shared                                                |
 | Frontend features | `frontend/src/features/{race,legality,strategy,explain}`              | Page-level UI and TanStack Query hooks                                                         | Shared API, shared UI                                           |
 | Frontend shared   | `frontend/src/shared`                                                 | Typed fetch client, API types, reusable components, config, utilities                          | Browser APIs only                                               |
-| Ingestion         | `ingester/`                                                           | Poll OpenF1, normalize sessions, and cache them in SQLite                                      | OpenF1 HTTP API, SQLite                                         |
+| Ingestion         | `ingester/`                                                           | Normalize the selected source into SQLite: Jolpica-F1 historical, replay/fixture, or optional OpenF1 | Jolpica-F1 HTTP API, OpenF1 HTTP API (optional), SQLite |
 | Replay            | `ingester/replay/`, `ingester/src/replay_session.ts`                  | Rebuild a deterministic timed session from a JSON fixture                                      | SQLite, replay fixtures                                         |
 | Live scenario     | `live/`                                                               | Read the latest cached session and expose the scenario contract                                | `ingester/cache.db`, `prosqlite`                                |
 | Live read models  | `live/live_timing.pl`                                                 | Session metadata, timing board, and cursor-based event queries                                  | `live/live_db.pl`, `live/live_names.pl`                          |
@@ -171,13 +176,13 @@ These rules keep the architecture honest:
 - No endpoint accepts arbitrary Prolog text or executes a caller-supplied goal.
 - `dry` remains the default. `live` and `replay_2024_monza`/`replay_2024_spa`
   are explicitly selected scenarios backed by the ingester cache. Replay is a
-  deterministic clock over a fixture, not a live OpenF1 feed.
+  deterministic clock over a fixture, not a live network feed.
 - The domain core remains usable from the CLI without the API, frontend,
   ingester, or live adapter.
 - The API is the only HTTP boundary. The frontend has no direct Prolog access.
 - Domain tests remain independent of Docker, Node.js, and the browser. Ingester
-  tests use fixtures and never call OpenF1. Live tests use an in-memory SQLite
-  fixture and never call OpenF1.
+  tests use fixtures and never call an external source. Live tests use an
+  in-memory SQLite fixture and never call an external source.
 
 ## 6. Known limitations
 
@@ -208,13 +213,47 @@ Additional application-level limitations:
 
 - The scenario is synthetic and static; it is not a full FIA simulator.
 - The system is deterministic and has no probabilistic reasoning.
-- There is no authentication or multi-race state. The ingester persists an
-  OpenF1 cache, and the live adapter exposes its latest session; the domain
-  still consumes plain Prolog facts.
+- There is no authentication or multi-race state. The ingester persists a
+  source-agnostic SQLite cache (Jolpica historical, replay/fixture, or optional
+  OpenF1), and the live adapter exposes its latest session; the domain still
+  consumes plain Prolog facts.
 - The web UI, ingester, and live adapter are post-MVP extensions, not part of
   the graded MVP.
 
-## 7. Deployment and verification
+## 7. Data sources and deployment
+
+### 7.1 Source-agnostic ingester
+
+The ingester is deliberately source-agnostic. Its canonical historical path is:
+
+```text
+Jolpica-F1 -> ingester -> SQLite cache -> live/ -> SSE -> UI
+```
+
+Alternative inputs write the same cache and therefore reach the same API and
+UI without changing the domain:
+
+```text
+Replay fixtures -> ingester/replay -> SQLite cache -> live/ -> SSE -> UI
+OpenF1 (optional, authenticated) -> ingester -> SQLite cache -> live/ -> SSE -> UI
+```
+
+The policy is recorded in [`data-sources.md`](data-sources.md):
+
+- **Jolpica-F1** is the primary historical source.
+- **Replay** is the mandatory demo and CI path.
+- **OpenF1** is optional, opt-in only via `INGESTER_SOURCE`, and is not the
+  primary live source. During a live F1 session, OpenF1 requires a paid API key
+  and blocks even historical access for unauthenticated clients; the captured
+  401 response is quoted in `docs/data-sources.md` §3.
+
+Current implementation status: the OpenF1 and fixture/replay adapters exist;
+the Jolpica adapter is the intended primary historical source but is not added
+by this docs-only change. `INGESTER_SOURCE=live` still selects OpenF1 and is the
+legacy default, so demos must use the replay commands and no test or CI path may
+depend on OpenF1.
+
+### 7.2 Deployment and verification
 
 `docker-compose.yml` builds two services:
 
@@ -232,7 +271,10 @@ origin. The nginx proxy targets the backend's internal port `8080`, so keep
 
 `docker-compose.dev.yml` adds the standalone `ingester` service. It bind-mounts
 `./ingester` to `/data`, so the cache appears at `ingester/cache.db` on the host.
-Run it alone with `docker compose -f docker-compose.dev.yml up ingester`, or
+It defaults `INGESTER_SOURCE` to `live` for legacy compatibility; set
+`INGESTER_SOURCE=fixture` for an offline fixture run, or use
+`docker-compose.replay.yml` for the deterministic demo path. Run the dev
+ingester alone with `docker compose -f docker-compose.dev.yml up ingester`, or
 merge it with the full stack with
 `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`.
 `docker-compose.replay.yml` is a self-contained replay stack with a named SQLite

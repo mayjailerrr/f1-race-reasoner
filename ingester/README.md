@@ -1,10 +1,22 @@
 # Ingester
 
-Standalone OpenF1 polling service for F1 RaceReasoner. It normalizes live or
-historical OpenF1 session data into a local SQLite cache (`cache.db`). It is an
+Standalone, source-agnostic ingestion service for F1 RaceReasoner. It
+normalizes a selected source into a local SQLite cache (`cache.db`). It is an
 independent adapter: it does **not** modify the Prolog domain, the HTTP API, or
 the React frontend. The API reads this cache through `scenario(live)` and the
 registered replay scenarios.
+
+The source policy is recorded in
+[`../docs/data-sources.md`](../docs/data-sources.md):
+
+- **Jolpica-F1** is the primary historical source.
+- **Replay/fixtures** are mandatory for demos and CI and never use the network.
+- **OpenF1** is optional and opt-in only. During a live F1 session it requires a
+  paid API key and blocks even historical access for unauthenticated clients.
+
+The current code implements the OpenF1 and fixture/replay adapters. The Jolpica
+adapter is the intended primary historical source, but adding it is a follow-up
+code issue.
 
 ## Why TypeScript
 
@@ -19,7 +31,13 @@ ingester uses Node.js 24 and the built-in `node:sqlite` module, so it has
 cd ingester
 npm ci
 npm run build
-node dist/cli.js poll
+REPLAY_RACE=replay_2024_monza REPLAY_SPEED=10 node dist/cli.js replay-session
+```
+
+OpenF1 polling is the optional path, not the demo path:
+
+```bash
+INGESTER_SOURCE=live node dist/cli.js poll
 ```
 
 For development, run the TypeScript entry point directly:
@@ -59,7 +77,7 @@ node dist/cli.js init-db
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `INGESTER_SOURCE` | `live` | `live` for OpenF1 HTTP, `fixture` for local JSON files. |
+| `INGESTER_SOURCE` | `live` | `live` for OpenF1 HTTP, `fixture` for local JSON files. The legacy default is `live`; demos must use replay/fixture. |
 | `OPENF1_BASE_URL` | `https://api.openf1.org/v1` | OpenF1 API base URL. |
 | `OPENF1_SESSION_KEY` | unset | Pin a specific OpenF1 session. |
 | `OPENF1_YEAR` | unset | Select the latest session from a season and cache every session in that season. |
@@ -91,19 +109,25 @@ SQLite cache.
 
 ## Switching source
 
-Live OpenF1:
-
-```bash
-INGESTER_SOURCE=live node dist/cli.js poll
-```
-
-Offline fixture replay:
+Replay/fixture is the primary demo path:
 
 ```bash
 INGESTER_SOURCE=fixture node dist/cli.js poll --once --fixtures fixtures
 # or
 node dist/cli.js replay --fixtures fixtures
 ```
+
+Optional OpenF1, explicitly selected:
+
+```bash
+INGESTER_SOURCE=live node dist/cli.js poll
+```
+
+During a live F1 session, unauthenticated OpenF1 requests return HTTP 401 for
+all endpoints, including historical sessions. The exact captured response and
+the 2026-12-06 policy decision are in
+[`../docs/data-sources.md`](../docs/data-sources.md). Do not use OpenF1 in
+demos, tests, or CI.
 
 Fixture mode reads these files from `INGESTER_FIXTURE_DIR`:
 
@@ -153,7 +177,7 @@ docker compose -f docker-compose.replay.yml up replay
 ```
 
 See [../docs/replay.md](../docs/replay.md) for the replay fixture format, speed
-table, and OpenF1 recording recipe.
+table, and optional OpenF1 recording recipe.
 
 ## Tests
 
@@ -164,22 +188,23 @@ npm test
 ```
 
 Expected count: 46 Vitest tests. The suite uses local fixtures only. It never
-calls OpenF1, so it is safe for CI and offline development.
+calls an external API, so it is safe for CI and offline development.
 
 ## Schema and data flow
 
 ```text
-OpenF1 HTTP or fixture JSON          replay fixture JSON
-        |                                    |
-        v                                    v
- OpenF1Client / FixtureClient        replay_session timeline
-        |                                    |
-        v                                    v
- Ingester.runOnce()                  Store upserts (SQLite, WAL)
-        |                                    |
-        +----------------+-------------------+
-                         v
-                      cache.db
+Jolpica-F1 (planned), OpenF1 (optional),   replay fixture JSON
+or fixture JSON                                     |
+        |                                           v
+        v                                 replay_session timeline
+ Source client / FixtureClient                      |
+        |                                           |
+        +---------------------+---------------------+
+                              v
+             Ingester.runOnce() / Store upserts
+                              |
+                              v
+                           cache.db
 ```
 
 See [SCHEMA.md](SCHEMA.md) for every table, key, and normalization rule.

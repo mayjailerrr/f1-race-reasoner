@@ -45,7 +45,7 @@ HTTP API and React frontend are a post-MVP engineering extension.
 | Frontend state and forms | TanStack Query 5, React Hook Form, Zod                                    |
 | Frontend UI              | TailwindCSS 4, shadcn/ui, lucide-react, Recharts                          |
 | Frontend tests           | Vitest, Testing Library, MSW, axe-core, Playwright                        |
-| Live data ingester       | Node.js 24, TypeScript 5, `node:sqlite`, OpenF1 API                        |
+| Source-agnostic ingester | Node.js 24, TypeScript 5, `node:sqlite`, Jolpica-F1, replay, optional OpenF1 |
 | Replay runner            | Node.js 24, TypeScript 5, `node:sqlite`, deterministic fixture timeline     |
 | Live scenario adapter    | SWI-Prolog, ProsQlite                                                      |
 | Tooling                  | ESLint, Prettier, Docker, Docker Compose, GitHub Actions                  |
@@ -98,6 +98,7 @@ F1-RaceReasoner/
 │   ├── architecture.md         # Hexagonal architecture and limitations
 │   ├── scope.md                # MVP scope and out-of-scope items
 │   ├── data-model.md           # Entities, predicates, and arities
+│   ├── data-sources.md         # Jolpica, replay, and optional OpenF1 policy
 │   ├── rules.md                # Rules, assumptions, and limitations
 │   ├── a11y.md                 # Responsive and accessibility baseline
 │   ├── benchmarks.md           # CLP(FD) and meta-interpreter timings
@@ -107,9 +108,9 @@ F1-RaceReasoner/
 │   ├── src/                    # App shell, features, shared UI, and tests
 │   ├── e2e/                    # Playwright browser flows
 │   └── README.md               # Frontend-specific commands
-├── ingester/                   # OpenF1 → SQLite ingestion service (extension)
+├── ingester/                   # Source-agnostic → SQLite ingestion service (extension)
 │   ├── src/                    # Client, store, pipeline, replay, and CLI
-│   ├── fixtures/               # Offline OpenF1 JSON fixtures
+│   ├── fixtures/               # Offline OpenF1-compatible JSON fixtures
 │   ├── replay/                 # Replay runner wrapper and bundled fixtures
 │   ├── tests/                  # Fixture-based Vitest suite
 │   ├── SCHEMA.md               # Cache tables and normalization rules
@@ -198,54 +199,73 @@ different port, set `PORT` and update `frontend/vite.config.ts` or use
 Frontend-specific commands are documented in [frontend/README.md](frontend/README.md).
 API-specific details are documented in [api/README.md](api/README.md).
 
-## Live Data Ingester (Extension)
+## Data Sources and Ingester (Extension)
 
-The `ingester/` service is a standalone TypeScript adapter that polls OpenF1 and
-writes a normalized SQLite cache (`cache.db`). The `live/` adapter exposes that
-cache as `scenario(live)`; `dry` remains the default. This is not a real-time
-timing feed: the adapter reads the latest cached session and the domain still
-consumes plain Prolog facts.
+The `ingester/` service is a source-agnostic TypeScript adapter. It normalizes a
+selected source into a local SQLite cache (`cache.db`), and `live/` exposes that
+cache as `scenario(live)`; `dry` remains the default. The domain still consumes
+plain Prolog facts.
+
+The source policy is recorded in [docs/data-sources.md](docs/data-sources.md):
+
+- **Jolpica-F1** is the primary historical source.
+- **Replay** is mandatory for demos and CI; it is deterministic and offline.
+- **OpenF1** is optional and opt-in only via `INGESTER_SOURCE`. During a live F1
+  session OpenF1 requires a paid API key and blocks even historical access for
+  unauthenticated clients. It is not the primary live source.
+
+The current code ships OpenF1 and fixture/replay adapters; the Jolpica adapter is
+the intended primary historical path but is not added by the docs-only source
+decision.
 
 ```bash
 cd ingester
 npm ci
 npm run build
-node dist/cli.js poll
 ```
 
-Ingest the checked-in OpenF1 fixtures once:
-
-```bash
-node dist/cli.js replay --fixtures fixtures
-```
-
-Run a deterministic, clocked replay instead:
+Run the deterministic demo path:
 
 ```bash
 REPLAY_RACE=replay_2024_monza REPLAY_SPEED=10 node dist/cli.js replay-session
 ```
 
-Run it in Docker, alone or next to the backend/frontend stack:
+Ingest the checked-in fixture snapshot once:
+
+```bash
+node dist/cli.js replay --fixtures fixtures
+```
+
+Optional OpenF1 polling requires explicit opt-in and authentication during live
+sessions:
+
+```bash
+INGESTER_SOURCE=live node dist/cli.js poll
+```
+
+Run the ingester in Docker, alone or next to the backend/frontend stack:
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build ingester
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-The cache is written to `ingester/cache.db`. The Compose stack mounts
-`ingester/` into the backend at `/data`, so the API can select `scenario=live`
-once the cache exists. See
-[ingester/README.md](ingester/README.md) for configuration, source switching,
-and Docker usage, [ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite
-schema, and [live/README.md](live/README.md) for the scenario adapter. The
-ingester tests use fixtures only and never call OpenF1.
+`docker-compose.dev.yml` still defaults `INGESTER_SOURCE=live` for legacy
+compatibility. For an offline run set `INGESTER_SOURCE=fixture`, or use the
+replay stack below. The cache is written to `ingester/cache.db`. The Compose
+stack mounts `ingester/` into the backend at `/data`, so the API can select
+`scenario=live` once the cache exists. See
+[ingester/README.md](ingester/README.md) for configuration and source switching,
+[ingester/SCHEMA.md](ingester/SCHEMA.md) for the SQLite schema, and
+[live/README.md](live/README.md) for the scenario adapter. The ingester tests
+use fixtures only and never call an external API.
 
 ### Deterministic replay
 
 `replay` mode builds a timed timeline from a JSON fixture and writes it into the
-same SQLite cache at 1x, 10x, or 100x. It is the honest "real-time" path for
-demos: the `/live` page updates from the replay clock, and every run produces the
-same session.
+same SQLite cache at 1x, 10x, or 100x. It is the mandatory demo path: the
+`/live` page updates from the replay clock, and every run produces the same
+session without network access.
 
 ```bash
 docker compose -f docker-compose.replay.yml up replay
@@ -255,7 +275,7 @@ Open <http://localhost:13000/live>. The bundled fixtures are registered as
 `scenario(replay_2024_monza)` and `scenario(replay_2024_spa)`; both read the
 replay cache through the live scenario adapter. See
 [docs/replay.md](docs/replay.md) for the fixture format, speed table, and the
-OpenF1 recording recipe.
+optional OpenF1 recording recipe.
 
 ## CLI Usage
 
@@ -387,6 +407,7 @@ Expected count: 35 Vitest tests.
 
 - [docs/scope.md](docs/scope.md) — MVP scope and out-of-scope items
 - [docs/architecture.md](docs/architecture.md) — hexagonal layout, dependencies, request flow, and limitations
+- [docs/data-sources.md](docs/data-sources.md) — Jolpica, replay, and optional OpenF1 source policy
 - [docs/data-model.md](docs/data-model.md) — entities, predicates, and arities
 - [docs/rules.md](docs/rules.md) — rules, numeric assumptions, and meta-interpreter limitations
 - [docs/openapi.yaml](docs/openapi.yaml) — HTTP API contract
@@ -394,7 +415,7 @@ Expected count: 35 Vitest tests.
 - [docs/benchmarks.md](docs/benchmarks.md) — reproducible CLP(FD) and meta-interpreter timings with interpretation
 - [api/README.md](api/README.md) — API-specific usage and endpoints
 - [frontend/README.md](frontend/README.md) — frontend commands and layout
-- [ingester/README.md](ingester/README.md) — OpenF1 ingester commands and configuration
+- [ingester/README.md](ingester/README.md) — source-agnostic ingester commands and configuration
 - [ingester/SCHEMA.md](ingester/SCHEMA.md) — SQLite cache schema and normalization rules
 - [live/README.md](live/README.md) — SQLite-backed live scenario adapter
 
