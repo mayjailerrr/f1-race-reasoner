@@ -5,10 +5,11 @@ by [`ingester/`](../ingester/). It exposes the same scenario contract as
 `data/base_scenario.pl`, so the API can select `scenario=live` without changing
 `src/` or the static scenarios.
 
-The adapter reads the **latest cached session** and does not poll OpenF1. It is
-not a live OpenF1 feed: the ingester owns collection and normalization, and the
-replay runner can write the same cache from a deterministic fixture. The domain
-still consumes plain Prolog facts.
+The adapter reads the **latest cached session** for live timing and the latest
+cached race season for the calendar and championship standings. It does not poll
+OpenF1. It is not a live OpenF1 feed: the ingester owns collection and
+normalization, and the replay runner can write the same cache from a
+deterministic fixture. The domain still consumes plain Prolog facts.
 
 ## Requirements
 
@@ -97,6 +98,8 @@ The adapter reads these ingester tables and columns:
 | `event/4` | `event.lap_number`, `event.category`, `event.flag`, `event.sector`, `event.message` |
 | `track_status/2` | `event.message` containing `SAFETY CAR` or `VIRTUAL SAFETY CAR` |
 | `compound_pace/3` | Baseline dry pace table; the cache stores compound identity, not pace |
+| `live_championship:calendar/1` | `session` rows where `session_type = 'Race'`, grouped by the latest `year` |
+| `live_championship:standings/2` | Final `position` row per driver in every race of the latest `year` |
 
 Session selection uses:
 
@@ -150,7 +153,10 @@ Expected count: 19 tests. The fixture uses a temporary working directory because
 
 ## Limitations
 
-- Only the latest session in the cache is exposed.
+- Live timing exposes only the latest session in the cache.
+- Calendar and standings expose only the latest cached race season.
+- Standings use final classified positions and the standard top-ten points scale;
+  sprint points and fastest-lap points are not applied.
 - `compound_pace/3` is baseline dry pace, not cache-derived.
 - `pit_stop/3` duration is always `0.0`.
 - Overtake details are `overtook(unknown)`; no position-delta inference yet.

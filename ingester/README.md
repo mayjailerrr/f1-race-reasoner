@@ -62,7 +62,7 @@ node dist/cli.js init-db
 | `INGESTER_SOURCE` | `live` | `live` for OpenF1 HTTP, `fixture` for local JSON files. |
 | `OPENF1_BASE_URL` | `https://api.openf1.org/v1` | OpenF1 API base URL. |
 | `OPENF1_SESSION_KEY` | unset | Pin a specific OpenF1 session. |
-| `OPENF1_YEAR` | unset | Select the latest session from a season. |
+| `OPENF1_YEAR` | unset | Select the latest session from a season and cache every session in that season. |
 | `POLL_INTERVAL_SECONDS` | `5` | Delay between successful polls. |
 | `INGESTER_BACKOFF_INITIAL_SECONDS` | `2` | First retry delay after an error. |
 | `INGESTER_BACKOFF_MAX_SECONDS` | `60` | Maximum exponential backoff delay. |
@@ -83,6 +83,11 @@ resets the delay. `poll --once` and `replay` fail fast instead of retrying.
 
 For a historical session, set `INGESTER_CAR_DATA_ENABLED=false` to avoid a large
 first telemetry fetch. Live polling fetches car data incrementally per driver.
+
+When `OPENF1_YEAR` or `--year` is set, the ingester caches every session returned
+by `/v1/sessions` for that year before selecting the latest one for timing. This
+keeps the calendar and championship standings endpoints populated from the same
+SQLite cache.
 
 ## Switching source
 

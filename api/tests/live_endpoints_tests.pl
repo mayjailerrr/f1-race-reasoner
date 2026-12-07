@@ -23,6 +23,56 @@ test(current_session) :-
     get_dict(sessionType, Session, "Race"),
     get_dict(isCancelled, Session, false).
 
+test(calendar_lists_race_sessions_for_the_latest_season) :-
+    get_json('/api/v1/live/calendar', 200, Dict),
+    get_dict(season, Dict, 2024),
+    get_dict(races, Dict, Races),
+    length(Races, 2),
+    Races = [First, Second],
+    get_dict(round, First, 1),
+    get_dict(sessionKey, First, 8998),
+    get_dict(sessionName, First, "Race"),
+    get_dict(round, Second, 2),
+    get_dict(sessionKey, Second, 9001).
+
+test(driver_standings_are_computed_from_final_positions) :-
+    get_json('/api/v1/live/standings?type=driver', 200, Dict),
+    get_dict(season, Dict, 2024),
+    get_dict(type, Dict, "driver"),
+    get_dict(standings, Dict, Rows),
+    length(Rows, 3),
+    Rows = [First, Second, Third],
+    get_dict(position, First, 1),
+    get_dict(driver, First, "norris"),
+    get_dict(team, First, "mclaren"),
+    get_dict(points, First, 25),
+    get_dict(wins, First, 1),
+    get_dict(position, Second, 2),
+    get_dict(driver, Second, "leclerc"),
+    get_dict(points, Second, 18),
+    get_dict(position, Third, 3),
+    get_dict(driver, Third, "sainz"),
+    get_dict(points, Third, 15).
+
+test(constructor_standings_aggregate_driver_points) :-
+    get_json('/api/v1/live/standings?type=constructor', 200, Dict),
+    get_dict(type, Dict, "constructor"),
+    get_dict(standings, Dict, Rows),
+    length(Rows, 2),
+    Rows = [First, Second],
+    get_dict(position, First, 1),
+    get_dict(team, First, "ferrari"),
+    get_dict(points, First, 33),
+    get_dict(position, Second, 2),
+    get_dict(team, Second, "mclaren"),
+    get_dict(points, Second, 25),
+    get_dict(wins, Second, 1).
+
+test(standings_reject_unknown_type) :-
+    get_json('/api/v1/live/standings?type=team', 422, Dict),
+    get_dict(error, Dict, Error),
+    get_dict(code, Error, "VALIDATION_ERROR").
+
 test(timing_board_is_ordered_by_position) :-
     get_json('/api/v1/live/timing', 200, Dict),
     get_dict(timing, Dict, Rows),
@@ -124,6 +174,7 @@ test(stream_client_disconnect_keeps_server_alive) :-
 
 setup_live :-
     live_fixture:setup_live_db,
+    seed_calendar,
     seed_positions,
     start_test_server(3).
 
@@ -133,6 +184,14 @@ cleanup_live :-
     ;   true
     ),
     live_fixture:teardown_live_db.
+
+seed_calendar :-
+    live_db:query(
+        "INSERT INTO session (session_key, meeting_key, year, session_name, session_type, country_name, location, circuit_short_name, date_start, date_end, is_cancelled, source, updated_at) VALUES (8998, 100, 2024, 'Race', 'Race', 'Testland', 'Test City', 'Test Circuit', '2024-01-01T13:00:00+00:00', '2024-01-01T15:00:00+00:00', 0, 'fixture', '2024-01-01T13:00:00+00:00')",
+        _),
+    live_db:query(
+        "INSERT INTO session (session_key, meeting_key, year, session_name, session_type, country_name, location, circuit_short_name, date_start, date_end, is_cancelled, source, updated_at) VALUES (8999, 100, 2024, 'Qualifying', 'Qualifying', 'Testland', 'Test City', 'Test Circuit', '2024-01-01T10:00:00+00:00', '2024-01-01T11:00:00+00:00', 0, 'fixture', '2024-01-01T10:00:00+00:00')",
+        _).
 
 seed_positions :-
     live_db:query(

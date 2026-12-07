@@ -120,6 +120,7 @@ describe("Ingester", () => {
       const stats = await ingester.runOnce();
 
       expect(stats.sessionKey).toBe(9001);
+      expect(countRows(store.db, "session")).toBe(2);
       expect(countRows(store.db, "driver")).toBe(2);
     } finally {
       store.close();

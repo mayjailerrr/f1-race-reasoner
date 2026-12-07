@@ -32,6 +32,8 @@
     handle_explain_penalty_v2/1,
     handle_explain_strategy_v2/1,
     handle_live_session/1,
+    handle_live_calendar/1,
+    handle_live_standings/1,
     handle_live_timing/1,
     handle_live_events/1,
     handle_live_stream/1,
@@ -68,6 +70,7 @@
 :- use_module(views).
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
+:- use_module('../live/live_championship').
 :- use_module(live_stream).
 :- use_module(errors).
 :- use_module(timeouts).
@@ -313,6 +316,25 @@ handle_live_session(Request) :-
                      )
                  )).
 
+handle_live_calendar(Request) :-
+    api_endpoint(Request, [get],
+                 (   (   live_championship:calendar(Calendar)
+                     ->  reply_json_dict(Calendar)
+                     ;   api_error(not_found,
+                                  "No cached race calendar is available.")
+                     )
+                 )).
+
+handle_live_standings(Request) :-
+    api_endpoint(Request, [get],
+                 (   standings_type(Request, Type),
+                     (   live_championship:standings(Type, Standings)
+                     ->  reply_json_dict(Standings)
+                     ;   api_error(not_found,
+                                  "No cached championship standings are available.")
+                     )
+                 )).
+
 handle_live_timing(Request) :-
     api_endpoint(Request, [get],
                  (   (   live_timing:current_session(Session)
@@ -346,6 +368,22 @@ handle_live_stream(Request) :-
     ;   reply_error(405,
                   api_error(bad_request,
                             "HTTP method not allowed for this endpoint."))
+    ).
+
+standings_type(Request, Type) :-
+    (   memberchk(search(Params), Request),
+        memberchk(type=Raw, Params)
+    ->  to_atom(Raw, Atom)
+    ;   Atom = driver
+    ),
+    (   Atom == driver
+    ->  Type = driver
+    ;   Atom == constructor
+    ->  Type = constructor
+    ;   format(string(Message),
+               "Invalid field 'type': expected driver or constructor, got ~w.",
+               [Atom]),
+        api_error(validation_error, Message)
     ).
 
 since_cursor(Request, Cursor) :-

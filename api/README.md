@@ -37,21 +37,31 @@ Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
 The live endpoints always read the ingester SQLite cache and do not use the
 `scenario` selector.
 
-| Method | Path                              | Returns                                      |
-| ------ | --------------------------------- | -------------------------------------------- |
-| GET    | `/api/v1/live/sessions/current`   | Metadata for the latest cached session.      |
-| GET    | `/api/v1/live/timing`             | Current timing board ordered by position.    |
-| GET    | `/api/v1/live/events?since=<id>`  | Race-control events after an opaque cursor.  |
-| GET    | `/api/v1/live/stream`             | SSE stream of session, timing, event, and penalty diffs. |
+| Method | Path                                      | Returns                                      |
+| ------ | ----------------------------------------- | -------------------------------------------- |
+| GET    | `/api/v1/live/sessions/current`           | Metadata for the latest cached session.      |
+| GET    | `/api/v1/live/calendar`                   | Race calendar for the latest cached season.  |
+| GET    | `/api/v1/live/standings?type=<type>`      | Driver or constructor championship standings. |
+| GET    | `/api/v1/live/timing`                     | Current timing board ordered by position.    |
+| GET    | `/api/v1/live/events?since=<id>`          | Race-control events after an opaque cursor.  |
+| GET    | `/api/v1/live/stream`                     | SSE stream of session, timing, event, and penalty diffs. |
 
 ```bash
 curl http://localhost:8080/api/v1/live/sessions/current
+curl http://localhost:8080/api/v1/live/calendar
+curl 'http://localhost:8080/api/v1/live/standings?type=driver'
+curl 'http://localhost:8080/api/v1/live/standings?type=constructor'
 curl http://localhost:8080/api/v1/live/timing
 curl 'http://localhost:8080/api/v1/live/events?since=0'
 curl -N http://localhost:8080/api/v1/live/stream
 ```
 
 `/api/v1/live/sessions/current` returns the session object directly.
+`/api/v1/live/calendar` selects the latest cached race season and returns its
+race sessions in round order. `/api/v1/live/standings` defaults to `type=driver`
+and accepts `driver` or `constructor`; any other value returns
+`422 VALIDATION_ERROR`. Standings are computed from the final classified
+position of each driver in every cached race, using the standard 25-18-15-12-10-8-6-4-2-1 points scale.
 `/api/v1/live/timing` returns the session plus the ordered timing board.
 The `since` cursor is the `cursor` value returned by the previous events
 response. It is an opaque non-negative integer; clients should not derive it
@@ -207,6 +217,7 @@ with `http_open/3`.
 - `views.pl` — pure JSON response builders.
 - `live_stream.pl` — SSE loop, diffing, heartbeats and disconnect handling.
 - `../live/live_timing.pl` — live session, timing and event queries.
+- `../live/live_championship.pl` — cached season calendar and championship standings.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
 - `timeouts.pl` — five-second request budget.
 - `json_codec.pl` — proof-tree and domain-term JSON encoding.

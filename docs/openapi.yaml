@@ -214,6 +214,57 @@ paths:
               schema:
                 $ref: '#/components/schemas/LiveSession'
 
+  /api/v1/live/calendar:
+    get:
+      operationId: getLiveCalendar
+      summary: Get the race calendar for the latest cached season
+      description: |
+        Reads race sessions from the ingester SQLite cache. Rounds are
+        assigned by ascending session start time. Requires cached session
+        data; no OpenF1 network call is made.
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '200':
+          description: Cached race calendar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveCalendarResponse'
+
+  /api/v1/live/standings:
+    get:
+      operationId: getLiveStandings
+      summary: Get championship standings for the latest cached season
+      description: |
+        Computes points from each driver's final classified position in every
+        cached race of the latest season. The standard top-ten scale is used:
+        25-18-15-12-10-8-6-4-2-1. Sprint and fastest-lap points are not applied.
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: Standings table to return. Defaults to driver.
+          schema:
+            type: string
+            enum: [driver, constructor]
+            default: driver
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '200':
+          description: Cached championship standings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveStandingsResponse'
+
   /api/v1/live/timing:
     get:
       operationId: getLiveTiming
@@ -1567,6 +1618,110 @@ components:
           type: [string, 'null']
         updatedAt:
           type: [string, 'null']
+
+    LiveCalendarRace:
+      type: object
+      required:
+        - round
+        - sessionKey
+        - meetingKey
+        - year
+        - sessionName
+        - countryName
+        - location
+        - circuitShortName
+        - dateStart
+        - dateEnd
+        - isCancelled
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        sessionKey:
+          type: integer
+        meetingKey:
+          type: [integer, 'null']
+        year:
+          type: [integer, 'null']
+        sessionName:
+          type: [string, 'null']
+        countryName:
+          type: [string, 'null']
+        location:
+          type: [string, 'null']
+        circuitShortName:
+          type: [string, 'null']
+        dateStart:
+          type: [string, 'null']
+          format: date-time
+        dateEnd:
+          type: [string, 'null']
+          format: date-time
+        isCancelled:
+          type: [boolean, 'null']
+
+    LiveCalendarResponse:
+      type: object
+      required: [season, races]
+      properties:
+        season:
+          type: [integer, 'null']
+        races:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveCalendarRace'
+
+    LiveDriverStanding:
+      type: object
+      required: [position, driver, driverNumber, team, points, wins]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        driver:
+          type: [string, 'null']
+        driverNumber:
+          type: [integer, 'null']
+        team:
+          type: [string, 'null']
+        points:
+          type: number
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+
+    LiveConstructorStanding:
+      type: object
+      required: [position, team, points, wins]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        team:
+          type: [string, 'null']
+        points:
+          type: number
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+
+    LiveStandingsResponse:
+      type: object
+      required: [season, type, standings]
+      properties:
+        season:
+          type: [integer, 'null']
+        type:
+          type: string
+          enum: [driver, constructor]
+        standings:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/LiveDriverStanding'
+              - $ref: '#/components/schemas/LiveConstructorStanding'
 
     LiveTimingRow:
       type: object

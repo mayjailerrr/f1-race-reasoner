@@ -68,6 +68,10 @@
 
 :- http_handler(root(api/v1/live/sessions/current), handle_live_session,
                 [method(*)]).
+:- http_handler(root(api/v1/live/calendar), handle_live_calendar,
+                [method(*)]).
+:- http_handler(root(api/v1/live/standings), handle_live_standings,
+                [method(*)]).
 :- http_handler(root(api/v1/live/timing), handle_live_timing,
                 [method(*)]).
 :- http_handler(root(api/v1/live/events), handle_live_events,

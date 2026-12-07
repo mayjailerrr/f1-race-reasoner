@@ -141,6 +141,9 @@ export class Ingester {
           `OpenF1 has no sessions for year=${this.config.year}`,
         );
       }
+      for (const record of sessions) {
+        this.store.upsertSession(record);
+      }
       return latest(sessions);
     }
 
