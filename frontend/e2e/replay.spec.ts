@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
+import { seasonCalendarResponse } from './catalogue-fixtures'
+
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 const replayURL = 'http://localhost:13001/live'
 
@@ -52,6 +54,13 @@ test.describe('replay mode', () => {
   })
 
   test('shows the circuit map and the replay lap chart', async ({ page }) => {
+    await page.route('**/api/v1/calendar/2024', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(seasonCalendarResponse),
+      }),
+    )
     await page.goto(replayURL)
 
     await expect(page.getByRole('region', { name: 'Circuit map' })).toBeVisible()
@@ -59,7 +68,7 @@ test.describe('replay mode', () => {
       timeout: 30_000,
     })
 
-    await page.goto('http://localhost:13001/')
+    await page.goto('http://localhost:13001/?season=2024&round=16')
 
     await expect(page.getByText(/Replay · Monza/)).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole('heading', { name: 'Replay lap chart' })).toBeVisible()

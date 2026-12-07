@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test'
 
+import { seasonCalendarResponse } from './catalogue-fixtures'
+
 test('scenario selection persists across navigation and reload', async ({ page }) => {
-  await page.goto('/')
+  await page.route('**/api/v1/calendar/2024', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(seasonCalendarResponse),
+    }),
+  )
+  await page.goto('/?season=2024&round=16')
 
   const scenarioSelect = page.getByRole('combobox', { name: /Race scenario/ })
   await expect(scenarioSelect).toContainText('Dry')
@@ -21,7 +30,7 @@ test('scenario selection persists across navigation and reload', async ({ page }
   await expect(page.getByText('Wet scenario')).toBeVisible()
 
   await page.getByRole('link', { name: 'Legality' }).click()
-  await expect(page).toHaveURL(/\/legality$/)
+  await expect(page).toHaveURL(/\/legality\?season=2024&round=16$/)
   await expect(page.getByText('Wet scenario')).toBeVisible()
 
   await page.getByLabel('Driver', { exact: true }).selectOption('leclerc')

@@ -62,7 +62,7 @@ export function CalendarPage() {
           {data.races.length > 0 ? (
             <ol aria-label="Race calendar" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data.races.map((race) => (
-                <RaceCard key={race.sessionKey} race={race} />
+                <RaceCard key={race.sessionKey} race={race} season={data.season} />
               ))}
             </ol>
           ) : (

@@ -1,20 +1,48 @@
 import { Flag } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
-import { useScenario } from '@/app/use-scenario'
+import { useRace } from '@/app/race-context'
 import { useCurrentLiveSession } from '@/features/live/hooks'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
+import { buttonVariants } from '@/shared/components/ui/button'
 import { DriverDetail } from './DriverDetail'
 import { DriverList } from './DriverList'
 import { LapChartPanel } from './LapChartPanel'
 
+function RaceSelectionPrompt() {
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16">
+      <div className="flex max-w-3xl flex-col gap-5 border-l-2 border-red-600 pl-5 sm:pl-7">
+        <div className="flex items-center gap-2 text-sm font-medium text-red-700 dark:text-red-400">
+          <Flag className="size-4" aria-hidden />
+          <code className="font-mono">/race</code>
+        </div>
+        <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Select a race
+        </h1>
+        <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          Choose a season and round from the calendar to inspect drivers, lap times, and tyre
+          stints.
+        </p>
+        <Link to="/calendar" className={buttonVariants({ variant: 'default', size: 'sm' })}>
+          Browse calendar
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 export function RacePage() {
   const [searchParams] = useSearchParams()
   const selectedDriverId = searchParams.get('driver')
-  const { scenario } = useScenario()
+  const { season, round, race, scenario } = useRace()
   const liveSessionQuery = useCurrentLiveSession()
   const replaySession = liveSessionQuery.data?.source === 'replay' ? liveSessionQuery.data : null
   const scenarioOverride = replaySession ? 'live' : undefined
+
+  if (season === null || round === null) {
+    return <RaceSelectionPrompt />
+  }
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
@@ -33,6 +61,15 @@ export function RacePage() {
             <ScenarioBadge scenario={scenario} />
           )}
         </div>
+        {race ? (
+          <p className="text-sm font-medium text-foreground">
+            {race.raceName} · Round {race.round} · {race.circuit}
+          </p>
+        ) : (
+          <p className="text-sm font-medium text-muted-foreground">
+            Season {season} · Round {round}
+          </p>
+        )}
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Select a driver to inspect their lap times and tyre stints from the current race.
         </p>

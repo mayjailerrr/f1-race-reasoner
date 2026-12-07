@@ -1,6 +1,7 @@
 import { AlertTriangle, RefreshCw, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { useRaceSearchParams } from '@/app/race-context'
 import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard } from '@/shared/components/f1'
 import { Button } from '@/shared/components/ui/button'
@@ -60,6 +61,7 @@ function DriverListEmpty() {
 export function DriverList({ selectedDriverId, scenarioOverride }: DriverListProps) {
   const driversQuery = useDrivers(scenarioOverride)
   const drivers = driversQuery.data?.drivers ?? []
+  const raceParams = useRaceSearchParams()
 
   return (
     <section aria-labelledby="drivers-heading" className="flex flex-col gap-4">
@@ -94,7 +96,9 @@ export function DriverList({ selectedDriverId, scenarioOverride }: DriverListPro
         <ul className="flex flex-col gap-2" aria-label="Drivers">
           {drivers.map((driver) => {
             const isSelected = selectedDriverId === driver.driver
-            const detailHref = `/?driver=${encodeURIComponent(driver.driver)}`
+            const detailParams = new URLSearchParams(raceParams)
+            detailParams.set('driver', driver.driver)
+            const detailHref = `/?${detailParams.toString()}`
             const name = driverFullName(driver.driver)
 
             return (

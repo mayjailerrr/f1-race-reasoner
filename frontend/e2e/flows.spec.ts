@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { seasonCalendarResponse } from './catalogue-fixtures'
 import {
   calendarResponse,
   constructorStandingsResponse,
@@ -29,6 +30,16 @@ function findFindallNode(node: ProofNodeJson | null | undefined): ProofNodeJson 
   return undefined
 }
 
+async function mockCatalogue(page: Page) {
+  await page.route('**/api/v1/calendar/2024', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(seasonCalendarResponse),
+    }),
+  )
+}
+
 async function mockChampionship(page: Page) {
   await page.route('**/api/v1/live/calendar', (route) =>
     route.fulfill({
@@ -51,14 +62,15 @@ async function mockChampionship(page: Page) {
 
 test.describe('F1 RaceReasoner flows', () => {
   test('flow 1: loads drivers and shows laps for a selected driver', async ({ page }) => {
-    await page.goto('/')
+    await mockCatalogue(page)
+    await page.goto('/?season=2024&round=16')
 
     await expect(page.getByRole('heading', { name: 'Race', level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Drivers', level: 2 })).toBeVisible()
 
     await page.getByRole('link', { name: /Leclerc/ }).click()
 
-    await expect(page).toHaveURL(/\?driver=leclerc$/)
+    await expect(page).toHaveURL(/driver=leclerc/)
     await expect(page.getByRole('heading', { name: /Leclerc/, level: 2 })).toBeVisible()
 
     const lapsSection = page.getByRole('region', { name: 'Lap times' })

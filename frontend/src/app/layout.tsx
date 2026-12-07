@@ -3,17 +3,25 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { cn } from '@/shared/lib/utils'
 import { navigationItems } from './navigation'
+import { useRace, useRaceSearchParams } from './race-context'
 import { ScenarioSelector } from './scenario-selector'
 import { ThemeToggle } from './theme-toggle'
-import { useScenario } from './use-scenario'
+
+function useRaceQuerySuffix() {
+  const raceParams = useRaceSearchParams()
+  const query = raceParams.toString()
+  return query ? `?${query}` : ''
+}
 
 function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
+  const suffix = useRaceQuerySuffix()
+
   return (
     <>
       {navigationItems.map((item) => (
         <NavLink
           key={item.to}
-          to={item.to}
+          to={`${item.to}${suffix}`}
           end={item.end}
           className={({ isActive }) =>
             cn(
@@ -33,7 +41,8 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function AppLayout() {
-  const { scenario } = useScenario()
+  const { scenario } = useRace()
+  const suffix = useRaceQuerySuffix()
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -47,7 +56,7 @@ export function AppLayout() {
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
         <div className="h-0.5 bg-red-600" />
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
-          <Link to="/" className="group flex items-center gap-2.5">
+          <Link to={`/${suffix}`} className="group flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-md bg-red-600 text-white shadow-sm transition-transform group-hover:-rotate-3">
               <Flag className="size-5" strokeWidth={2.5} aria-hidden />
             </span>

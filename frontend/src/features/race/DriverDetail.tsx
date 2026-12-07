@@ -1,6 +1,7 @@
 import { AlertTriangle, Gauge, Layers, RefreshCw, Timer, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { useRaceSearchParams } from '@/app/race-context'
 import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard, TyreBadge } from '@/shared/components/f1'
 import { driverFullName } from '@/shared/f1/drivers'
@@ -106,6 +107,7 @@ function DriverDetailEmpty() {
 export function DriverDetail({ driverId, scenarioOverride }: DriverDetailProps) {
   const driverQuery = useDriver(driverId ?? undefined, scenarioOverride)
   const lapsQuery = useDriverLaps(driverId ?? undefined, scenarioOverride)
+  const raceParams = useRaceSearchParams()
 
   if (!driverId) {
     return <DriverDetailEmpty />
@@ -151,7 +153,7 @@ export function DriverDetail({ driverId, scenarioOverride }: DriverDetailProps) 
           }
         />
         <Link
-          to="/"
+          to={`/?${raceParams.toString()}`}
           aria-label="Close driver detail"
           className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
         >

@@ -85,7 +85,7 @@ const axeOptions = {
 const pages = [
   {
     name: 'race',
-    path: '/',
+    path: '/?season=2024&round=16',
     ready: () => screen.findByRole('link', { name: /Leclerc/ }),
   },
   {
@@ -229,7 +229,7 @@ describe('page accessibility', { timeout: 15_000 }, () => {
       }),
     )
 
-    renderApp('/')
+    renderApp('/?season=2024&round=16')
 
     await screen.findByRole('figure', {
       name: /Position by lap chart for the top five drivers/,

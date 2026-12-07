@@ -1,13 +1,7 @@
-import { useContext } from 'react'
-
-import { ScenarioContext } from './scenario-context'
+import { useRace } from './race-context'
 
 export function useScenario() {
-  const context = useContext(ScenarioContext)
+  const { scenario, setScenario } = useRace()
 
-  if (!context) {
-    throw new Error('useScenario must be used within ScenarioProvider')
-  }
-
-  return context
+  return { scenario, setScenario }
 }

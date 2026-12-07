@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { seasonCalendarResponse } from './catalogue-fixtures'
 import {
   calendarResponse,
   constructorStandingsResponse,
@@ -9,7 +10,7 @@ import {
 const pages = [
   {
     name: 'race',
-    path: '/',
+    path: '/?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(page.getByRole('link', { name: /Leclerc/ })).toBeVisible()
     },
@@ -73,6 +74,15 @@ const viewports = [
 ]
 
 async function prepare(page: Page, path: string) {
+  if (path.includes('season=2024')) {
+    await page.route('**/api/v1/calendar/2024', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(seasonCalendarResponse),
+      }),
+    )
+  }
   if (path === '/calendar') {
     await page.route('**/api/v1/live/calendar', (route) =>
       route.fulfill({

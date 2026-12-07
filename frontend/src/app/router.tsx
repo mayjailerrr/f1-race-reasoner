@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { Route, createRoutesFromElements, useRoutes } from 'react-router-dom'
 
 import { AppLayout } from './layout'
 import { NotFoundPage } from './pages/not-found'
@@ -10,19 +10,20 @@ import { RacePage } from '@/features/race'
 import { StandingsPage } from '@/features/standings'
 import { StrategyPage } from '@/features/strategy'
 
-export const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <AppLayout />,
-    children: [
-      { index: true, element: <RacePage /> },
-      { path: 'calendar', element: <CalendarPage /> },
-      { path: 'standings', element: <StandingsPage /> },
-      { path: 'legality', element: <LegalityPage /> },
-      { path: 'live', element: <LivePage /> },
-      { path: 'strategy', element: <StrategyPage /> },
-      { path: 'explain', element: <ExplainPage /> },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-])
+const routes = createRoutesFromElements(
+  <Route path="/" element={<AppLayout />}>
+    <Route index element={<RacePage />} />
+    <Route path="race" element={<RacePage />} />
+    <Route path="calendar" element={<CalendarPage />} />
+    <Route path="standings" element={<StandingsPage />} />
+    <Route path="legality" element={<LegalityPage />} />
+    <Route path="live" element={<LivePage />} />
+    <Route path="strategy" element={<StrategyPage />} />
+    <Route path="explain" element={<ExplainPage />} />
+    <Route path="*" element={<NotFoundPage />} />
+  </Route>,
+)
+
+export function AppRoutes() {
+  return useRoutes(routes)
+}

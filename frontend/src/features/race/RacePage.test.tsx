@@ -51,16 +51,28 @@ function replayDriverDetail(driver: string, team: string, totalTime: number) {
   }
 }
 
+const racePath = '/?season=2024&round=16'
+
 describe('RacePage', () => {
   it('renders the driver list', async () => {
     server.use(http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })))
 
-    render(<RacePage />, { wrapper: createTestWrapper() })
+    render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Verstappen/ })).toBeInTheDocument()
     expect(screen.getByText('Ferrari')).toBeInTheDocument()
     expect(screen.getByText('Red Bull')).toBeInTheDocument()
+  })
+
+  it('prompts for a race when no selection is present', () => {
+    render(<RacePage />, { wrapper: createTestWrapper(['/']) })
+
+    expect(screen.getByRole('heading', { name: 'Select a race' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
+      'href',
+      '/calendar',
+    )
   })
 
   it('shows the sprint badge and loads sprint-specific drivers', async () => {
@@ -80,7 +92,7 @@ describe('RacePage', () => {
     )
     window.localStorage.setItem(SCENARIO_STORAGE_KEY, 'sprint')
 
-    render(<RacePage />, { wrapper: createTestWrapper() })
+    render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByText('Sprint scenario')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Sprint Driver/ })).toBeInTheDocument()
@@ -95,7 +107,7 @@ describe('RacePage', () => {
       }),
     )
 
-    const { container } = render(<RacePage />, { wrapper: createTestWrapper() })
+    const { container } = render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
     expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
@@ -116,7 +128,7 @@ describe('RacePage', () => {
       ),
     )
 
-    render(<RacePage />, { wrapper: createTestWrapper() })
+    render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByText('Drivers could not be loaded')).toBeInTheDocument()
     expect(screen.getByText('The race feed is unavailable.')).toBeInTheDocument()
@@ -149,7 +161,7 @@ describe('RacePage', () => {
       }),
     )
 
-    const { container } = render(<RacePage />, { wrapper: createTestWrapper() })
+    const { container } = render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByText('Replay · Monza')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Replay lap chart' })).toBeInTheDocument()
