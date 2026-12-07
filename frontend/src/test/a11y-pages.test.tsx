@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { configure, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { calendarResponse, driverStandingsResponse } from './championship-fixtures'
+import { driverStandingsResponse } from './championship-fixtures'
 import { server } from './msw-server'
 import { renderApp } from './render-app'
 
@@ -148,7 +148,6 @@ describe('page accessibility', { timeout: 15_000 }, () => {
           time: strategies[0]!.totalTime,
         }),
       ),
-      http.get('*/api/v1/live/calendar', () => HttpResponse.json(calendarResponse)),
       http.get('*/api/v1/live/standings', () => HttpResponse.json(driverStandingsResponse)),
     )
   })

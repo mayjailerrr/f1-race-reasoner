@@ -5,8 +5,8 @@ export type NavigationItem = {
 }
 
 export const navigationItems: NavigationItem[] = [
-  { to: '/', label: 'Race', end: true },
   { to: '/calendar', label: 'Calendar' },
+  { to: '/', label: 'Race', end: true },
   { to: '/standings', label: 'Standings' },
   { to: '/legality', label: 'Legality' },
   { to: '/live', label: 'Live' },

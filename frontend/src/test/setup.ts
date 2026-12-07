@@ -3,7 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 
-import { seasonCalendarResponse } from './catalogue-fixtures'
+import { raceDetailResponse, seasonCalendarResponse, seasonsResponse } from './catalogue-fixtures'
 import { server } from './msw-server'
 
 document.documentElement.lang = 'en'
@@ -43,12 +43,14 @@ beforeAll(() => {
 
 beforeEach(() => {
   server.use(
+    http.get('*/api/v1/seasons', () => HttpResponse.json(seasonsResponse)),
     http.get('*/api/v1/calendar/:year', ({ params }) =>
       HttpResponse.json({
         ...seasonCalendarResponse,
         season: Number(params.year),
       }),
     ),
+    http.get('*/api/v1/races/:year/:round', () => HttpResponse.json(raceDetailResponse)),
     http.get('*/api/v1/live/sessions/current', () =>
       HttpResponse.json(
         {

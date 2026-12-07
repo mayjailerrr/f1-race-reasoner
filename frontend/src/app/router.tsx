@@ -2,6 +2,7 @@ import { Route, createRoutesFromElements, useRoutes } from 'react-router-dom'
 
 import { AppLayout } from './layout'
 import { NotFoundPage } from './pages/not-found'
+import { RaceEntryPage } from './pages/race-entry'
 import { CalendarPage } from '@/features/calendar'
 import { ExplainPage } from '@/features/explain'
 import { LegalityPage } from '@/features/legality'
@@ -12,7 +13,7 @@ import { StrategyPage } from '@/features/strategy'
 
 const routes = createRoutesFromElements(
   <Route path="/" element={<AppLayout />}>
-    <Route index element={<RacePage />} />
+    <Route index element={<RaceEntryPage />} />
     <Route path="race" element={<RacePage />} />
     <Route path="calendar" element={<CalendarPage />} />
     <Route path="standings" element={<StandingsPage />} />

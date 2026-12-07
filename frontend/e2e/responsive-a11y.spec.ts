@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { seasonCalendarResponse } from './catalogue-fixtures'
-import {
-  calendarResponse,
-  constructorStandingsResponse,
-  driverStandingsResponse,
-} from './championship-fixtures'
+import { seasonCalendarResponse, seasonsResponse } from './catalogue-fixtures'
+import { constructorStandingsResponse, driverStandingsResponse } from './championship-fixtures'
 
 const pages = [
   {
@@ -84,11 +80,18 @@ async function prepare(page: Page, path: string) {
     )
   }
   if (path === '/calendar') {
-    await page.route('**/api/v1/live/calendar', (route) =>
+    await page.route('**/api/v1/seasons', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(calendarResponse),
+        body: JSON.stringify(seasonsResponse),
+      }),
+    )
+    await page.route('**/api/v1/calendar/2024', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(seasonCalendarResponse),
       }),
     )
   }

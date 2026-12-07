@@ -1,24 +1,51 @@
-import type { CalendarRace } from './hooks'
+import { countryFlag } from '@/shared/f1'
 
-export type RaceStatus = 'completed' | 'upcoming' | 'cancelled'
-
-export function formatRaceTitle(race: CalendarRace): string {
-  const name = race.sessionName?.trim()
-
-  if (name && !/^(race|grand prix)$/i.test(name)) {
-    return name
-  }
-
-  const location = race.location ?? race.countryName
-  return location ? `${location} Grand Prix` : 'Grand Prix'
+const COUNTRY_CODES: Record<string, string> = {
+  Argentina: 'AR',
+  Australia: 'AU',
+  Austria: 'AT',
+  Azerbaijan: 'AZ',
+  Bahrain: 'BH',
+  Belgium: 'BE',
+  Brazil: 'BR',
+  Canada: 'CA',
+  China: 'CN',
+  France: 'FR',
+  Germany: 'DE',
+  Hungary: 'HU',
+  India: 'IN',
+  Italy: 'IT',
+  Japan: 'JP',
+  Korea: 'KR',
+  Malaysia: 'MY',
+  Mexico: 'MX',
+  Monaco: 'MC',
+  Netherlands: 'NL',
+  'New Zealand': 'NZ',
+  Portugal: 'PT',
+  Qatar: 'QA',
+  Russia: 'RU',
+  'Saudi Arabia': 'SA',
+  Singapore: 'SG',
+  'South Africa': 'ZA',
+  'South Korea': 'KR',
+  Spain: 'ES',
+  Sweden: 'SE',
+  Switzerland: 'CH',
+  Turkey: 'TR',
+  'United Arab Emirates': 'AE',
+  'United Kingdom': 'GB',
+  'United States': 'US',
+  'United States of America': 'US',
+  Vietnam: 'VN',
 }
 
-export function formatRaceDate(value: string | null): string {
+export function formatRaceDate(value: string): string {
   if (!value) {
     return 'Date to be confirmed'
   }
 
-  const date = new Date(value)
+  const date = new Date(`${value}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) {
     return value
   }
@@ -27,35 +54,11 @@ export function formatRaceDate(value: string | null): string {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: 'UTC',
   }).format(date)
 }
 
-export function raceStatus(race: CalendarRace): RaceStatus {
-  if (race.isCancelled) {
-    return 'cancelled'
-  }
-
-  const end = race.dateEnd ?? race.dateStart
-  if (!end) {
-    return 'upcoming'
-  }
-
-  const date = new Date(end)
-  if (Number.isNaN(date.getTime())) {
-    return 'upcoming'
-  }
-
-  return date.getTime() <= Date.now() ? 'completed' : 'upcoming'
-}
-
-export function raceStatusLabel(status: RaceStatus): string {
-  if (status === 'completed') {
-    return 'Completed'
-  }
-
-  if (status === 'cancelled') {
-    return 'Cancelled'
-  }
-
-  return 'Upcoming'
+export function countryFlagForName(country: string): string {
+  const code = COUNTRY_CODES[country.trim()]
+  return code ? countryFlag(code) : ''
 }

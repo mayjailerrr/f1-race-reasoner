@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { seasonCalendarResponse } from './catalogue-fixtures'
-import {
-  calendarResponse,
-  constructorStandingsResponse,
-  driverStandingsResponse,
-} from './championship-fixtures'
+import { seasonCalendarResponse, seasonsResponse } from './catalogue-fixtures'
+import { constructorStandingsResponse, driverStandingsResponse } from './championship-fixtures'
 
 type ProofNodeJson = {
   kind: string
@@ -41,11 +37,18 @@ async function mockCatalogue(page: Page) {
 }
 
 async function mockChampionship(page: Page) {
-  await page.route('**/api/v1/live/calendar', (route) =>
+  await page.route('**/api/v1/seasons', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(calendarResponse),
+      body: JSON.stringify(seasonsResponse),
+    }),
+  )
+  await page.route('**/api/v1/calendar/2024', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(seasonCalendarResponse),
     }),
   )
   await page.route('**/api/v1/live/standings**', (route) => {
@@ -136,6 +139,7 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(
       page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Calendar' }),
     ).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Season' })).toHaveValue('2024')
 
     const calendar = page.getByRole('list', { name: 'Race calendar' })
     await expect(calendar.getByRole('listitem')).toHaveCount(24)
@@ -143,7 +147,7 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(calendar.getByRole('listitem').first()).toContainText('Bahrain Grand Prix')
     await expect(calendar.getByRole('listitem').last()).toContainText('Round 24')
     await expect(calendar.getByRole('listitem').last()).toContainText('Abu Dhabi Grand Prix')
-    await expect(calendar.getByText('Cancelled')).toBeVisible()
+    await expect(calendar.getByText('Sprint').first()).toBeVisible()
 
     await page.goto('/standings')
 

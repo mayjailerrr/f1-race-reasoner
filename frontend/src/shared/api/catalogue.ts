@@ -17,8 +17,33 @@ export const seasonCalendarSchema = z.object({
   races: z.array(raceSummarySchema),
 })
 
+export const seasonsSchema = z.object({
+  seasons: z.array(z.number().int().positive()),
+})
+
+export const raceSessionSchema = z.object({
+  name: z.enum([
+    'Practice 1',
+    'Practice 2',
+    'Practice 3',
+    'Sprint Qualifying',
+    'Sprint',
+    'Qualifying',
+    'Race',
+  ]),
+  date: z.string(),
+  time: z.string().nullable(),
+})
+
+export const raceDetailSchema = raceSummarySchema.extend({
+  sessions: z.array(raceSessionSchema),
+})
+
 export type RaceSummary = z.infer<typeof raceSummarySchema>
 export type SeasonCalendar = z.infer<typeof seasonCalendarSchema>
+export type SeasonsResponse = z.infer<typeof seasonsSchema>
+export type RaceSession = z.infer<typeof raceSessionSchema>
+export type RaceDetail = z.infer<typeof raceDetailSchema>
 
 export function useSeasonCalendar(season: number | null) {
   return useQuery({

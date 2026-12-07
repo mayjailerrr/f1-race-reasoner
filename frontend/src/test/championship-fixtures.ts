@@ -1,4 +1,3 @@
-import type { CalendarResponse } from '@/features/calendar'
 import type { ConstructorStanding, DriverStanding } from '@/features/standings'
 
 const raceNames = [
@@ -82,7 +81,7 @@ const circuits = [
   'Yas Marina',
 ]
 
-export const calendarResponse: CalendarResponse = {
+export const calendarResponse = {
   season: 2024,
   races: raceNames.map((name, index) => {
     const dateStart = new Date(Date.UTC(2024, 2, 1 + index * 7, 15, 0, 0))

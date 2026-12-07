@@ -1,34 +1,34 @@
 import { useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
 
+import {
+  raceDetailSchema,
+  seasonsSchema,
+  useSeasonCalendar,
+  type RaceDetail,
+  type RaceSummary,
+  type SeasonCalendar,
+  type SeasonsResponse,
+} from '@/shared/api/catalogue'
 import { fetchJson } from '@/shared/api/client'
 
-const calendarRaceSchema = z.object({
-  round: z.number().int().positive(),
-  sessionKey: z.number().int(),
-  meetingKey: z.number().int().nullable(),
-  year: z.number().int().nullable(),
-  sessionName: z.string().nullable(),
-  countryName: z.string().nullable(),
-  location: z.string().nullable(),
-  circuitShortName: z.string().nullable(),
-  dateStart: z.string().nullable(),
-  dateEnd: z.string().nullable(),
-  isCancelled: z.boolean().nullable(),
-})
+export type { RaceDetail, RaceSummary, SeasonCalendar, SeasonsResponse }
 
-const calendarResponseSchema = z.object({
-  season: z.number().int().nullable(),
-  races: z.array(calendarRaceSchema),
-})
-
-export type CalendarRace = z.infer<typeof calendarRaceSchema>
-export type CalendarResponse = z.infer<typeof calendarResponseSchema>
-
-export function useCalendar() {
+export function useSeasons() {
   return useQuery({
-    queryKey: ['live', 'calendar'],
+    queryKey: ['catalogue', 'seasons'],
+    queryFn: async () => seasonsSchema.parse(await fetchJson<unknown>('/api/v1/seasons')),
+  })
+}
+
+export function useCalendar(year: number | null) {
+  return useSeasonCalendar(year)
+}
+
+export function useRace(year: number | null, round: number | null) {
+  return useQuery({
+    queryKey: ['catalogue', 'race', year, round],
     queryFn: async () =>
-      calendarResponseSchema.parse(await fetchJson<unknown>('/api/v1/live/calendar')),
+      raceDetailSchema.parse(await fetchJson<unknown>(`/api/v1/races/${year}/${round}`)),
+    enabled: year !== null && round !== null,
   })
 }

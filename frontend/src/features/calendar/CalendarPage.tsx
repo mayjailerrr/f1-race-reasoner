@@ -1,8 +1,11 @@
 import { CalendarDays } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
+import { useRace } from '@/app/race-context'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { RaceCard } from './RaceCard'
-import { useCalendar } from './hooks'
+import { SeasonSelector } from './SeasonSelector'
+import { useCalendar, useSeasons } from './hooks'
 
 function CalendarSkeleton() {
   return (
@@ -15,8 +18,26 @@ function CalendarSkeleton() {
 }
 
 export function CalendarPage() {
-  const { data, isPending, isError, error } = useCalendar()
+  const { season: contextSeason } = useRace()
+  const seasonsQuery = useSeasons()
+  const [selectedSeason, setSelectedSeason] = useState<number | null>(contextSeason)
+  const seasons = seasonsQuery.data?.seasons ?? []
+  const latestSeason = seasons.at(-1) ?? null
+  const year = selectedSeason ?? contextSeason ?? latestSeason
+  const calendarQuery = useCalendar(year)
+
+  useEffect(() => {
+    if (contextSeason !== null) {
+      setSelectedSeason(contextSeason)
+    }
+  }, [contextSeason])
+
+  const error = seasonsQuery.error ?? calendarQuery.error
   const message = error instanceof Error ? error.message : 'The race calendar could not be loaded.'
+  const seasonsError = seasonsQuery.isError
+  const calendarError = !seasonsError && calendarQuery.isError
+  const calendarLoading = !seasonsError && year !== null && calendarQuery.isPending
+  const data = calendarQuery.data
 
   return (
     <section
@@ -35,42 +56,58 @@ export function CalendarPage() {
           Calendar
         </h1>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Every race weekend cached from OpenF1, ordered from the first round to the last.
+          Browse a season, choose a race, then inspect its drivers and strategy.
         </p>
       </header>
 
-      {isPending ? <CalendarSkeleton /> : null}
+      {!seasonsError && (seasonsQuery.data || year !== null) ? (
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {data ? `${data.season} season` : year ? `${year} season` : 'Season calendar'}
+            </h2>
+            <p className="font-mono text-xs text-muted-foreground">
+              {data
+                ? `${data.races.length} ${data.races.length === 1 ? 'race' : 'races'}`
+                : 'Loading races…'}
+            </p>
+          </div>
+          <SeasonSelector
+            seasons={seasons}
+            value={year}
+            onChange={setSelectedSeason}
+            disabled={seasonsQuery.isPending}
+          />
+        </div>
+      ) : null}
 
-      {isError ? (
+      {seasonsQuery.isPending || calendarLoading ? <CalendarSkeleton /> : null}
+
+      {seasonsError || calendarError ? (
         <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-5">
           <h2 className="font-medium">Calendar could not be loaded</h2>
           <p className="mt-1 text-sm text-muted-foreground">{message}</p>
         </div>
       ) : null}
 
-      {data ? (
-        <>
-          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b pb-3">
-            <h2 className="text-lg font-semibold tracking-tight">
-              {data.season ? `${data.season} season` : 'Cached season'}
-            </h2>
-            <p className="font-mono text-xs text-muted-foreground">
-              {data.races.length} {data.races.length === 1 ? 'race' : 'races'}
-            </p>
-          </div>
+      {!seasonsError && !calendarError && !calendarLoading && data ? (
+        data.races.length > 0 ? (
+          <ol aria-label="Race calendar" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.races.map((race) => (
+              <RaceCard key={race.round} race={race} season={data.season} />
+            ))}
+          </ol>
+        ) : (
+          <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+            No races are available for this season.
+          </p>
+        )
+      ) : null}
 
-          {data.races.length > 0 ? (
-            <ol aria-label="Race calendar" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.races.map((race) => (
-                <RaceCard key={race.sessionKey} race={race} season={data.season} />
-              ))}
-            </ol>
-          ) : (
-            <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-              No races have been cached yet. Run the ingester with a season selected.
-            </p>
-          )}
-        </>
+      {!seasonsError && !calendarLoading && !data ? (
+        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+          No seasons are available.
+        </p>
       ) : null}
     </section>
   )
