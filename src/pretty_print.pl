@@ -11,7 +11,7 @@
 %%
 %% Example:
 %%   +-- is_legal_lap(leclerc, 32)
-%%       +-- \+ exceeded_track_limits(leclerc, 32)  [not provable]
+%%       +-- \+ exceeded_track_limits(leclerc, 32)  [not provable: all clauses failed]
 %% =====================================================================
 
 :- module(pretty_print, [
@@ -54,9 +54,10 @@ pretty_print(proof((A, B), conj(PA, PB)), Indent) :- !,
     pretty_print(PA, Indent1),
     indent(Indent1), format("~w~n", [B]),
     pretty_print(PB, Indent1).
-pretty_print(proof(\+ G, not_provable(G)), Indent) :- !,
+pretty_print(proof(\+ G, not_provable(G, Reason)), Indent) :- !,
     indent(Indent),
-    format("+-- \\+ ~w  [not provable]~n", [G]).
+    reason_text(Reason, Text),
+    format("+-- \\+ ~w  [not provable: ~w]~n", [G, Text]).
 
 %% pretty_print_subs(+Tree) is det.
 %

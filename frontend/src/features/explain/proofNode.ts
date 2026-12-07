@@ -14,6 +14,7 @@ export type ProofNode = {
   goal: string
   kind: ProofKind
   children: ProofNode[]
+  reason?: NegationReason
 }
 
 export type ProofNodeV2 = {
@@ -33,6 +34,7 @@ export const proofNodeSchema: z.ZodType<ProofNode> = z.lazy(() =>
     goal: z.string(),
     kind: proofKindSchema,
     children: z.array(proofNodeSchema),
+    reason: negationReasonSchema.optional(),
   }),
 )
 
@@ -83,5 +85,9 @@ export function proofNodeBindings(node: ProofTreeNode): Array<[string, string | 
 }
 
 export function proofNodeNegationReason(node: ProofTreeNode): NegationReason | undefined {
-  return isProofNodeV2(node) && node.kind === 'neg' ? node.reason : undefined
+  if (isProofNodeV2(node)) {
+    return node.kind === 'neg' ? node.reason : undefined
+  }
+
+  return node.kind === 'negation' ? node.reason : undefined
 }

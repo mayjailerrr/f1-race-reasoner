@@ -167,6 +167,7 @@ test(proof_to_json_negation) :-
     get_dict(type, Json, rule),
     get_dict(body, Json, Body),
     get_dict(type, Body, negation),
-    get_dict(status, Body, not_provable).
+    get_dict(status, Body, not_provable),
+    get_dict(reason, Body, all_failed).
 
 :- end_tests(api_codec).

@@ -20,6 +20,7 @@
 :- consult('tests/strategy_tests.pl').
 :- consult('tests/strategy_clpfd_tests.pl').
 :- consult('tests/explanation_tests.pl').
+:- consult('tests/explanation_negation_reasons_tests.pl').
 :- consult('tests/explanation_v2_tests.pl').
 :- consult('tests/pretty_print_tests.pl').
 :- consult('tests/pretty_print_subs_tests.pl').

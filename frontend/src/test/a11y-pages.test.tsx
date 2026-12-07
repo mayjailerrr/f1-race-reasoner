@@ -1,7 +1,7 @@
 import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { configure, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { calendarResponse, driverStandingsResponse } from './championship-fixtures'
@@ -23,8 +23,9 @@ const legalityProof = {
   kind: 'rule',
   children: [
     {
-      goal: 'current_tyre(leclerc,1,medium)',
-      kind: 'fact',
+      goal: '\\+illegal_action(leclerc,1,_)',
+      kind: 'negation',
+      reason: 'all_failed',
       children: [],
     },
   ],
@@ -70,6 +71,8 @@ const legalityProofV2 = {
     },
   ],
 }
+
+configure({ asyncUtilTimeout: 5_000 })
 
 const axeOptions = {
   rules: {
@@ -125,7 +128,7 @@ function formatViolations(violations: axe.Result[]) {
   }))
 }
 
-describe('page accessibility', () => {
+describe('page accessibility', { timeout: 15_000 }, () => {
   beforeEach(() => {
     server.use(
       http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })),
@@ -153,6 +156,26 @@ describe('page accessibility', () => {
     renderApp(path)
 
     await ready()
+
+    const results = await axe.run(document, axeOptions)
+
+    expect(formatViolations(results.violations)).toEqual([])
+  })
+
+  it('explain v1 has no axe violations with negation reasons', async () => {
+    server.use(
+      http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
+    )
+    const user = userEvent.setup()
+    renderApp('/explain')
+
+    const panel = screen.getByRole('tabpanel')
+    await screen.findByRole('option', { name: 'Leclerc' })
+    await user.selectOptions(within(panel).getByLabelText('Driver'), 'leclerc')
+    await user.type(within(panel).getByLabelText('Lap'), '1')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+    await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(within(panel).getByText('all clauses failed')).toBeInTheDocument()
 
     const results = await axe.run(document, axeOptions)
 

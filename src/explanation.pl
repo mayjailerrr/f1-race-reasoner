@@ -11,7 +11,7 @@
 %%          | builtin                      % built-in predicate
 %%          | rule(Tree)                   % user rule body
 %%          | conj(Tree, Tree)             % conjunction (A, B)
-%%          | not_provable(Goal)           % negation as failure
+%%          | not_provable(Goal, Reason)   % classified negation as failure
 %%
 %%   proof(Goal, Tree) pairs Goal with the tree that proves it.
 %% =====================================================================
@@ -21,8 +21,8 @@
     solve/3,
     solve_with_subs/2,
     solve_with_subs/3,
+    negation_reason/3,
     explain/2
-    
 ]).
 
 :- use_module('../data/base_scenario').
@@ -132,13 +132,14 @@ solve_subs(M, Goal, OriginalGoal,
     copy_term(Body, OriginalBody),
     solve_subs(Module, Body, OriginalBody, BodyProof, D1).
 
-%% negation_reason(+Context, +Goal, -Reason) is det.
+%% negation_reason(+Goal, +MaxDepth, -Reason) is det.
 %
-%  Convenience wrapper using the default depth budget. Reason is one of
-%  proved, no_clause, all_failed, or depth_exceeded.
+%  Classifies why Goal cannot be proved at MaxDepth in the default
+%  explanation context. Reason is one of proved, no_clause, all_failed,
+%  or depth_exceeded.
 %
-negation_reason(Context, Goal, Reason) :-
-    negation_reason(Context, Goal, 100, Reason).
+negation_reason(Goal, MaxDepth, Reason) :-
+    negation_reason(explanation, Goal, MaxDepth, Reason).
 
 %% negation_reason(+Context, +Goal, +MaxDepth, -Reason) is det.
 %
@@ -148,6 +149,20 @@ negation_reason(Context, Goal, Reason) :-
 %  means a defined predicate was searched but no clause proved Goal.
 %
 negation_reason(Context, Goal, MaxDepth, Reason) :-
+    scoped_goal(Context, Goal, ScopedGoal),
+    (   has_any_clause(ScopedGoal)
+    ->  negation_search_reason(Context, Goal, MaxDepth, Reason)
+    ;   Reason = no_clause
+    ).
+
+scoped_goal(Context, Goal, ScopedGoal) :-
+    (   nonvar(Goal),
+        Goal = _:_
+    ->  ScopedGoal = Goal
+    ;   ScopedGoal = Context:Goal
+    ).
+
+negation_search_reason(Context, Goal, MaxDepth, Reason) :-
     gensym(explanation_depth_flag_, Flag),
     nb_setval(Flag, false),
     (   nb_current(explanation_depth_flags, OldFlags)
@@ -206,9 +221,11 @@ solve_goal(M, (A, B), proof((A, B), conj(PA, PB)), D) :-
     D1 is D - 1,
     solve_goal(M, A, PA, D1),
     solve_goal(M, B, PB, D1).
-solve_goal(M, \+ G, proof(\+ G, not_provable(G)), D) :-
+solve_goal(M, \+ G, proof(\+ G, not_provable(G, Reason)), D) :-
     !,
-    \+ solve_goal(M, G, _, D).
+    scoped_goal(M, G, ScopedGoal),
+    negation_reason(ScopedGoal, D, Reason),
+    Reason \== proved.
 solve_goal(M, Goal, proof(Goal, builtin), _) :-
     resolve_goal(M, Goal, Module, PlainGoal),
     is_builtin_goal(Module, PlainGoal),
@@ -236,7 +253,11 @@ solve_goal(M, Goal, proof(Goal, rule(BodyProof)), D) :-
 resolve_goal(Context, Goal, Module, PlainGoal) :-
     (   nonvar(Goal),
         Goal = M0:Plain0
-    ->  Module = M0,
+    ->  (   predicate_property(M0:Plain0, imported_from(Def)),
+            module_property(Def, class(user))
+        ->  Module = Def
+        ;   Module = M0
+        ),
         PlainGoal = Plain0
     ;   (   predicate_property(Context:Goal, imported_from(Def)),
             module_property(Def, class(user))
@@ -267,6 +288,24 @@ is_builtin_goal(Context, Goal) :-
 %
 has_clause(Goal) :-
     catch(clause(Goal, _), _, fail).
+
+%% has_any_clause(+Goal) is semidet.
+%
+%  True if the predicate named by Goal has at least one clause in its
+%  defining module. The head is generalized so a defined predicate is
+%  detected even when no clause matches the concrete arguments. Undefined
+%  predicates fail without throwing an existence error.
+%
+has_any_clause(Goal) :-
+    catch(
+        (   resolve_goal(explanation, Goal, Module, PlainGoal),
+            functor(PlainGoal, Name, Arity),
+            functor(Head, Name, Arity),
+            clause(Module:Head, _)
+        ),
+        _,
+        fail
+    ).
 
 %% explain(+Goal, -Explanation) is det.
 %

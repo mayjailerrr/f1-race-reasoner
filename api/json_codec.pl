@@ -161,7 +161,8 @@ strategy_compound(Raw, Compound) :-
 %
 %  Converts a proof/2 tree into a flat node of the form
 %  {goal: Text, kind: Kind, children: Children}. Kind is one of fact,
-%  builtin, rule, conjunction or negation.
+%  builtin, rule, conjunction or negation. Negation nodes also carry a
+%  reason field: no_clause, all_failed, or depth_exceeded.
 %
 proof_tree_to_json(true, Json) :-
     !,
@@ -185,10 +186,10 @@ proof_tree_to_json(proof((A, B), conj(ProofA, ProofB)), Json) :-
     proof_tree_to_json(ProofA, JsonA),
     proof_tree_to_json(ProofB, JsonB),
     Json = _{goal: Text, kind: conjunction, children: [JsonA, JsonB]}.
-proof_tree_to_json(proof(\+ Goal, not_provable(Goal)), Json) :-
+proof_tree_to_json(proof(\+ Goal, not_provable(Goal, Reason)), Json) :-
     !,
     goal_text(\+ Goal, Text),
-    Json = _{goal: Text, kind: negation, children: []}.
+    Json = _{goal: Text, kind: negation, children: [], reason: Reason}.
 
 %% proof_tree_from_json(+Json, -Tree) is semidet.
 %
@@ -205,23 +206,36 @@ proof_tree_from_json(Json0, Tree) :-
     is_list(Children),
     text_atom(RawKind, Kind),
     text_to_term(RawGoal, Goal),
-    proof_tree_from_json(Kind, Goal, Children, Tree).
+    proof_tree_reason(Json, Kind, Reason),
+    proof_tree_from_json(Kind, Goal, Reason, Children, Tree).
 
-proof_tree_from_json(fact, true, [], true) :-
+proof_tree_reason(Json, negation, Reason) :-
+    !,
+    get_dict(reason, Json, RawReason),
+    text_atom(RawReason, Reason),
+    negation_reason_atom(Reason).
+proof_tree_reason(_, _, none).
+
+negation_reason_atom(no_clause).
+negation_reason_atom(all_failed).
+negation_reason_atom(depth_exceeded).
+
+proof_tree_from_json(fact, true, none, [], true) :-
     !.
-proof_tree_from_json(fact, Goal, [], proof(Goal, fact)) :-
+proof_tree_from_json(fact, Goal, none, [], proof(Goal, fact)) :-
     !.
-proof_tree_from_json(builtin, Goal, [], proof(Goal, builtin)) :-
+proof_tree_from_json(builtin, Goal, none, [], proof(Goal, builtin)) :-
     !.
-proof_tree_from_json(rule, Goal, [Child], proof(Goal, rule(Body))) :-
+proof_tree_from_json(rule, Goal, none, [Child], proof(Goal, rule(Body))) :-
     !,
     proof_tree_from_json(Child, Body).
-proof_tree_from_json(conjunction, Goal, [Left, Right],
+proof_tree_from_json(conjunction, Goal, none, [Left, Right],
                      proof(Goal, conj(ProofLeft, ProofRight))) :-
     !,
     proof_tree_from_json(Left, ProofLeft),
     proof_tree_from_json(Right, ProofRight).
-proof_tree_from_json(negation, Ground, [], proof(\+ Goal, not_provable(Goal))) :-
+proof_tree_from_json(negation, Ground, Reason, [],
+                     proof(\+ Goal, not_provable(Goal, Reason))) :-
     !,
     Ground = (\+ Goal).
 
@@ -324,10 +338,13 @@ proof_to_json(proof((A, B), conj(PA, PB)), Json) :-
              right: TextB,
              leftProof: JsonA,
              rightProof: JsonB}.
-proof_to_json(proof(\+ G, not_provable(G)), Json) :-
+proof_to_json(proof(\+ G, not_provable(G, Reason)), Json) :-
     !,
     goal_text(G, Text),
-    Json = _{type: negation, goal: Text, status: not_provable}.
+    Json = _{type: negation,
+             goal: Text,
+             status: not_provable,
+             reason: Reason}.
 proof_to_json(Tree, Json) :-
     goal_text(Tree, Text),
     Json = _{type: unknown, term: Text}.

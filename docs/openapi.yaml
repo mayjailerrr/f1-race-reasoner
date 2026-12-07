@@ -1244,6 +1244,9 @@ components:
         status:
           type: string
           enum: [not_provable]
+        reason:
+          type: string
+          enum: [no_clause, all_failed, depth_exceeded]
         body:
           $ref: '#/components/schemas/ProofNode'
         left:
@@ -1311,6 +1314,9 @@ components:
         kind:
           type: string
           enum: [fact, builtin, rule, conjunction, negation]
+        reason:
+          type: string
+          enum: [no_clause, all_failed, depth_exceeded]
         children:
           type: array
           items:

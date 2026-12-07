@@ -61,6 +61,21 @@ const v2ProofTree: ProofNodeV2 = {
   ],
 }
 
+const v1ReasonTree: ProofNode = {
+  goal: 'negation_reasons',
+  kind: 'rule',
+  children: [
+    { goal: '\\+missing_predicate', kind: 'negation', reason: 'no_clause', children: [] },
+    { goal: '\\+driver(nobody,A)', kind: 'negation', reason: 'all_failed', children: [] },
+    {
+      goal: '\\+legal_strategy(leclerc,[soft])',
+      kind: 'negation',
+      reason: 'depth_exceeded',
+      children: [],
+    },
+  ],
+}
+
 const v2ReasonTree: ProofNodeV2 = {
   originalGoal: 'negation_reasons',
   boundGoal: 'negation_reasons',
@@ -131,6 +146,14 @@ describe('ProofTree', () => {
 
   it('renders a distinct label for every v2 negation reason', () => {
     render(<ProofTree tree={v2ReasonTree} />)
+
+    expect(screen.getByText('no clause')).toHaveAttribute('data-reason', 'no_clause')
+    expect(screen.getByText('all clauses failed')).toHaveAttribute('data-reason', 'all_failed')
+    expect(screen.getByText('depth exceeded')).toHaveAttribute('data-reason', 'depth_exceeded')
+  })
+
+  it('renders a distinct label for every v1 negation reason', () => {
+    render(<ProofTree tree={v1ReasonTree} />)
 
     expect(screen.getByText('no clause')).toHaveAttribute('data-reason', 'no_clause')
     expect(screen.getByText('all clauses failed')).toHaveAttribute('data-reason', 'all_failed')

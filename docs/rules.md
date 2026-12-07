@@ -178,10 +178,12 @@ as data via `clause/2`. The implementation is deliberately minimal:
   `call/1` in the fallback clause, so the cut fires normally during
   execution, but the proof tree does not show *where* the cut fired.
   This is documented in the module header and is a known limitation.
-- **Negation is shallow.** `\+ G` is recorded as
-  `not_provable(G)` after a single depth-bounded search for `G`. The
-  tree does not explain *why* `G` failed (there may be many failing
-  subgoals).
+- **Negation is classified, not fully explained.** `\+ G` is recorded as
+  `not_provable(G, Reason)`. `Reason` distinguishes `no_clause` (the
+  predicate has no definition), `all_failed` (clauses exist but none
+  proved `G`), and `depth_exceeded` (the depth budget ran out). The
+  `all_failed` case does not identify which subgoal failed; full why-not
+  proofs remain out of scope.
 - **Built-ins are opaque.** A goal is treated as a built-in when it
   is imported from a system/library module or has no accessible user
   clause. Built-ins are executed via `call/1` and tagged `[builtin]`

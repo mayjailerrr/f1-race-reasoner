@@ -37,9 +37,9 @@ const NEGATION_REASON_STYLES: Record<NegationReason, string> = {
   no_clause:
     'bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300 dark:ring-slate-400/25',
   all_failed:
-    'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300 dark:ring-amber-400/25',
+    'bg-zinc-500/10 text-zinc-700 ring-zinc-500/20 dark:text-zinc-300 dark:ring-zinc-400/25',
   depth_exceeded:
-    'bg-fuchsia-600/10 text-fuchsia-700 ring-fuchsia-600/20 dark:text-fuchsia-300 dark:ring-fuchsia-400/25',
+    'bg-stone-500/10 text-stone-700 ring-stone-500/20 dark:text-stone-300 dark:ring-stone-400/25',
 }
 
 const NEGATION_REASON_LABELS: Record<NegationReason, string> = {

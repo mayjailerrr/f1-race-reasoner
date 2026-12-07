@@ -72,7 +72,10 @@ test(legality_explain_success) :-
     get_dict(proofTree, Dict, ProofTree),
     ProofTree \== null,
     get_dict(goal, ProofTree, Goal),
-    sub_string(Goal, _, _, _, "fully_legal_lap(verstappen,1)").
+    sub_string(Goal, _, _, _, "fully_legal_lap(verstappen,1)"),
+    get_dict(children, ProofTree, [Child]),
+    get_dict(kind, Child, "negation"),
+    get_dict(reason, Child, "all_failed").
 
 %% ---------------------------------------------------------------------
 %% Strategy explanations

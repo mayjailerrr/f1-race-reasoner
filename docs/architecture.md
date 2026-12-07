@@ -187,8 +187,10 @@ consequences are:
 
 - **Cut is not interpreted.** Cuts execute correctly, but the proof tree does
   not show where the cut fired.
-- **Negation is shallow.** `\+ G` becomes `not_provable(G)`; the tree does not
-  explain every failing subgoal.
+- **Negation is classified, not fully explained.** `\+ G` becomes
+  `not_provable(G, Reason)` with `no_clause`, `all_failed`, or
+  `depth_exceeded`. The `all_failed` case does not identify the failing
+  subgoal; full why-not proofs remain out of scope.
 - **Built-ins are opaque.** Built-ins, including `findall/3`, are tagged and
   executed but not expanded. Consequently the API can explain
   `legal_strategy/2`, but not the internal enumeration behind

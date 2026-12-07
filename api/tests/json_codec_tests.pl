@@ -6,6 +6,7 @@
 %% =====================================================================
 
 :- use_module(library(http/json)).
+:- use_module(library(lists), [member/2]).
 :- use_module('../../api/json_codec').
 :- use_module('../../src/explanation').
 
@@ -136,13 +137,27 @@ test(proof_tree_conjunction_roundtrip) :-
     DecodedTree == Tree.
 
 test(proof_tree_negation_roundtrip) :-
-    Tree = proof(\+ foo, not_provable(foo)),
+    Tree = proof(\+ foo, not_provable(foo, all_failed)),
     proof_tree_to_json(Tree, Json),
     get_dict(kind, Json, negation),
     get_dict(children, Json, []),
+    get_dict(reason, Json, all_failed),
     roundtrip(Json, Decoded),
     proof_tree_from_json(Decoded, DecodedTree),
     DecodedTree == Tree.
+
+test(proof_tree_negation_reason_roundtrip) :-
+    forall(
+        member(Reason, [no_clause, all_failed, depth_exceeded]),
+        (   Tree = proof(\+ foo, not_provable(foo, Reason)),
+            proof_tree_to_json(Tree, Json),
+            get_dict(kind, Json, negation),
+            get_dict(reason, Json, Reason),
+            roundtrip(Json, Decoded),
+            proof_tree_from_json(Decoded, DecodedTree),
+            DecodedTree == Tree
+        )
+    ).
 
 test(proof_tree_from_solve_roundtrip) :-
     once(solve(penalty(leclerc, 3, _), Tree)),
@@ -164,6 +179,10 @@ test(proof_tree_malformed_fails) :-
     \+ proof_tree_from_json(_{goal: "foo(", kind: fact, children: []}, _),
     \+ proof_tree_from_json(_{goal: "foo", kind: rule, children: []}, _),
     \+ proof_tree_from_json(_{goal: "foo", kind: fact,
-                              children: not_a_list}, _).
+                              children: not_a_list}, _),
+    \+ proof_tree_from_json(_{goal: "\\+foo", kind: negation,
+                              children: []}, _),
+    \+ proof_tree_from_json(_{goal: "\\+foo", kind: negation,
+                              children: [], reason: bogus}, _).
 
 :- end_tests(json_codec).

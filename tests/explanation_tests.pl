@@ -22,7 +22,8 @@ test(solve_negation) :-
     solve(is_legal_lap(leclerc, 32),
           proof(is_legal_lap(leclerc, 32),
                 rule(proof(\+ exceeded_track_limits(leclerc, 32),
-                            not_provable(exceeded_track_limits(leclerc, 32)))))).
+                            not_provable(exceeded_track_limits(leclerc, 32),
+                                         all_failed))))).
 
 % Test 4: solve/2 fails for an unprovable goal.
 test(solve_unprovable) :-
