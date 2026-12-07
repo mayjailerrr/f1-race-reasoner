@@ -1,21 +1,22 @@
-import type { Config, Client, JsonRecord, Logger, RunStats } from "./types";
-import type { Store } from "./store";
+import type { Config, JsonRecord, Logger } from "../types";
+import type { Store } from "../store";
+import type { OpenF1Api, OpenF1RunStats } from "./types";
 
-export class IngesterError extends Error {
+export class OpenF1IngesterError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "IngesterError";
+    this.name = "OpenF1IngesterError";
   }
 }
 
-export class Ingester {
-  private readonly client: Client;
+export class OpenF1Ingester {
+  private readonly client: OpenF1Api;
   private readonly store: Store;
   private readonly config: Config;
   private readonly logger: Logger;
   private sessionKey: number | null = null;
 
-  constructor(client: Client, store: Store, config: Config, logger: Logger) {
+  constructor(client: OpenF1Api, store: Store, config: Config, logger: Logger) {
     this.client = client;
     this.store = store;
     this.config = config;
@@ -39,7 +40,7 @@ export class Ingester {
     return sessionKey;
   }
 
-  async runOnce(): Promise<RunStats> {
+  async runOnce(): Promise<OpenF1RunStats> {
     const sessionKey = await this.prepare();
     this.store.begin();
     try {
@@ -59,7 +60,7 @@ export class Ingester {
       const eventCount = this.store.upsertEvents(sessionKey, events);
 
       let carDataCount = 0;
-      if (this.config.carDataEnabled) {
+      if (this.config.openF1CarDataEnabled) {
         for (const driver of drivers) {
           const driverNumber = intOrNull(driver.driver_number);
           if (driverNumber === null) {
@@ -123,12 +124,12 @@ export class Ingester {
   }
 
   private async resolveSession(): Promise<JsonRecord> {
-    if (this.config.sessionKey !== null) {
-      const sessions = await this.client.sessions(this.config.sessionKey);
+    if (this.config.openF1SessionKey !== null) {
+      const sessions = await this.client.sessions(this.config.openF1SessionKey);
       const session = sessions[0];
       if (!session) {
-        throw new IngesterError(
-          `OpenF1 has no session with session_key=${this.config.sessionKey}`,
+        throw new OpenF1IngesterError(
+          `OpenF1 has no session with session_key=${this.config.openF1SessionKey}`,
         );
       }
       return session;
@@ -137,7 +138,7 @@ export class Ingester {
     if (this.config.year !== null) {
       const sessions = await this.client.sessions(null, this.config.year);
       if (sessions.length === 0) {
-        throw new IngesterError(
+        throw new OpenF1IngesterError(
           `OpenF1 has no sessions for year=${this.config.year}`,
         );
       }
@@ -151,7 +152,7 @@ export class Ingester {
   }
 }
 
-function summary(stats: RunStats): string {
+function summary(stats: OpenF1RunStats): string {
   return (
     `session=${stats.sessionKey} drivers=${stats.drivers} laps=${stats.laps} ` +
     `positions=${stats.positions} stints=${stats.stints} events=${stats.events} ` +
@@ -182,7 +183,7 @@ function limitReached(attempts: number, maxPolls: number | null): boolean {
 function requiredInt(record: JsonRecord, key: string): number {
   const value = intOrNull(record[key]);
   if (value === null) {
-    throw new IngesterError(
+    throw new OpenF1IngesterError(
       `session record is missing required integer field ${key}`,
     );
   }

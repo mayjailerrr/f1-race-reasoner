@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { OpenF1Client } from "../src/openf1";
-import type { Transport } from "../src/openf1";
+import { OpenF1Client } from "../src/openf1/client";
+import type { Transport } from "../src/openf1/types";
 
 describe("OpenF1Client", () => {
   it("uses the latest session key", async () => {

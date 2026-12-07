@@ -19,6 +19,20 @@ fixtures/replay are the offline path; OpenF1 remains available behind
 `INGESTER_SOURCE=live` but is deferred (authenticated OpenF1 support is a
 separate issue).
 
+## Module layout
+
+- `src/openf1/` — optional OpenF1 adapter: HTTP client, polling ingester,
+  OpenF1-shaped fixture client, and adapter types.
+- `src/jolpica/` — default historical adapter: paginated client, mapping layer,
+  season-snapshot ingester, and Ergast response types.
+- `src/replay_session.ts` — deterministic timed replay over a fixture.
+- `src/db.ts`, `src/store.ts` — shared SQLite schema and upserts.
+- `src/config.ts`, `src/types.ts` — runtime configuration and shared types.
+- `src/cli.ts` — composition root that dispatches to the selected source.
+
+The source-specific modules do not import each other. Shared code lives at the
+`src/` root and only speaks in SQLite records, not in source API shapes.
+
 ## Why TypeScript
 
 The repository already uses TypeScript, ESLint, and npm for the frontend. The
@@ -223,18 +237,18 @@ calls an external API, so it is safe for CI and offline development.
 ## Schema and data flow
 
 ```text
-Jolpica-F1 / OpenF1 / fixture JSON     replay fixture JSON
-                 |                             |
-                 v                             v
-      Source client / FixtureClient   replay_session timeline
-                 |                             |
-                 +--------------+--------------+
-                                v
-                   JolpicaIngester / Ingester
-                       + Store upserts
-                                |
-                                v
-                             cache.db
+Jolpica-F1 / OpenF1 / fixtures       replay fixture JSON
+              |                              |
+              v                              v
+ source client / OpenF1FixtureClient   replay_session timeline
+              |                              |
+              +--------------+---------------+
+                             v
+             JolpicaIngester / OpenF1Ingester
+                   + Store upserts
+                             |
+                             v
+                          cache.db
 ```
 
 See [SCHEMA.md](SCHEMA.md) for every table, key, and normalization rule.

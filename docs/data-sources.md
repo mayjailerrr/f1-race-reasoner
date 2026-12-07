@@ -77,8 +77,8 @@ This section distinguishes the decision from the code that exists today:
 | Area | Current state |
 | :--- | :--- |
 | Jolpica adapter | Implemented in `ingester/src/jolpica/`; selected by `INGESTER_SOURCE=jolpica`, which is the default. `poll --year YEAR` ingests the latest three completed races. `JOLPICA_BASE_URL` defaults to `https://api.jolpi.ca`. |
-| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/fixture.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. |
-| OpenF1 adapter | Implemented in `ingester/src/openf1.ts`; selected by `INGESTER_SOURCE=live`. It is optional and deferred: the current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
+| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/openf1/fixture_client.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. |
+| OpenF1 adapter | Implemented in `ingester/src/openf1/`; selected by `INGESTER_SOURCE=live`. It is optional and deferred: the current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
 | Source selector | `INGESTER_SOURCE` accepts `jolpica` (default), `live` (optional OpenF1), and `fixture` (offline fixtures). Jolpica runs one bounded snapshot; OpenF1 keeps its polling behaviour. |
 
 ## 6. Traceability

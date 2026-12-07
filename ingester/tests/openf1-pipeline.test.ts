@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { loadConfig, validateConfig } from "../src/config";
 import { initDb } from "../src/db";
-import { FixtureClient } from "../src/fixture";
-import { Ingester } from "../src/pipeline";
+import { OpenF1FixtureClient } from "../src/openf1/fixture_client";
+import { OpenF1Ingester } from "../src/openf1/ingester";
+import type { OpenF1Api } from "../src/openf1/types";
 import { Store } from "../src/store";
-import type { Client, Config } from "../src/types";
+import type { Config } from "../src/types";
 import {
   FIXTURES,
   countRows,
@@ -18,7 +19,7 @@ import {
 function makeIngester(
   dir: string,
   overrides: Partial<Config> = {},
-): { ingester: Ingester; store: Store } {
+): { ingester: OpenF1Ingester; store: Store } {
   const config: Config = {
     ...loadConfig({}),
     source: "fixture",
@@ -31,8 +32,8 @@ function makeIngester(
   };
   validateConfig(config);
   const store = new Store(initDb(config.dbPath), config.source);
-  const ingester = new Ingester(
-    new FixtureClient(FIXTURES),
+  const ingester = new OpenF1Ingester(
+    new OpenF1FixtureClient(FIXTURES),
     store,
     config,
     silentLogger,
@@ -40,7 +41,7 @@ function makeIngester(
   return { ingester, store };
 }
 
-describe("Ingester", () => {
+describe("OpenF1Ingester", () => {
   it("ingests the latest session", async () => {
     const dir = makeTempDir();
     const { ingester, store } = makeIngester(dir);
@@ -95,7 +96,7 @@ describe("Ingester", () => {
 
   it("honors an explicit session key", async () => {
     const dir = makeTempDir();
-    const { ingester, store } = makeIngester(dir, { sessionKey: 9000 });
+    const { ingester, store } = makeIngester(dir, { openF1SessionKey: 9000 });
     try {
       const stats = await ingester.runOnce();
 
@@ -154,7 +155,7 @@ describe("Ingester", () => {
       backoffMaxSeconds: 0.02,
       maxPolls: 2,
     };
-    const base = new FixtureClient(FIXTURES);
+    const base = new OpenF1FixtureClient(FIXTURES);
     let calls = 0;
     const flaky = new Proxy(base, {
       get(target, property, receiver) {
@@ -170,8 +171,8 @@ describe("Ingester", () => {
         const value = Reflect.get(target, property, receiver);
         return typeof value === "function" ? value.bind(target) : value;
       },
-    }) as Client;
-    const ingester = new Ingester(flaky, store, config, silentLogger);
+    }) as OpenF1Api;
+    const ingester = new OpenF1Ingester(flaky, store, config, silentLogger);
 
     try {
       await ingester.runForever(new AbortController().signal);
@@ -191,7 +192,7 @@ describe("Ingester", () => {
       ...loadConfig({}),
       source: "live",
       dbPath: join(dir, "cache.db"),
-      sessionKey: 1,
+      openF1SessionKey: 1,
       once: true,
     };
     const store = new Store(initDb(config.dbPath), config.source);
@@ -200,8 +201,8 @@ describe("Ingester", () => {
       drivers: async () => {
         throw new Error("boom");
       },
-    } as unknown as Client;
-    const ingester = new Ingester(broken, store, config, silentLogger);
+    } as unknown as OpenF1Api;
+    const ingester = new OpenF1Ingester(broken, store, config, silentLogger);
 
     try {
       await expect(

@@ -2,16 +2,25 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { statSync } from "node:fs";
 
-import { OpenF1Error } from "./openf1";
-import type { Client, JsonRecord } from "./types";
+import type { JsonRecord } from "../types";
+import type { OpenF1Api } from "./types";
 
-export class FixtureClient implements Client {
+export class OpenF1FixtureError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OpenF1FixtureError";
+  }
+}
+
+export class OpenF1FixtureClient implements OpenF1Api {
   readonly fixtureDir: string;
 
   constructor(fixtureDir: string) {
     this.fixtureDir = fixtureDir;
     if (!statSync(fixtureDir, { throwIfNoEntry: false })?.isDirectory()) {
-      throw new OpenF1Error(`Fixture directory does not exist: ${fixtureDir}`);
+      throw new OpenF1FixtureError(
+        `Fixture directory does not exist: ${fixtureDir}`,
+      );
     }
   }
 
@@ -35,7 +44,7 @@ export class FixtureClient implements Client {
   async latestSession(): Promise<JsonRecord> {
     const records = await this.read("sessions.json");
     if (records.length === 0) {
-      throw new OpenF1Error("Fixture sessions.json is empty");
+      throw new OpenF1FixtureError("Fixture sessions.json is empty");
     }
     return latest(records);
   }
@@ -102,7 +111,7 @@ export class FixtureClient implements Client {
       throw error;
     }
     if (!Array.isArray(payload)) {
-      throw new OpenF1Error(`Fixture ${path} must contain a JSON list`);
+      throw new OpenF1FixtureError(`Fixture ${path} must contain a JSON list`);
     }
     return payload.filter(isRecord);
   }

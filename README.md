@@ -109,7 +109,7 @@ F1-RaceReasoner/
 │   ├── e2e/                    # Playwright browser flows
 │   └── README.md               # Frontend-specific commands
 ├── ingester/                   # Source-agnostic → SQLite ingestion service (extension)
-│   ├── src/                    # Client, store, pipeline, replay, and CLI
+│   ├── src/                    # Jolpica/OpenF1/replay adapters, store, and CLI
 │   ├── fixtures/               # Offline OpenF1-compatible JSON fixtures
 │   ├── replay/                 # Replay runner wrapper and bundled fixtures
 │   ├── tests/                  # Fixture-based Vitest suite

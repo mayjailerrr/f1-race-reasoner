@@ -2,11 +2,11 @@ import { parseArgs } from "node:util";
 
 import { ConfigError, loadConfig, validateConfig } from "./config";
 import { initDb } from "./db";
-import { FixtureClient } from "./fixture";
 import { JolpicaClient } from "./jolpica/client";
 import { JolpicaIngester } from "./jolpica/ingester";
-import { OpenF1Client } from "./openf1";
-import { Ingester } from "./pipeline";
+import { OpenF1Client } from "./openf1/client";
+import { OpenF1FixtureClient } from "./openf1/fixture_client";
+import { OpenF1Ingester } from "./openf1/ingester";
 import { runReplaySessionFromEnv } from "./replay_session";
 import { Store } from "./store";
 import type { Config, Logger, Source } from "./types";
@@ -99,7 +99,7 @@ function configFor(
     overrides.dbPath = values.db;
   }
   if (typeof values["session-key"] === "string") {
-    overrides.sessionKey = parseIntOption(
+    overrides.openF1SessionKey = parseIntOption(
       values["session-key"],
       "--session-key",
     );
@@ -181,9 +181,9 @@ async function run(config: Config): Promise<number> {
     store = new Store(initDb(config.dbPath), config.source);
     const client =
       config.source === "fixture"
-        ? new FixtureClient(config.fixtureDir)
-        : new OpenF1Client({ baseUrl: config.baseUrl });
-    const ingester = new Ingester(client, store, config, logger);
+        ? new OpenF1FixtureClient(config.fixtureDir)
+        : new OpenF1Client({ baseUrl: config.openF1BaseUrl });
+    const ingester = new OpenF1Ingester(client, store, config, logger);
     await ingester.runForever(controller.signal);
     return 0;
   } catch (error) {

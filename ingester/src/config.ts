@@ -1,6 +1,6 @@
 import type { Config, Source } from "./types";
 
-export const DEFAULT_BASE_URL = "https://api.openf1.org/v1";
+export const DEFAULT_OPENF1_BASE_URL = "https://api.openf1.org/v1";
 export const DEFAULT_JOLPICA_BASE_URL = "https://api.jolpi.ca";
 
 const VALID_SOURCES: Source[] = ["jolpica", "live", "fixture"];
@@ -27,9 +27,12 @@ export function loadConfig(
     .toLowerCase() as Source;
   const config: Config = {
     source,
-    baseUrl: (env.OPENF1_BASE_URL ?? DEFAULT_BASE_URL).trim(),
+    openF1BaseUrl: (env.OPENF1_BASE_URL ?? DEFAULT_OPENF1_BASE_URL).trim(),
     jolpicaBaseUrl: (env.JOLPICA_BASE_URL ?? DEFAULT_JOLPICA_BASE_URL).trim(),
-    sessionKey: optionalInt(env.OPENF1_SESSION_KEY, "OPENF1_SESSION_KEY"),
+    openF1SessionKey: optionalInt(
+      env.OPENF1_SESSION_KEY,
+      "OPENF1_SESSION_KEY",
+    ),
     year:
       optionalInt(env.JOLPICA_YEAR, "JOLPICA_YEAR") ??
       optionalInt(env.OPENF1_YEAR, "OPENF1_YEAR"),
@@ -50,7 +53,7 @@ export function loadConfig(
     ),
     dbPath: (env.INGESTER_DB_PATH ?? "cache.db").trim(),
     fixtureDir: (env.INGESTER_FIXTURE_DIR ?? "fixtures").trim(),
-    carDataEnabled: boolValue(
+    openF1CarDataEnabled: boolValue(
       env.INGESTER_CAR_DATA_ENABLED,
       true,
       "INGESTER_CAR_DATA_ENABLED",
@@ -70,7 +73,7 @@ export function validateConfig(config: Config): void {
       `INGESTER_SOURCE must be one of ${VALID_SOURCES.join(", ")}`,
     );
   }
-  if (!config.baseUrl) {
+  if (!config.openF1BaseUrl) {
     throw new ConfigError("OPENF1_BASE_URL must not be empty");
   }
   if (!config.jolpicaBaseUrl) {

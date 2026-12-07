@@ -1,13 +1,15 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { FixtureClient } from "../src/fixture";
-import { OpenF1Error } from "../src/openf1";
+import {
+  OpenF1FixtureClient,
+  OpenF1FixtureError,
+} from "../src/openf1/fixture_client";
 import { FIXTURES, makeTempDir, removeTempDir } from "./helpers";
 
-describe("FixtureClient", () => {
+describe("OpenF1FixtureClient", () => {
   it("finds the latest session by date_start", async () => {
-    const client = new FixtureClient(FIXTURES);
+    const client = new OpenF1FixtureClient(FIXTURES);
 
     await expect(client.latestSession()).resolves.toMatchObject({
       session_key: 9001,
@@ -18,7 +20,7 @@ describe("FixtureClient", () => {
   });
 
   it("filters by year and session", async () => {
-    const client = new FixtureClient(FIXTURES);
+    const client = new OpenF1FixtureClient(FIXTURES);
 
     const sessions = await client.sessions(null, 2024);
     expect(sessions.map((session) => session.session_key)).toEqual([9000, 9001]);
@@ -31,7 +33,7 @@ describe("FixtureClient", () => {
   });
 
   it("filters records by since", async () => {
-    const client = new FixtureClient(FIXTURES);
+    const client = new OpenF1FixtureClient(FIXTURES);
 
     const positions = await client.positions(
       9001,
@@ -52,7 +54,7 @@ describe("FixtureClient", () => {
   it("treats missing files as empty", async () => {
     const dir = makeTempDir();
     try {
-      const client = new FixtureClient(dir);
+      const client = new OpenF1FixtureClient(dir);
       await expect(client.drivers(1)).resolves.toEqual([]);
     } finally {
       removeTempDir(dir);
@@ -60,8 +62,8 @@ describe("FixtureClient", () => {
   });
 
   it("rejects a missing fixture directory", () => {
-    expect(() => new FixtureClient(join(FIXTURES, "missing"))).toThrow(
-      OpenF1Error,
+    expect(() => new OpenF1FixtureClient(join(FIXTURES, "missing"))).toThrow(
+      OpenF1FixtureError,
     );
   });
 });

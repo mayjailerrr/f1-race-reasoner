@@ -7,12 +7,12 @@ describe("loadConfig", () => {
     const config = loadConfig({});
 
     expect(config.source).toBe("jolpica");
-    expect(config.baseUrl).toBe("https://api.openf1.org/v1");
+    expect(config.openF1BaseUrl).toBe("https://api.openf1.org/v1");
     expect(config.jolpicaBaseUrl).toBe("https://api.jolpi.ca");
     expect(config.pollIntervalSeconds).toBe(5);
-    expect(config.carDataEnabled).toBe(true);
+    expect(config.openF1CarDataEnabled).toBe(true);
     expect(config.dbPath).toBe("cache.db");
-    expect(config.sessionKey).toBeNull();
+    expect(config.openF1SessionKey).toBeNull();
     expect(config.year).toBeNull();
   });
 
@@ -34,14 +34,14 @@ describe("loadConfig", () => {
     });
 
     expect(config.source).toBe("fixture");
-    expect(config.baseUrl).toBe("http://openf1.test/v1");
+    expect(config.openF1BaseUrl).toBe("http://openf1.test/v1");
     expect(config.jolpicaBaseUrl).toBe("http://jolpica.test");
-    expect(config.sessionKey).toBe(1234);
+    expect(config.openF1SessionKey).toBe(1234);
     expect(config.year).toBe(2023);
     expect(config.pollIntervalSeconds).toBe(1.5);
     expect(config.dbPath).toBe("/tmp/cache.db");
     expect(config.fixtureDir).toBe("/tmp/fixtures");
-    expect(config.carDataEnabled).toBe(false);
+    expect(config.openF1CarDataEnabled).toBe(false);
     expect(config.once).toBe(true);
     expect(config.maxPolls).toBe(3);
     expect(config.logLevel).toBe("DEBUG");
@@ -53,7 +53,7 @@ describe("loadConfig", () => {
       OPENF1_YEAR: " ",
     });
 
-    expect(config.sessionKey).toBeNull();
+    expect(config.openF1SessionKey).toBeNull();
     expect(config.year).toBeNull();
   });
 

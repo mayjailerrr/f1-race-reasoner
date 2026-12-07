@@ -1,8 +1,7 @@
-import type { Client, JsonRecord } from "./types";
+import type { JsonRecord } from "../types";
+import type { OpenF1Api, Transport } from "./types";
 
-export const DEFAULT_BASE_URL = "https://api.openf1.org/v1";
-
-export type Transport = (url: string, timeoutMs: number) => Promise<unknown>;
+export const DEFAULT_OPENF1_BASE_URL = "https://api.openf1.org/v1";
 
 export class OpenF1Error extends Error {
   constructor(message: string) {
@@ -11,7 +10,7 @@ export class OpenF1Error extends Error {
   }
 }
 
-export class OpenF1Client implements Client {
+export class OpenF1Client implements OpenF1Api {
   readonly baseUrl: string;
   readonly timeoutMs: number;
   private readonly transport: Transport;
@@ -21,7 +20,10 @@ export class OpenF1Client implements Client {
     timeoutMs?: number;
     transport?: Transport;
   } = {}) {
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = (options.baseUrl ?? DEFAULT_OPENF1_BASE_URL).replace(
+      /\/+$/,
+      "",
+    );
     this.timeoutMs = options.timeoutMs ?? 20_000;
     this.transport = options.transport ?? fetchJson;
   }
