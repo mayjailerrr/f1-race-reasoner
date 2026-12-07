@@ -1,9 +1,9 @@
 # Data Sources and Ingester Strategy
 
 This document records the live-data source decision made on **2026-12-06**
-during live validation of the extension. It is a policy record: the code
-changes needed to add a Jolpica adapter or authenticated OpenF1 support are
-separate issues.
+during live validation of the extension. It is the policy record for the
+ingester. The Jolpica client is implemented; authenticated OpenF1 support
+remains a separate, deferred issue.
 
 ## 1. Decision
 
@@ -76,10 +76,10 @@ This section distinguishes the decision from the code that exists today:
 
 | Area | Current state |
 | :--- | :--- |
-| OpenF1 adapter | Implemented in `ingester/src/openf1.ts`; selected by `INGESTER_SOURCE=live`. The current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
+| Jolpica adapter | Implemented in `ingester/src/jolpica/`; selected by `INGESTER_SOURCE=jolpica`, which is the default. `poll --year YEAR` ingests the latest three completed races. `JOLPICA_BASE_URL` defaults to `https://api.jolpi.ca`. |
 | Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/fixture.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. |
-| Jolpica adapter | Not implemented yet. The decision makes it the primary historical source; adding the adapter is a follow-up code issue, not part of this docs-only record. |
-| Source selector | `INGESTER_SOURCE` currently accepts `live` (OpenF1) and `fixture`. The legacy default is `live`; until a later code change flips it, run replay/fixture commands for demos and treat `poll` as an explicit OpenF1 action. |
+| OpenF1 adapter | Implemented in `ingester/src/openf1.ts`; selected by `INGESTER_SOURCE=live`. It is optional and deferred: the current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
+| Source selector | `INGESTER_SOURCE` accepts `jolpica` (default), `live` (optional OpenF1), and `fixture` (offline fixtures). Jolpica runs one bounded snapshot; OpenF1 keeps its polling behaviour. |
 
 ## 6. Traceability
 

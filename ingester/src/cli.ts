@@ -3,6 +3,8 @@ import { parseArgs } from "node:util";
 import { ConfigError, loadConfig, validateConfig } from "./config";
 import { initDb } from "./db";
 import { FixtureClient } from "./fixture";
+import { JolpicaClient } from "./jolpica/client";
+import { JolpicaIngester } from "./jolpica/ingester";
 import { OpenF1Client } from "./openf1";
 import { Ingester } from "./pipeline";
 import { runReplaySessionFromEnv } from "./replay_session";
@@ -162,6 +164,10 @@ async function runReplaySessionCommand(
 
 async function run(config: Config): Promise<number> {
   const logger = buildLogger(config.logLevel);
+  if (config.source === "jolpica") {
+    return runJolpica(config, logger);
+  }
+
   const controller = new AbortController();
   const stop = () => controller.abort();
   let store: Store | null = null;
@@ -188,6 +194,28 @@ async function run(config: Config): Promise<number> {
       process.off("SIGINT", stop);
       process.off("SIGTERM", stop);
     }
+    store?.close();
+  }
+}
+
+async function runJolpica(config: Config, logger: Logger): Promise<number> {
+  let store: Store | null = null;
+  try {
+    store = new Store(initDb(config.dbPath), config.source);
+    const client = new JolpicaClient({ baseUrl: config.jolpicaBaseUrl });
+    const ingester = new JolpicaIngester(client, store, config, logger);
+    const stats = await ingester.runOnce();
+    logger.info(
+      `jolpica complete: year=${stats.year} races=${stats.races} ` +
+        `drivers=${stats.drivers} laps=${stats.laps} ` +
+        `positions=${stats.positions} stints=${stats.stints} ` +
+        `events=${stats.events}`,
+    );
+    return 0;
+  } catch (error) {
+    logger.error(`ingester stopped: ${errorMessage(error)}`);
+    return 1;
+  } finally {
     store?.close();
   }
 }
@@ -223,17 +251,17 @@ function printUsage(): void {
   console.log(`Usage: node dist/cli.js <command> [options]
 
 Commands:
-  poll             Poll the configured source until stopped
+  poll             Ingest the configured source (Jolpica runs one 3-race snapshot)
   replay           Ingest fixture files once
   replay-session   Replay one fixture over time at REPLAY_SPEED
   init-db          Create the SQLite schema
 
 Options:
-  --source <live|fixture>  Override INGESTER_SOURCE
+  --source <jolpica|live|fixture>  Override INGESTER_SOURCE
   --fixtures <dir>         Override INGESTER_FIXTURE_DIR
   --db <path>              Override INGESTER_DB_PATH
   --session-key <number>   Pin an OpenF1 session
-  --year <number>          Select the latest session from a season
+  --year <number>          Select a Jolpica season or OpenF1 season
   --once                   Exit after one successful poll
   --max-polls <number>     Stop after this many attempts
   --race <name>            Replay fixture name (replay-session)

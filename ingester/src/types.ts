@@ -1,10 +1,11 @@
-export type Source = "live" | "fixture";
+export type Source = "jolpica" | "live" | "fixture";
 
 export type JsonRecord = Record<string, unknown>;
 
 export interface Config {
   source: Source;
   baseUrl: string;
+  jolpicaBaseUrl: string;
   sessionKey: number | null;
   year: number | null;
   pollIntervalSeconds: number;

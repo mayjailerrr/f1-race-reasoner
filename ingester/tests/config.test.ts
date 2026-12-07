@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config";
 
 describe("loadConfig", () => {
-  it("uses live and five seconds by default", () => {
+  it("uses jolpica and five seconds by default", () => {
     const config = loadConfig({});
 
-    expect(config.source).toBe("live");
+    expect(config.source).toBe("jolpica");
     expect(config.baseUrl).toBe("https://api.openf1.org/v1");
+    expect(config.jolpicaBaseUrl).toBe("https://api.jolpi.ca");
     expect(config.pollIntervalSeconds).toBe(5);
     expect(config.carDataEnabled).toBe(true);
     expect(config.dbPath).toBe("cache.db");
@@ -19,6 +20,8 @@ describe("loadConfig", () => {
     const config = loadConfig({
       INGESTER_SOURCE: "fixture",
       OPENF1_BASE_URL: "http://openf1.test/v1",
+      JOLPICA_BASE_URL: "http://jolpica.test",
+      JOLPICA_YEAR: "2023",
       OPENF1_SESSION_KEY: "1234",
       OPENF1_YEAR: "2024",
       POLL_INTERVAL_SECONDS: "1.5",
@@ -32,8 +35,9 @@ describe("loadConfig", () => {
 
     expect(config.source).toBe("fixture");
     expect(config.baseUrl).toBe("http://openf1.test/v1");
+    expect(config.jolpicaBaseUrl).toBe("http://jolpica.test");
     expect(config.sessionKey).toBe(1234);
-    expect(config.year).toBe(2024);
+    expect(config.year).toBe(2023);
     expect(config.pollIntervalSeconds).toBe(1.5);
     expect(config.dbPath).toBe("/tmp/cache.db");
     expect(config.fixtureDir).toBe("/tmp/fixtures");
@@ -55,6 +59,8 @@ describe("loadConfig", () => {
 
   it.each([
     [{ INGESTER_SOURCE: "tape" }, /INGESTER_SOURCE/],
+    [{ JOLPICA_BASE_URL: " " }, /JOLPICA_BASE_URL/],
+    [{ JOLPICA_YEAR: "soon" }, /JOLPICA_YEAR/],
     [{ POLL_INTERVAL_SECONDS: "0" }, /POLL_INTERVAL_SECONDS/],
     [{ INGESTER_CAR_DATA_ENABLED: "maybe" }, /INGESTER_CAR_DATA_ENABLED/],
     [{ OPENF1_YEAR: "soon" }, /OPENF1_YEAR/],

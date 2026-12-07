@@ -247,11 +247,12 @@ The policy is recorded in [`data-sources.md`](data-sources.md):
   and blocks even historical access for unauthenticated clients; the captured
   401 response is quoted in `docs/data-sources.md` §3.
 
-Current implementation status: the OpenF1 and fixture/replay adapters exist;
-the Jolpica adapter is the intended primary historical source but is not added
-by this docs-only change. `INGESTER_SOURCE=live` still selects OpenF1 and is the
-legacy default, so demos must use the replay commands and no test or CI path may
-depend on OpenF1.
+Current implementation status: the Jolpica, OpenF1, and fixture/replay
+adapters all exist. `INGESTER_SOURCE=jolpica` is the default and ingests a
+bounded snapshot of the latest three completed races; `poll --year YEAR` pins
+the season. OpenF1 remains available through `INGESTER_SOURCE=live` but is
+deferred until authenticated-client support lands. Demos must use the replay
+commands, and no test or CI path may depend on OpenF1 or Jolpica.
 
 ### 7.2 Deployment and verification
 
@@ -271,7 +272,7 @@ origin. The nginx proxy targets the backend's internal port `8080`, so keep
 
 `docker-compose.dev.yml` adds the standalone `ingester` service. It bind-mounts
 `./ingester` to `/data`, so the cache appears at `ingester/cache.db` on the host.
-It defaults `INGESTER_SOURCE` to `live` for legacy compatibility; set
+It defaults `INGESTER_SOURCE` to `jolpica` and accepts `JOLPICA_YEAR`; set
 `INGESTER_SOURCE=fixture` for an offline fixture run, or use
 `docker-compose.replay.yml` for the deterministic demo path. Run the dev
 ingester alone with `docker compose -f docker-compose.dev.yml up ingester`, or

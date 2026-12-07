@@ -1,0 +1,78 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/1/laps.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "6",
+    "RaceTable": {
+      "season": "2024",
+      "round": "1",
+      "Races": [
+        {
+          "season": "2024",
+          "round": "1",
+          "raceName": "Bahrain Grand Prix",
+          "Circuit": {
+            "circuitId": "bahrain",
+            "circuitName": "Bahrain International Circuit",
+            "Location": {
+              "locality": "Sakhir",
+              "country": "Bahrain"
+            }
+          },
+          "date": "2024-03-02",
+          "time": "15:00:00Z",
+          "Laps": [
+            {
+              "number": "1",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:37.294"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:38.281"
+                }
+              ]
+            },
+            {
+              "number": "2",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:38.294"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:39.281"
+                }
+              ]
+            },
+            {
+              "number": "3",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:39.294"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:40.281"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

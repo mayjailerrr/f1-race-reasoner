@@ -2,7 +2,7 @@
   "name": "f1-race-reasoner-ingester",
   "version": "0.1.0",
   "private": true,
-  "description": "OpenF1 polling and SQLite cache for F1 RaceReasoner",
+  "description": "Jolpica-F1 and OpenF1 ingestion plus SQLite cache for F1 RaceReasoner",
   "engines": {
     "node": ">=24"
   },

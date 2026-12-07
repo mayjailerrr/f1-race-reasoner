@@ -1,0 +1,31 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/drivers.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "2",
+    "DriverTable": {
+      "season": "2024",
+      "Drivers": [
+        {
+          "driverId": "max_verstappen",
+          "permanentNumber": "1",
+          "code": "VER",
+          "givenName": "Max",
+          "familyName": "Verstappen",
+          "nationality": "Dutch"
+        },
+        {
+          "driverId": "leclerc",
+          "permanentNumber": "16",
+          "code": "LEC",
+          "givenName": "Charles",
+          "familyName": "Leclerc",
+          "nationality": "Monegasque"
+        }
+      ]
+    }
+  }
+}

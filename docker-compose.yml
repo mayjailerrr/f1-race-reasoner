@@ -19,6 +19,7 @@ services:
       start_period: 5s
     networks:
       - f1-net
+    restart: unless-stopped
 
   frontend:
     build:
@@ -33,6 +34,7 @@ services:
         condition: service_healthy
     networks:
       - f1-net
+    restart: unless-stopped
 
 networks:
   f1-net:

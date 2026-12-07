@@ -1,0 +1,47 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/3/pitstops.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "2",
+    "RaceTable": {
+      "season": "2024",
+      "round": "3",
+      "Races": [
+        {
+          "season": "2024",
+          "round": "3",
+          "raceName": "Australian Grand Prix",
+          "Circuit": {
+            "circuitId": "albert_park",
+            "circuitName": "Albert Park Grand Prix Circuit",
+            "Location": {
+              "locality": "Melbourne",
+              "country": "Australia"
+            }
+          },
+          "date": "2024-03-24",
+          "time": "04:00:00Z",
+          "PitStops": [
+            {
+              "driverId": "max_verstappen",
+              "lap": "2",
+              "stop": "1",
+              "time": "15:33:00",
+              "duration": "24.438"
+            },
+            {
+              "driverId": "leclerc",
+              "lap": "1",
+              "stop": "1",
+              "time": "15:33:30",
+              "duration": "23.400"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

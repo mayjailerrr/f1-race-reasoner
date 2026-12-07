@@ -5,7 +5,9 @@ services:
       dockerfile: Dockerfile
     init: true
     environment:
-      INGESTER_SOURCE: ${INGESTER_SOURCE:-live}
+      INGESTER_SOURCE: ${INGESTER_SOURCE:-jolpica}
+      JOLPICA_BASE_URL: ${JOLPICA_BASE_URL:-https://api.jolpi.ca}
+      JOLPICA_YEAR: ${JOLPICA_YEAR:-}
       OPENF1_BASE_URL: ${OPENF1_BASE_URL:-https://api.openf1.org/v1}
       OPENF1_SESSION_KEY: ${OPENF1_SESSION_KEY:-}
       OPENF1_YEAR: ${OPENF1_YEAR:-}

@@ -1,0 +1,78 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/3/laps.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "6",
+    "RaceTable": {
+      "season": "2024",
+      "round": "3",
+      "Races": [
+        {
+          "season": "2024",
+          "round": "3",
+          "raceName": "Australian Grand Prix",
+          "Circuit": {
+            "circuitId": "albert_park",
+            "circuitName": "Albert Park Grand Prix Circuit",
+            "Location": {
+              "locality": "Melbourne",
+              "country": "Australia"
+            }
+          },
+          "date": "2024-03-24",
+          "time": "04:00:00Z",
+          "Laps": [
+            {
+              "number": "1",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:37.314"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:38.301"
+                }
+              ]
+            },
+            {
+              "number": "2",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:38.314"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:39.301"
+                }
+              ]
+            },
+            {
+              "number": "3",
+              "Timings": [
+                {
+                  "driverId": "max_verstappen",
+                  "position": "1",
+                  "time": "1:39.314"
+                },
+                {
+                  "driverId": "leclerc",
+                  "position": "2",
+                  "time": "1:40.301"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

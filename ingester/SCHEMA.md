@@ -4,9 +4,9 @@ The cache is a single SQLite database (default `cache.db`). It is opened with
 `PRAGMA foreign_keys = ON` and `PRAGMA journal_mode = WAL`, so the ingester can
 write while another local process reads a consistent snapshot.
 
-All timestamps are stored as ISO 8601 strings exactly as OpenF1 returns them.
-OpenF1 arrays such as lap mini-sectors are stored as compact JSON text; every
-other field is a scalar column.
+All timestamps are stored as ISO 8601 strings. Adapter-specific arrays, such as
+OpenF1 lap mini-sectors, are stored as compact JSON text; every other field is a
+scalar column.
 
 ## Entity relationship
 
@@ -20,19 +20,20 @@ session 1───* car_data
 compound 1──* stint
 ```
 
-`session_key` is the OpenF1 session identifier. `driver_number` is the OpenF1
-driver identifier inside that session.
+`session_key` is the adapter session identifier. `driver_number` is the adapter
+driver identifier inside that session. Jolpica uses `year * 1000 + round` for
+`session_key` and the Ergast permanent driver number for `driver_number`.
 
 ## Tables
 
 ### `session`
 
-One row per OpenF1 session.
+One row per ingested session.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `session_key` | INTEGER PK | OpenF1 session key. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `session_key` | INTEGER PK | Adapter session key; Jolpica uses `year * 1000 + round`. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `year` | INTEGER | Season. |
 | `session_name` | TEXT | e.g. `Race`, `Practice 2`. |
 | `session_type` | TEXT | e.g. `Race`, `Practice`. |
@@ -42,7 +43,7 @@ One row per OpenF1 session.
 | `date_start` | TEXT | UTC start. |
 | `date_end` | TEXT | UTC end. |
 | `is_cancelled` | INTEGER | Boolean stored as `0`/`1`. |
-| `source` | TEXT | `live`, `fixture`, or `replay`. |
+| `source` | TEXT | `jolpica`, `live`, `fixture`, or `replay`. |
 | `updated_at` | TEXT | Ingester write time. |
 
 ### `driver`
@@ -52,8 +53,8 @@ One row per driver in a session.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `session_key` | INTEGER PK, FK | References `session`. |
-| `driver_number` | INTEGER PK | OpenF1 driver number. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `driver_number` | INTEGER PK | Source driver number; Jolpica uses the Ergast `permanentNumber`. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `broadcast_name` | TEXT | TV name. |
 | `full_name` | TEXT | Full name. |
 | `name_acronym` | TEXT | Three-letter acronym. |
@@ -62,7 +63,7 @@ One row per driver in a session.
 | `first_name` | TEXT | First name. |
 | `last_name` | TEXT | Last name. |
 | `headshot_url` | TEXT | Portrait URL. |
-| `country_code` | TEXT | Deprecated OpenF1 country code. |
+| `country_code` | TEXT | Source country code; may be unset. |
 | `updated_at` | TEXT | Ingester write time. |
 
 Primary key: `(session_key, driver_number)`.
@@ -91,7 +92,7 @@ One row per driver lap.
 | `session_key` | INTEGER PK, FK | References `session`. |
 | `driver_number` | INTEGER PK | Driver. |
 | `lap_number` | INTEGER PK | Sequential lap. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `date_start` | TEXT | Approximate lap start. |
 | `lap_duration` | REAL | Seconds; may be null while the lap is in progress. |
 | `duration_sector_1` | REAL | Sector 1 seconds. |
@@ -118,7 +119,7 @@ One row per position update.
 | `session_key` | INTEGER PK, FK | References `session`. |
 | `driver_number` | INTEGER PK | Driver. |
 | `date` | TEXT PK | UTC update time. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `position` | INTEGER | Race position, starting at `1`. |
 | `updated_at` | TEXT | Ingester write time. |
 
@@ -134,7 +135,7 @@ One row per driver stint.
 | `session_key` | INTEGER PK, FK | References `session`. |
 | `driver_number` | INTEGER PK | Driver. |
 | `stint_number` | INTEGER PK | Sequential stint. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `lap_start` | INTEGER | First lap of the stint. |
 | `lap_end` | INTEGER | Last lap of the stint. |
 | `compound` | TEXT FK | References `compound.code`. |
@@ -146,13 +147,13 @@ normalized to lower case and inserted into `compound` before the stint row.
 
 ### `event`
 
-Race-control and session-status events from `/v1/race_control`.
+Race-control, session-status, and pit-stop events from the active adapter.
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `event_key` | TEXT PK | SHA-1 of the normalized event fields. |
 | `session_key` | INTEGER FK | References `session`. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `date` | TEXT | UTC event time. |
 | `driver_number` | INTEGER | Nullable for session-wide events. |
 | `lap_number` | INTEGER | Nullable. |
@@ -165,18 +166,20 @@ Race-control and session-status events from `/v1/race_control`.
 | `updated_at` | TEXT | Ingester write time. |
 
 `event_key` is deterministic: re-ingesting the same event updates the existing
-row instead of creating a duplicate. OpenF1 does not expose a stable event id.
+row instead of creating a duplicate. Sources without a stable event id are
+hashed from their normalized fields. Jolpica pit stops are stored with
+`category = PitStop` and a message containing the stop duration.
 
 ### `car_data`
 
-Per-driver telemetry samples from `/v1/car_data`.
+Per-driver telemetry samples from OpenF1 `/v1/car_data`; empty for Jolpica.
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | `session_key` | INTEGER PK, FK | References `session`. |
 | `driver_number` | INTEGER PK | Driver. |
 | `date` | TEXT PK | UTC sample time. |
-| `meeting_key` | INTEGER | OpenF1 meeting key. |
+| `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `rpm` | INTEGER | Engine RPM. |
 | `speed` | INTEGER | km/h. |
 | `n_gear` | INTEGER | Gear, `0` for neutral. |
@@ -186,8 +189,8 @@ Per-driver telemetry samples from `/v1/car_data`.
 | `updated_at` | TEXT | Ingester write time. |
 
 Primary key: `(session_key, driver_number, date)`. This table is an addition to
-the minimum schema so the implemented car-data client has a durable target. It
-is fetched per driver with a `date>` cursor, which keeps live polling
+the minimum schema so the implemented car-data client has a durable target.
+OpenF1 fetches it per driver with a `date>` cursor, which keeps live polling
 incremental.
 
 ## Indexes
@@ -201,6 +204,21 @@ car_data(session_key, date)
 ```
 
 ## Source endpoints
+
+Jolpica-F1 (default):
+
+| Table | Jolpica endpoint | Mapping |
+| --- | --- | --- |
+| `session` | `/ergast/f1/{year}.json` | One per completed race; `session_key = year * 1000 + round`. |
+| `driver` | `/ergast/f1/{year}/{round}/results.json` | One per finishing entry; team and permanent number come from the result. |
+| `lap` | `/ergast/f1/{year}/{round}/laps.json` | One per driver/lap timing row; lap start is synthesized from the race start. |
+| `position` | `/ergast/f1/{year}/{round}/laps.json` | Per-lap positions; timestamps are synthesized deterministically. |
+| `stint` | `/ergast/f1/{year}/{round}/pitstops.json` | Derived from pit-stop boundaries; `compound = unknown`. |
+| `event` | `/ergast/f1/{year}/{round}/pitstops.json` | One `PitStop` event per stop, preserving duration. |
+| `car_data` | not available | Left empty. |
+| `compound` | not available | Seeded rows only; stints use `unknown`. |
+
+OpenF1 (optional):
 
 | Table | OpenF1 endpoint |
 | --- | --- |

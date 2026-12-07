@@ -1,0 +1,47 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/2/pitstops.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "2",
+    "RaceTable": {
+      "season": "2024",
+      "round": "2",
+      "Races": [
+        {
+          "season": "2024",
+          "round": "2",
+          "raceName": "Saudi Arabian Grand Prix",
+          "Circuit": {
+            "circuitId": "jeddah",
+            "circuitName": "Jeddah Corniche Circuit",
+            "Location": {
+              "locality": "Jeddah",
+              "country": "Saudi Arabia"
+            }
+          },
+          "date": "2024-03-09",
+          "time": "17:00:00Z",
+          "PitStops": [
+            {
+              "driverId": "max_verstappen",
+              "lap": "2",
+              "stop": "1",
+              "time": "15:32:00",
+              "duration": "24.428"
+            },
+            {
+              "driverId": "leclerc",
+              "lap": "1",
+              "stop": "1",
+              "time": "15:32:30",
+              "duration": "23.300"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

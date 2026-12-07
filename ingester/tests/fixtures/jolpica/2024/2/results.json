@@ -1,0 +1,73 @@
+{
+  "MRData": {
+    "xmlns": "",
+    "series": "f1",
+    "url": "https://api.jolpi.ca/ergast/f1/2024/2/results.json",
+    "limit": "100",
+    "offset": "0",
+    "total": "2",
+    "RaceTable": {
+      "season": "2024",
+      "round": "2",
+      "Races": [
+        {
+          "season": "2024",
+          "round": "2",
+          "raceName": "Saudi Arabian Grand Prix",
+          "Circuit": {
+            "circuitId": "jeddah",
+            "circuitName": "Jeddah Corniche Circuit",
+            "Location": {
+              "locality": "Jeddah",
+              "country": "Saudi Arabia"
+            }
+          },
+          "date": "2024-03-09",
+          "time": "17:00:00Z",
+          "Results": [
+            {
+              "number": "1",
+              "position": "1",
+              "positionText": "1",
+              "points": "25",
+              "Driver": {
+                "driverId": "max_verstappen",
+                "permanentNumber": "1",
+                "code": "VER",
+                "givenName": "Max",
+                "familyName": "Verstappen"
+              },
+              "Constructor": {
+                "constructorId": "red_bull",
+                "name": "Red Bull"
+              },
+              "grid": "1",
+              "laps": "3",
+              "status": "Finished"
+            },
+            {
+              "number": "16",
+              "position": "2",
+              "positionText": "2",
+              "points": "18",
+              "Driver": {
+                "driverId": "leclerc",
+                "permanentNumber": "16",
+                "code": "LEC",
+                "givenName": "Charles",
+                "familyName": "Leclerc"
+              },
+              "Constructor": {
+                "constructorId": "ferrari",
+                "name": "Ferrari"
+              },
+              "grid": "2",
+              "laps": "3",
+              "status": "Finished"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

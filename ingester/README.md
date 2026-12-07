@@ -14,9 +14,10 @@ The source policy is recorded in
 - **OpenF1** is optional and opt-in only. During a live F1 session it requires a
   paid API key and blocks even historical access for unauthenticated clients.
 
-The current code implements the OpenF1 and fixture/replay adapters. The Jolpica
-adapter is the intended primary historical source, but adding it is a follow-up
-code issue.
+The current code implements all three adapters. Jolpica is the default source;
+fixtures/replay are the offline path; OpenF1 remains available behind
+`INGESTER_SOURCE=live` but is deferred (authenticated OpenF1 support is a
+separate issue).
 
 ## Why TypeScript
 
@@ -31,10 +32,20 @@ ingester uses Node.js 24 and the built-in `node:sqlite` module, so it has
 cd ingester
 npm ci
 npm run build
+node dist/cli.js poll --year 2024
+```
+
+`poll` with the default `jolpica` source ingests the latest **three completed
+races** of the selected season and exits. Without `--year`, it tries the current
+season, then the previous season. The output cache is `ingester/cache.db`.
+
+For the deterministic offline demo path:
+
+```bash
 REPLAY_RACE=replay_2024_monza REPLAY_SPEED=10 node dist/cli.js replay-session
 ```
 
-OpenF1 polling is the optional path, not the demo path:
+OpenF1 polling is optional and legacy:
 
 ```bash
 INGESTER_SOURCE=live node dist/cli.js poll
@@ -46,9 +57,9 @@ For development, run the TypeScript entry point directly:
 npm run dev -- poll
 ```
 
-With no `OPENF1_SESSION_KEY` or `OPENF1_YEAR`, the client follows OpenF1's
-`session_key=latest` session. The default poll interval is 5 seconds. Press
-`Ctrl+C` to stop cleanly.
+For OpenF1, with no `OPENF1_SESSION_KEY` or `OPENF1_YEAR`, the client follows
+OpenF1's `session_key=latest` session. The default poll interval is 5 seconds.
+Press `Ctrl+C` to stop cleanly.
 
 The cache is written to `ingester/cache.db` by default when commands are run
 from this directory. Override it with `--db` or `INGESTER_DB_PATH`.
@@ -56,16 +67,17 @@ from this directory. Override it with `--db` or `INGESTER_DB_PATH`.
 ## Commands
 
 ```bash
-node dist/cli.js poll
-node dist/cli.js poll --once
+node dist/cli.js poll --year 2024
+node dist/cli.js poll --source live --once
 node dist/cli.js poll --session-key 9662 --max-polls 2
 node dist/cli.js replay --fixtures fixtures
 node dist/cli.js replay-session
 node dist/cli.js init-db
 ```
 
-- `poll` follows the configured source until stopped.
-- `poll --once` performs one successful pass, then exits.
+- `poll` ingests the configured source. Jolpica runs one bounded season
+  snapshot and exits; OpenF1 follows the live session until stopped.
+- `poll --once` performs one OpenF1 pass, then exits.
 - `replay` forces fixture mode, ingests one snapshot, and exits.
 - `replay-session` builds a timed timeline from one replay fixture and writes it
   to the cache at `REPLAY_SPEED`.
@@ -77,8 +89,10 @@ node dist/cli.js init-db
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `INGESTER_SOURCE` | `live` | `live` for OpenF1 HTTP, `fixture` for local JSON files. The legacy default is `live`; demos must use replay/fixture. |
-| `OPENF1_BASE_URL` | `https://api.openf1.org/v1` | OpenF1 API base URL. |
+| `INGESTER_SOURCE` | `jolpica` | `jolpica` for the primary historical source, `live` for legacy OpenF1, `fixture` for local JSON files. |
+| `JOLPICA_BASE_URL` | `https://api.jolpi.ca` | Jolpica-F1 API base URL. |
+| `JOLPICA_YEAR` | unset | Season to ingest. Defaults to the current season, then the previous season if no races are complete. |
+| `OPENF1_BASE_URL` | `https://api.openf1.org/v1` | OpenF1 API base URL (optional source). |
 | `OPENF1_SESSION_KEY` | unset | Pin a specific OpenF1 session. |
 | `OPENF1_YEAR` | unset | Select the latest session from a season and cache every session in that season. |
 | `POLL_INTERVAL_SECONDS` | `5` | Delay between successful polls. |
@@ -96,20 +110,35 @@ node dist/cli.js init-db
 | `REPLAY_FIXTURE` | unset | Explicit replay fixture path; overrides the race path. |
 | `REPLAY_RESET` | `true` | Clear the cache before a replay starts. |
 
-The poller retries failed passes with exponential backoff. A successful pass
-resets the delay. `poll --once` and `replay` fail fast instead of retrying.
+Jolpica HTTP requests retry transient `429`/`5xx` responses with short
+backoff. The OpenF1 poller retries failed passes with exponential backoff; a
+successful pass resets the delay. `poll --once` and `replay` fail fast instead
+of retrying.
 
-For a historical session, set `INGESTER_CAR_DATA_ENABLED=false` to avoid a large
-first telemetry fetch. Live polling fetches car data incrementally per driver.
+For a historical OpenF1 session, set `INGESTER_CAR_DATA_ENABLED=false` to avoid
+a large first telemetry fetch. Live OpenF1 polling fetches car data
+incrementally per driver.
 
-When `OPENF1_YEAR` or `--year` is set, the ingester caches every session returned
-by `/v1/sessions` for that year before selecting the latest one for timing. This
-keeps the calendar and championship standings endpoints populated from the same
-SQLite cache.
+When `OPENF1_YEAR` or `--year` is set for OpenF1, the ingester caches every
+session returned by `/v1/sessions` for that year before selecting the latest one
+for timing.
+
+Jolpica does not expose telemetry, race-control messages, or tyre compounds.
+The mapper therefore leaves `car_data` empty, derives stint boundaries from pit
+stops with `compound = unknown`, and also records each pit stop as an `event`
+row in the `PitStop` category so its duration is preserved.
 
 ## Switching source
 
-Replay/fixture is the primary demo path:
+Jolpica, the primary historical path:
+
+```bash
+node dist/cli.js poll --year 2024
+# or
+INGESTER_SOURCE=jolpica node dist/cli.js poll --year 2024
+```
+
+Replay/fixture, the mandatory offline demo path:
 
 ```bash
 INGESTER_SOURCE=fixture node dist/cli.js poll --once --fixtures fixtures
@@ -148,10 +177,11 @@ and car data; tests use them without network access.
 
 ## Docker
 
-Build and run just the ingester:
+Build and run just the ingester. The Compose default is
+`INGESTER_SOURCE=jolpica`:
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build ingester
+JOLPICA_YEAR=2024 docker compose -f docker-compose.dev.yml up --build ingester
 ```
 
 The SQLite cache appears at `ingester/cache.db` on the host because the compose
@@ -187,24 +217,24 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 46 Vitest tests. The suite uses local fixtures only. It never
+Expected count: 59 Vitest tests. The suite uses local fixtures only. It never
 calls an external API, so it is safe for CI and offline development.
 
 ## Schema and data flow
 
 ```text
-Jolpica-F1 (planned), OpenF1 (optional),   replay fixture JSON
-or fixture JSON                                     |
-        |                                           v
-        v                                 replay_session timeline
- Source client / FixtureClient                      |
-        |                                           |
-        +---------------------+---------------------+
-                              v
-             Ingester.runOnce() / Store upserts
-                              |
-                              v
-                           cache.db
+Jolpica-F1 / OpenF1 / fixture JSON     replay fixture JSON
+                 |                             |
+                 v                             v
+      Source client / FixtureClient   replay_session timeline
+                 |                             |
+                 +--------------+--------------+
+                                v
+                   JolpicaIngester / Ingester
+                       + Store upserts
+                                |
+                                v
+                             cache.db
 ```
 
 See [SCHEMA.md](SCHEMA.md) for every table, key, and normalization rule.

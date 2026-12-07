@@ -1,8 +1,9 @@
 import type { Config, Source } from "./types";
 
 export const DEFAULT_BASE_URL = "https://api.openf1.org/v1";
+export const DEFAULT_JOLPICA_BASE_URL = "https://api.jolpi.ca";
 
-const VALID_SOURCES: Source[] = ["live", "fixture"];
+const VALID_SOURCES: Source[] = ["jolpica", "live", "fixture"];
 const VALID_LOG_LEVELS = new Set([
   "CRITICAL",
   "ERROR",
@@ -21,12 +22,17 @@ export class ConfigError extends Error {
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
 ): Config {
-  const source = (env.INGESTER_SOURCE ?? "live").trim().toLowerCase() as Source;
+  const source = (env.INGESTER_SOURCE ?? "jolpica")
+    .trim()
+    .toLowerCase() as Source;
   const config: Config = {
     source,
     baseUrl: (env.OPENF1_BASE_URL ?? DEFAULT_BASE_URL).trim(),
+    jolpicaBaseUrl: (env.JOLPICA_BASE_URL ?? DEFAULT_JOLPICA_BASE_URL).trim(),
     sessionKey: optionalInt(env.OPENF1_SESSION_KEY, "OPENF1_SESSION_KEY"),
-    year: optionalInt(env.OPENF1_YEAR, "OPENF1_YEAR"),
+    year:
+      optionalInt(env.JOLPICA_YEAR, "JOLPICA_YEAR") ??
+      optionalInt(env.OPENF1_YEAR, "OPENF1_YEAR"),
     pollIntervalSeconds: numberValue(
       env.POLL_INTERVAL_SECONDS,
       5,
@@ -66,6 +72,9 @@ export function validateConfig(config: Config): void {
   }
   if (!config.baseUrl) {
     throw new ConfigError("OPENF1_BASE_URL must not be empty");
+  }
+  if (!config.jolpicaBaseUrl) {
+    throw new ConfigError("JOLPICA_BASE_URL must not be empty");
   }
   if (!Number.isFinite(config.pollIntervalSeconds) || config.pollIntervalSeconds <= 0) {
     throw new ConfigError("POLL_INTERVAL_SECONDS must be greater than zero");

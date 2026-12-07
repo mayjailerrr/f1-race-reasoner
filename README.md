@@ -214,16 +214,17 @@ The source policy is recorded in [docs/data-sources.md](docs/data-sources.md):
   session OpenF1 requires a paid API key and blocks even historical access for
   unauthenticated clients. It is not the primary live source.
 
-The current code ships OpenF1 and fixture/replay adapters; the Jolpica adapter is
-the intended primary historical path but is not added by the docs-only source
-decision.
+Jolpica is the default source. The current code also ships the optional OpenF1
+adapter and the fixture/replay adapters.
 
 ```bash
 cd ingester
 npm ci
 npm run build
+node dist/cli.js poll --year 2024
 ```
 
+That ingests the latest three completed races of the selected season and exits.
 Run the deterministic demo path:
 
 ```bash
@@ -246,13 +247,14 @@ INGESTER_SOURCE=live node dist/cli.js poll
 Run the ingester in Docker, alone or next to the backend/frontend stack:
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build ingester
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+JOLPICA_YEAR=2024 docker compose -f docker-compose.dev.yml up --build ingester
+JOLPICA_YEAR=2024 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-`docker-compose.dev.yml` still defaults `INGESTER_SOURCE=live` for legacy
-compatibility. For an offline run set `INGESTER_SOURCE=fixture`, or use the
-replay stack below. The cache is written to `ingester/cache.db`. The Compose
+`docker-compose.dev.yml` defaults to `INGESTER_SOURCE=jolpica` and accepts
+`JOLPICA_YEAR` (for example, `JOLPICA_YEAR=2024 docker compose ...`). For an
+offline run set `INGESTER_SOURCE=fixture`, or use the replay stack below. The
+cache is written to `ingester/cache.db`. The Compose
 stack mounts `ingester/` into the backend at `/data`, so the API can select
 `scenario=live` once the cache exists. See
 [ingester/README.md](ingester/README.md) for configuration and source switching,
@@ -382,7 +384,7 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 35 Vitest tests.
+Expected count: 59 Vitest tests.
 
 ## Project History
 

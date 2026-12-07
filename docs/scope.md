@@ -58,8 +58,8 @@ For the project to be submitted, the following criteria must be met:
 - **Source-Agnostic Ingester:** A standalone TypeScript service in `ingester/`
   normalizes a selected source into SQLite. Jolpica-F1 is the primary historical
   source; replay fixtures are mandatory for demos; OpenF1 is optional and opt-in
-  via `INGESTER_SOURCE`. The current code ships the OpenF1 and fixture/replay
-  adapters; the Jolpica adapter is a follow-up. See
+  via `INGESTER_SOURCE`. The current code ships the Jolpica, OpenF1, and
+  fixture/replay adapters; Jolpica is the default source. See
   [data-sources.md](data-sources.md).
 - **Live Scenario Adapter:** A read-only Prolog layer in `live/` exposes the
   latest cached session through the scenario contract as `scenario(live)`.
