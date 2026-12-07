@@ -125,10 +125,14 @@ timeouts return `408 TIMEOUT`.
 | POST   | `/api/v1/explain/legality` | `{ "driver": "...", "lap": 3 }`                     | `{ "proofTree": {...} }` |
 | POST   | `/api/v1/explain/penalty`  | `{ "driver": "...", "lap": 7 }`                     | `{ "proofTree": {...} }` |
 | POST   | `/api/v1/explain/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/best-strategy` | `{ "driver": "..." }`                          | `{ "proofTree": {...} }` |
 
 Proof trees are built with `json_codec:proof_tree_to_json/2`. Nodes have
 `goal`, `kind`, and `children`; `kind` is one of `fact`, `builtin`,
-`rule`, `conjunction` or `negation`.
+`rule`, `conjunction`, `negation` or `findall`. A `findall` node also has
+`count` (full solution count) and `list` (the first ten solutions,
+encoded as text). `best_strategy/3` is explained through the dedicated
+`/api/v1/explain/best-strategy` endpoint.
 
 ### Enriched (v2) explanations
 

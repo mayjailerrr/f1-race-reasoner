@@ -12,6 +12,7 @@
 %%          | rule(Tree, CutApplied)       % user rule body and cut status
 %%          | conj(Tree, Tree)             % conjunction (A, B)
 %%          | not_provable(Goal, Reason)   % classified negation as failure
+%%          | findall_node(List)           % specialized findall/3 result
 %%
 %%   proof(Goal, Tree) pairs Goal with the tree that proves it.
 %% =====================================================================
@@ -226,6 +227,16 @@ solve_goal(M, \+ G, proof(\+ G, not_provable(G, Reason)), D) :-
     scoped_goal(M, G, ScopedGoal),
     negation_reason(ScopedGoal, D, Reason),
     Reason \== proved.
+%% findall/3 is specialized so the enumerated list is visible. The
+%  elements are deliberately not expanded: doing so would require solving
+%  each solution with a fresh depth budget and reifying its substitution.
+%  That is out of scope; the list itself is the answer.
+solve_goal(M, findall(Template, Goal, List),
+           proof(DisplayGoal, findall_node(List)), _) :-
+    !,
+    copy_term(findall(Template, Goal, List), DisplayGoal),
+    scoped_goal(M, Goal, ScopedGoal),
+    findall(Template, ScopedGoal, List).
 solve_goal(M, Goal, proof(Goal, builtin), _) :-
     resolve_goal(M, Goal, Module, PlainGoal),
     is_builtin_goal(Module, PlainGoal),

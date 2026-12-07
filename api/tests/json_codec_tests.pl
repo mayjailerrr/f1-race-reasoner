@@ -145,6 +145,26 @@ test(proof_tree_conjunction_roundtrip) :-
     proof_tree_from_json(Decoded, DecodedTree),
     DecodedTree == Tree.
 
+test(proof_tree_findall_roundtrip) :-
+    Tree = proof(findall(leclerc, driver(leclerc, ferrari), [leclerc]),
+                 findall_node([leclerc])),
+    proof_tree_to_json(Tree, Json),
+    get_dict(kind, Json, findall),
+    get_dict(count, Json, 1),
+    get_dict(list, Json, ["leclerc"]),
+    roundtrip(Json, Decoded),
+    proof_tree_from_json(Decoded, DecodedTree),
+    DecodedTree == Tree.
+
+test(proof_tree_findall_truncates_long_list) :-
+    length(List, 30),
+    Tree = proof(findall(X, member(X, List), List), findall_node(List)),
+    proof_tree_to_json(Tree, Json),
+    get_dict(kind, Json, findall),
+    get_dict(count, Json, 30),
+    get_dict(list, Json, Items),
+    length(Items, 10).
+
 test(proof_tree_negation_roundtrip) :-
     Tree = proof(\+ foo, not_provable(foo, all_failed)),
     proof_tree_to_json(Tree, Json),

@@ -19,10 +19,10 @@ info:
     existing behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
 
     Known limitations:
-    - `strategy_time/3` and `best_strategy/3` are not explainable through
-      the HTTP API. `/api/v1/explain/strategy` explains `legal_strategy/2`
-      only; the CLI meta-interpreter can follow private helpers. See
-      `docs/rules.md` section 4 for the full meta-interpreter limitations.
+    - `/api/v1/explain/strategy` explains `legal_strategy/2`; it does not
+      accept `strategy_time/3` or `best_strategy/3`. Use
+      `/api/v1/explain/best-strategy` for the latter. See `docs/rules.md`
+      section 4 for the full meta-interpreter limitations.
     - The default `dry` scenario is static. `scenario=live` and the replay
       scenarios read the ingester SQLite cache; replay is a deterministic clock
       over a fixture, not a live OpenF1 feed.
@@ -541,6 +541,34 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '200':
           description: Strategy explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/explain/best-strategy:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
+    post:
+      operationId: explainBestStrategyV1
+      summary: Explain the best legal strategy with an SLD proof tree
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BestStrategyRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Best-strategy explanation; the proof tree includes a findall node with the enumerated candidate list
           content:
             application/json:
               schema:
@@ -1238,9 +1266,17 @@ components:
       properties:
         type:
           type: string
-          enum: ['true', fact, builtin, rule, conjunction, negation, unknown]
+          enum: ['true', fact, builtin, rule, conjunction, negation, findall,
+                 unknown]
         goal:
           type: string
+        count:
+          type: integer
+          minimum: 0
+        list:
+          type: array
+          items:
+            type: string
         status:
           type: string
           enum: [not_provable]
@@ -1315,12 +1351,21 @@ components:
           type: string
         kind:
           type: string
-          enum: [fact, builtin, rule, conjunction, negation]
+          enum: [fact, builtin, rule, conjunction, negation, findall]
         reason:
           type: string
           enum: [no_clause, all_failed, depth_exceeded]
         cutApplied:
           type: boolean
+        count:
+          type: integer
+          minimum: 0
+          description: Number of solutions enumerated by a findall node.
+        list:
+          type: array
+          description: First ten enumerated solutions of a findall node, encoded as text.
+          items:
+            type: string
         children:
           type: array
           items:

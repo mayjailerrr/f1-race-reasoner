@@ -16,6 +16,7 @@ import {
   proofNodeBoundGoal,
   proofNodeChildren,
   proofNodeCutApplied,
+  proofNodeFindallData,
   proofNodeKind,
   proofNodeNegationReason,
   proofNodeOriginalGoal,
@@ -32,6 +33,7 @@ const KIND_STYLES: Record<ProofKind, string> = {
     'bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-400 dark:ring-amber-500/30',
   negation:
     'bg-rose-600/10 text-rose-700 ring-rose-600/20 dark:text-rose-400 dark:ring-rose-500/25',
+  findall: 'bg-teal-600/10 text-teal-700 ring-teal-600/20 dark:text-teal-400 dark:ring-teal-500/25',
 }
 
 const NEGATION_REASON_STYLES: Record<NegationReason, string> = {
@@ -51,6 +53,9 @@ const NEGATION_REASON_LABELS: Record<NegationReason, string> = {
 
 const CUT_BADGE_STYLE =
   'bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300 dark:ring-slate-400/25'
+
+const FINDALL_BADGE_STYLE =
+  'bg-teal-600/10 text-teal-700 ring-teal-600/20 dark:text-teal-400 dark:ring-teal-500/25'
 
 function collectPaths(node: ProofTreeNode, path = '0', paths: string[] = []): string[] {
   paths.push(path)
@@ -101,9 +106,15 @@ function ProofNodeItem({
   const bindings = proofNodeBindings(node)
   const reason = proofNodeNegationReason(node)
   const cutApplied = proofNodeCutApplied(node)
+  const findallData = proofNodeFindallData(node)
   const isV2 = isProofNodeV2(node)
   const [showSubstitution, setShowSubstitution] = useState(true)
+  const [showFindallList, setShowFindallList] = useState(false)
   const bindingsId = useId()
+  const findallId = useId()
+  const hiddenFindallItems = findallData
+    ? Math.max(0, findallData.count - findallData.list.length)
+    : 0
 
   return (
     <li
@@ -182,6 +193,18 @@ function ProofNodeItem({
                 cut
               </span>
             ) : null}
+            {findallData ? (
+              <span
+                className={cn(
+                  'shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] font-medium ring-1',
+                  FINDALL_BADGE_STYLE,
+                )}
+                data-findall-count={findallData.count}
+                title={`${findallData.count} enumerated solutions`}
+              >
+                {findallData.count} {findallData.count === 1 ? 'item' : 'items'}
+              </span>
+            ) : null}
           </div>
 
           {bindings.length > 0 ? (
@@ -223,6 +246,39 @@ function ProofNodeItem({
           ) : null}
         </div>
       </div>
+
+      {findallData && findallData.list.length > 0 ? (
+        <div className="ml-8 flex flex-col gap-1 pb-1">
+          <button
+            type="button"
+            className="w-fit rounded px-1 py-0.5 text-[0.65rem] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            aria-expanded={showFindallList}
+            aria-controls={findallId}
+            onClick={(event) => {
+              event.stopPropagation()
+              setShowFindallList((current) => !current)
+            }}
+          >
+            {showFindallList ? 'Hide solutions' : 'Show solutions'}
+          </button>
+          <ul
+            id={findallId}
+            hidden={!showFindallList}
+            aria-label="Enumerated solutions"
+            className="flex flex-col gap-1 rounded-md border bg-muted/30 p-2 font-mono text-[0.7rem]"
+          >
+            {findallData.list.map((item, index) => (
+              <li key={`${index}-${item}`} className="break-all text-foreground">
+                <span className="mr-2 text-muted-foreground select-none">{index + 1}.</span>
+                {item}
+              </li>
+            ))}
+            {hiddenFindallItems > 0 ? (
+              <li className="text-muted-foreground">... {hiddenFindallItems} more not shown</li>
+            ) : null}
+          </ul>
+        </div>
+      ) : null}
 
       {hasChildren && isExpanded ? (
         <ul role="group" className="ml-4 flex flex-col gap-0.5 border-l border-border pl-3">

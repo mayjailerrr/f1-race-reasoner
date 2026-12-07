@@ -64,9 +64,11 @@ export function StrategyExplainer({ version = 'v1' }: { version?: ProofVersion }
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
             This tab explains <code className="font-mono">legal_strategy/2</code>. The private
-            helpers <code className="font-mono">strategy_time/3</code> and{' '}
-            <code className="font-mono">best_strategy/3</code> are not explainable through the HTTP
-            API because <code className="font-mono">findall/3</code> is opaque. See{' '}
+            helper <code className="font-mono">strategy_time/3</code> stays opaque, while{' '}
+            <code className="font-mono">best_strategy/3</code> is explainable through{' '}
+            <code className="font-mono">POST /api/v1/explain/best-strategy</code>; its proof tree
+            exposes the enumerated candidates as a collapsible{' '}
+            <code className="font-mono">findall</code> node. See{' '}
             <a
               href={RULES_SECTION_4_URL}
               target="_blank"

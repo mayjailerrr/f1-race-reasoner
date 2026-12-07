@@ -21,7 +21,7 @@
     pretty_print_subs/2
 ]).
 
-:- use_module(library(lists), [nth1/3]).
+:- use_module(library(lists), [append/3, nth1/3]).
 
 %% pretty_print(+Tree) is det.
 %
@@ -37,27 +37,42 @@ pretty_print(Tree) :-
 %
 pretty_print(proof(Goal, fact), Indent) :- !,
     indent(Indent),
-    format("+-- ~w  [fact]~n", [Goal]).
+    short_goal_text(Goal, Text),
+    format("+-- ~s  [fact]~n", [Text]).
 pretty_print(proof(Goal, builtin), Indent) :- !,
     indent(Indent),
-    format("+-- ~w  [builtin]~n", [Goal]).
+    short_goal_text(Goal, Text),
+    format("+-- ~s  [builtin]~n", [Text]).
+pretty_print(proof(Goal, findall_node(List)), Indent) :- !,
+    indent(Indent),
+    findall_goal_text(Goal, GoalText, VarText),
+    format("+-- ~w~n", [GoalText]),
+    length(List, Count),
+    findall_display_list(List, DisplayList),
+    Indent1 is Indent + 1,
+    indent(Indent1),
+    format("=> ~w = ~w  (~w items)~n", [VarText, DisplayList, Count]).
 pretty_print(proof(Goal, rule(Body, true)), Indent) :- !,
     indent(Indent),
-    format("+-- ~w  [cut]~n", [Goal]),
+    short_goal_text(Goal, Text),
+    format("+-- ~s  [cut]~n", [Text]),
     Indent1 is Indent + 1,
     pretty_print(Body, Indent1).
 pretty_print(proof(Goal, rule(Body, false)), Indent) :- !,
     indent(Indent),
-    format("+-- ~w~n", [Goal]),
+    short_goal_text(Goal, Text),
+    format("+-- ~s~n", [Text]),
     Indent1 is Indent + 1,
     pretty_print(Body, Indent1).
 pretty_print(proof((A, B), conj(PA, PB)), Indent) :- !,
     indent(Indent),
     format("+-- conjunction~n"),
     Indent1 is Indent + 1,
-    indent(Indent1), format("~w~n", [A]),
+    short_goal_text(A, AText),
+    indent(Indent1), format("~s~n", [AText]),
     pretty_print(PA, Indent1),
-    indent(Indent1), format("~w~n", [B]),
+    short_goal_text(B, BText),
+    indent(Indent1), format("~s~n", [BText]),
     pretty_print(PB, Indent1).
 pretty_print(proof(\+ G, not_provable(G, Reason)), Indent) :- !,
     indent(Indent),
@@ -168,7 +183,67 @@ term_text(Term, Text) :-
         write_term(Copy, [quoted(true), numbervars(true)])
     ).
 
+short_goal_text(Term, Text) :-
+    copy_term(Term, Copy),
+    truncate_lists(Copy, Truncated),
+    numbervars(Truncated, 0, _),
+    with_output_to(
+        string(Text),
+        write_term(Truncated, [quoted(true), numbervars(true)])
+    ).
+
+truncate_lists(Term, Truncated) :-
+    is_list(Term),
+    !,
+    length(Term, Count),
+    (   Count > 10
+    ->  take(5, Term, First),
+        append(First, [...], Truncated)
+    ;   truncate_list_items(Term, Truncated)
+    ).
+truncate_lists(Term, Truncated) :-
+    compound(Term),
+    !,
+    Term =.. [Functor|Args],
+    maplist(truncate_lists, Args, TruncatedArgs),
+    Truncated =.. [Functor|TruncatedArgs].
+truncate_lists(Term, Term).
+
+truncate_list_items([], []).
+truncate_list_items([Item|Items], [TruncatedItem|TruncatedItems]) :-
+    truncate_lists(Item, TruncatedItem),
+    truncate_list_items(Items, TruncatedItems).
+
+findall_goal_text(Goal, GoalText, VarText) :-
+    copy_term(Goal, Copy),
+    Copy = findall(_, _, ListVar),
+    numbervars(Copy, 0, _),
+    with_output_to(
+        string(GoalText),
+        write_term(Copy, [quoted(true), numbervars(true)])
+    ),
+    with_output_to(
+        string(VarText),
+        write_term(ListVar, [quoted(true), numbervars(true)])
+    ).
+
+findall_display_list(List, DisplayList) :-
+    length(List, Count),
+    (   Count > 10
+    ->  take(5, List, First),
+        append(First, [...], DisplayList)
+    ;   DisplayList = List
+    ).
+
+take(0, _, []) :- !.
+take(_, [], []) :- !.
+take(N, [Item|Items], [Item|Taken]) :-
+    N > 0,
+    Next is N - 1,
+    take(Next, Items, Taken).
+
 %% indent(+N) is det.
+
 %
 %  Prints N blocks of three spaces.
 %

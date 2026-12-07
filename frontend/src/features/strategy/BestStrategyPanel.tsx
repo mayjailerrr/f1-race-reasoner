@@ -1,7 +1,6 @@
-import { AlertCircle, Info, RefreshCw, Trophy } from 'lucide-react'
+import { AlertCircle, RefreshCw, Trophy } from 'lucide-react'
 
 import { Button } from '@/shared/components/ui/button'
-import { RULES_SECTION_4_URL } from '@/shared/config/links'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { CompoundChips } from './CompoundChips'
 import { formatRaceTime } from './format'
@@ -84,23 +83,6 @@ export function BestStrategyPanel({ driver }: { driver: string }) {
           </p>
         )}
       </div>
-
-      <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <span>
-          Explanation not available for this query. See{' '}
-          <a
-            href={RULES_SECTION_4_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-foreground underline underline-offset-2 hover:text-red-700 dark:hover:text-red-400"
-          >
-            docs/rules.md §4
-          </a>{' '}
-          — <code className="font-mono">best_strategy/3</code> relies on an opaque{' '}
-          <code className="font-mono">findall/3</code>.
-        </span>
-      </p>
     </section>
   )
 }

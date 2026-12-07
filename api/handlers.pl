@@ -28,6 +28,7 @@
     handle_explain_legality/1,
     handle_explain_penalty/1,
     handle_explain_strategy/1,
+    handle_explain_best_strategy/1,
     handle_explain_legality_v2/1,
     handle_explain_penalty_v2/1,
     handle_explain_strategy_v2/1,
@@ -271,6 +272,16 @@ handle_explain_strategy(Request) :-
                        ( body_driver_field(driver, Body, Driver),
                          body_strategy(Body, Strategy),
                          explain_proof_json(legal_strategy(Driver, Strategy), Json),
+                         reply_json_dict(Json) ))
+                 )).
+
+handle_explain_best_strategy(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         explain_proof_json(best_strategy(Driver, _, _), Json),
                          reply_json_dict(Json) ))
                  )).
 

@@ -104,6 +104,8 @@
                 [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/strategy), handle_explain_strategy,
                 [method(post), method(options)]).
+:- http_handler(root(api/v1/explain/'best-strategy'), handle_explain_best_strategy,
+                [method(post), method(options)]).
 
 %% ---------------------------------------------------------------------
 %% Enriched proof-tree explanation routes (v2)

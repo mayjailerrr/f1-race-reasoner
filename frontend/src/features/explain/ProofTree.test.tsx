@@ -38,6 +38,14 @@ const builtinProofTree: ProofNode = {
   children: [],
 }
 
+const findallProofTree: ProofNode = {
+  goal: 'findall(A-B,strategy_candidate(verstappen,A,B),_)',
+  kind: 'findall',
+  count: 30,
+  list: Array.from({ length: 10 }, (_, index) => `${1415 + index}-[soft,medium]`),
+  children: [],
+}
+
 const v2ProofTree: ProofNodeV2 = {
   originalGoal: 'penalty(A,B,C)',
   boundGoal: 'penalty(hamilton,7,drive_through)',
@@ -123,6 +131,39 @@ describe('ProofTree', () => {
 
     render(<ProofTree tree={builtinProofTree} label="Builtin proof tree" />)
     expect(screen.getByRole('tree', { name: 'Builtin proof tree' })).toHaveTextContent('builtin')
+  })
+
+  it('renders findall solutions collapsed by default with a count badge', async () => {
+    const user = userEvent.setup()
+    render(<ProofTree tree={findallProofTree} label="Best strategy proof tree" />)
+
+    expect(screen.getByRole('tree', { name: 'Best strategy proof tree' })).toBeInTheDocument()
+    expect(screen.getByText('findall')).toBeInTheDocument()
+
+    const badge = screen.getByText('30 items')
+    expect(badge).toHaveAttribute('data-findall-count', '30')
+
+    const toggle = screen.getByRole('button', { name: 'Show solutions' })
+    const list = screen.getByLabelText('Enumerated solutions')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(list).not.toBeVisible()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(list).toBeVisible()
+    expect(within(list).getAllByRole('listitem')).toHaveLength(11)
+    expect(list).toHaveTextContent('1415-[soft,medium]')
+    expect(within(list).getByText(/20 more not shown/)).toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(list).not.toBeVisible()
+
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard(' ')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('renders a neutral cut badge on rule nodes that applied a cut', () => {

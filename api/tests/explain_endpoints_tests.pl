@@ -92,6 +92,26 @@ test(strategy_explain_success) :-
     get_dict(goal, ProofTree, Goal),
     sub_string(Goal, _, _, _, "legal_strategy(leclerc,[soft,hard])").
 
+test(best_strategy_explain_success) :-
+    post_json('/api/v1/explain/best-strategy',
+              _{driver: "verstappen"},
+              200,
+              Dict),
+    get_dict(proofTree, Dict, ProofTree),
+    ProofTree \== null,
+    once(proof_tree_findall_payload(ProofTree, Count, Items)),
+    Count == 30,
+    length(Items, 10),
+    proof_tree_kinds(ProofTree, Kinds),
+    forall(member(Kind, Kinds), documented_kind(Kind)).
+
+test(best_strategy_explain_validation) :-
+    post_json('/api/v1/explain/best-strategy',
+              _{driver: 42},
+              422,
+              Dict),
+    assert_error(Dict, "VALIDATION_ERROR", "driver").
+
 test(strategy_explain_no_proof) :-
     post_json('/api/v1/explain/strategy',
               _{driver: "leclerc", strategy: ["soft", "soft"]},
@@ -162,8 +182,18 @@ proof_tree_children_kinds([Child|Children], Kinds) :-
     proof_tree_children_kinds(Children, Rest),
     append(ChildKinds, Rest, Kinds).
 
+proof_tree_findall_payload(ProofTree, Count, Items) :-
+    (   get_dict(kind, ProofTree, "findall")
+    ->  get_dict(count, ProofTree, Count),
+        get_dict(list, ProofTree, Items)
+    ;   get_dict(children, ProofTree, Children),
+        member(Child, Children),
+        proof_tree_findall_payload(Child, Count, Items)
+    ).
+
 documented_kind(Kind) :-
-    memberchk(Kind, ["fact", "builtin", "rule", "conjunction", "negation"]).
+    memberchk(Kind, ["fact", "builtin", "rule", "conjunction", "negation",
+                     "findall"]).
 
 assert_error(Dict, Code, Field) :-
     assert_error_code(Dict, Code),

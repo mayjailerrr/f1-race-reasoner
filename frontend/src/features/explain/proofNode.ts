@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
-export const proofKindSchema = z.enum(['fact', 'builtin', 'rule', 'conjunction', 'negation'])
+export const proofKindSchema = z.enum([
+  'fact',
+  'builtin',
+  'rule',
+  'conjunction',
+  'negation',
+  'findall',
+])
 export const explainReasonSchema = z.enum(['no_proof', 'not_explainable'])
 export const negationReasonSchema = z.enum(['no_clause', 'all_failed', 'depth_exceeded'])
 export const proofNodeV2KindSchema = z.enum(['fact', 'builtin', 'rule', 'conj', 'neg'])
@@ -16,6 +23,13 @@ export type ProofNode = {
   children: ProofNode[]
   reason?: NegationReason
   cutApplied?: boolean
+  count?: number
+  list?: string[]
+}
+
+export type FindallData = {
+  count: number
+  list: string[]
 }
 
 export type ProofNodeV2 = {
@@ -37,6 +51,8 @@ export const proofNodeSchema: z.ZodType<ProofNode> = z.lazy(() =>
     children: z.array(proofNodeSchema),
     reason: negationReasonSchema.optional(),
     cutApplied: z.boolean().optional(),
+    count: z.number().int().nonnegative().optional(),
+    list: z.array(z.string()).optional(),
   }),
 )
 
@@ -96,4 +112,15 @@ export function proofNodeNegationReason(node: ProofTreeNode): NegationReason | u
 
 export function proofNodeCutApplied(node: ProofTreeNode): boolean {
   return !isProofNodeV2(node) && node.kind === 'rule' && node.cutApplied === true
+}
+
+export function proofNodeFindallData(node: ProofTreeNode): FindallData | undefined {
+  if (isProofNodeV2(node) || node.kind !== 'findall') {
+    return undefined
+  }
+
+  return {
+    count: node.count ?? node.list?.length ?? 0,
+    list: node.list ?? [],
+  }
 }

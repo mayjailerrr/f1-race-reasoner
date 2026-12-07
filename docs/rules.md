@@ -187,12 +187,20 @@ as data via `clause/2`. The implementation is deliberately minimal:
   proved `G`), and `depth_exceeded` (the depth budget ran out). The
   `all_failed` case does not identify which subgoal failed; full why-not
   proofs remain out of scope.
-- **Built-ins are opaque.** A goal is treated as a built-in when it
-  is imported from a system/library module or has no accessible user
+- **`findall/3` is specialised.** A direct `findall/3` goal becomes a
+  `findall_node(List)` whose pretty-printed line shows the enumerated
+  list, truncated to the first five items with an item count when the
+  list is longer than ten. JSON uses the same node kind but includes the
+  first ten items plus the full count. The individual solutions are not
+  expanded into sub-proofs: doing so would need a fresh depth budget and
+  reified substitutions for every element. `best_strategy/3` is therefore
+  explainable down to its `findall/3` enumeration.
+- **Other built-ins are opaque.** A goal is treated as a built-in when
+  it is imported from a system/library module or has no accessible user
   clause. Built-ins are executed via `call/1` and tagged `[builtin]`
-  without further structure. Meta-predicates such as `findall/3` are
-  therefore opaque: `best_strategy/3` is explained down to the
-  `findall/3` call, but the enumeration inside it is not expanded.
+  without further structure. Meta-predicates other than a direct
+  `findall/3` remain opaque, including `bagof/3`, `setof/3`,
+  `aggregate_all/3`, `forall/2`, `maplist/*` and `foldl/*`.
 - **One proof, not all proofs.** `solve_goal/4` may backtrack through
   alternative facts and rules until it finds a complete derivation,
   and `solve/4` wraps that search in `once/1`. The public predicates

@@ -104,7 +104,6 @@ describe('StrategyPage', () => {
     expect(
       await within(panel).findByText(formatRaceTime(strategies[0]!.totalTime)),
     ).toBeInTheDocument()
-    expect(within(panel).getByText(/Explanation not available for this query/)).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Driver'), 'hamilton')
 

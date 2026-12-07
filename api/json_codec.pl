@@ -161,9 +161,10 @@ strategy_compound(Raw, Compound) :-
 %
 %  Converts a proof/2 tree into a flat node of the form
 %  {goal: Text, kind: Kind, children: Children}. Kind is one of fact,
-%  builtin, rule, conjunction or negation. Rule nodes also carry a
-%  cutApplied boolean; negation nodes carry a reason field: no_clause,
-%  all_failed, or depth_exceeded.
+%  builtin, rule, conjunction, negation or findall. Rule nodes also carry
+%  a cutApplied boolean; negation nodes carry a reason field: no_clause,
+%  all_failed, or depth_exceeded. findall nodes carry count and a
+%  truncated list of terms, encoded as text.
 %
 proof_tree_to_json(true, Json) :-
     !,
@@ -176,6 +177,12 @@ proof_tree_to_json(proof(Goal, builtin), Json) :-
     !,
     goal_text(Goal, Text),
     Json = _{goal: Text, kind: builtin, children: []}.
+proof_tree_to_json(proof(Goal, findall_node(List)), Json) :-
+    !,
+    goal_text(Goal, Text),
+    findall_payload_json(List, Count, Items),
+    Json = _{goal: Text, kind: findall, children: [],
+             count: Count, list: Items}.
 proof_tree_to_json(proof(Goal, rule(Body, CutApplied)), Json) :-
     !,
     (   CutApplied == true
@@ -203,6 +210,27 @@ proof_tree_to_json(proof(\+ Goal, not_provable(Goal, Reason)), Json) :-
 %  is parsed back with atom_to_term/3; malformed text fails instead of
 %  raising a syntax error.
 %
+proof_tree_from_json(Json0, Tree) :-
+    json_normalize(Json0, Json),
+    is_dict(Json),
+    get_dict(goal, Json, RawGoal),
+    get_dict(kind, Json, RawKind),
+    text_atom(RawKind, findall),
+    !,
+    text_to_term(RawGoal, Goal),
+    get_dict(count, Json, Count),
+    integer(Count),
+    Count >= 0,
+    get_dict(list, Json, RawList),
+    is_list(RawList),
+    maplist(findall_item_from_json, RawList, List),
+    length(List, ListCount),
+    ListCount =< Count,
+    (   get_dict(children, Json, Children)
+    ->  Children == []
+    ;   true
+    ),
+    Tree = proof(Goal, findall_node(List)).
 proof_tree_from_json(Json0, Tree) :-
     json_normalize(Json0, Json),
     is_dict(Json),
@@ -339,6 +367,11 @@ proof_to_json(proof(Goal, builtin), Json) :-
     !,
     goal_text(Goal, Text),
     Json = _{type: builtin, goal: Text}.
+proof_to_json(proof(Goal, findall_node(List)), Json) :-
+    !,
+    goal_text(Goal, Text),
+    findall_payload_json(List, Count, Items),
+    Json = _{type: findall, goal: Text, count: Count, list: Items}.
 proof_to_json(proof(Goal, rule(Body, CutApplied)), Json) :-
     !,
     goal_text(Goal, Text),
@@ -396,6 +429,34 @@ strategy_to_json(Strategy, PitStops, TotalTime, Json) :-
 %% ---------------------------------------------------------------------
 %% Shared helpers
 %% ---------------------------------------------------------------------
+
+%% findall_payload_json(+List, -Count, -Items) is det.
+%
+%  Count is the full list length. Items is the first ten elements encoded
+%  as text, matching the stable term representation used by goal_text/2.
+%
+findall_payload_json(List, Count, Items) :-
+    length(List, Count),
+    (   Count > 10
+    ->  take(10, List, Shown)
+    ;   Shown = List
+    ),
+    maplist(goal_text, Shown, Items).
+
+findall_item_from_json(Value, Term) :-
+    (   string(Value)
+    ;   atom(Value)
+    ),
+    !,
+    text_to_term(Value, Term).
+findall_item_from_json(Value, Value).
+
+take(0, _, []) :- !.
+take(_, [], []) :- !.
+take(N, [Item|Items], [Item|Taken]) :-
+    N > 0,
+    Next is N - 1,
+    take(Next, Items, Taken).
 
 %% goal_text(+Term, -Text) is det.
 %

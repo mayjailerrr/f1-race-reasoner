@@ -26,14 +26,10 @@ describe('BestStrategyPanel', () => {
     expect(within(panel).getByText(formatRaceTime(best.time))).toBeInTheDocument()
   })
 
-  it('renders the explanation limitation note and docs link', async () => {
+  it('does not show the stale findall limitation note', async () => {
     render(<BestStrategyPanel driver="leclerc" />, { wrapper: createTestWrapper() })
 
     const panel = await screen.findByRole('region', { name: 'Best legal strategy' })
-    expect(within(panel).getByText(/Explanation not available for this query/)).toBeInTheDocument()
-    expect(within(panel).getByRole('link', { name: 'docs/rules.md §4' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('docs/rules.md#4-meta-interpreter-limitations'),
-    )
+    expect(within(panel).queryByText(/Explanation not available for this query/)).toBeNull()
   })
 })

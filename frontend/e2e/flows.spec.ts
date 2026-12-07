@@ -6,6 +6,29 @@ import {
   driverStandingsResponse,
 } from './championship-fixtures'
 
+type ProofNodeJson = {
+  kind: string
+  children?: ProofNodeJson[]
+  count?: number
+  list?: string[]
+}
+
+function findFindallNode(node: ProofNodeJson | null | undefined): ProofNodeJson | undefined {
+  if (!node) {
+    return undefined
+  }
+  if (node.kind === 'findall') {
+    return node
+  }
+  for (const child of node.children ?? []) {
+    const match = findFindallNode(child)
+    if (match) {
+      return match
+    }
+  }
+  return undefined
+}
+
 async function mockChampionship(page: Page) {
   await page.route('**/api/v1/live/calendar', (route) =>
     route.fulfill({
@@ -125,6 +148,19 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(constructors.getByRole('row')).toHaveCount(11)
     await expect(constructors.getByRole('row').nth(1)).toContainText('Red Bull Racing')
     await expect(constructors.getByRole('row').nth(1)).toContainText('420')
+  })
+
+  test('flow 7: exposes the best-strategy findall proof through the API', async ({ request }) => {
+    const response = await request.post('/api/v1/explain/best-strategy', {
+      data: { driver: 'verstappen' },
+    })
+    expect(response.ok()).toBeTruthy()
+
+    const body = (await response.json()) as { proofTree?: ProofNodeJson | null }
+    const findall = findFindallNode(body.proofTree)
+    expect(findall).toBeDefined()
+    expect(findall?.count).toBe(30)
+    expect(findall?.list).toHaveLength(10)
   })
 
   test('flow 5: shows the honest no_proof message', async ({ page }) => {
