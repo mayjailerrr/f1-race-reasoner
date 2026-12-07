@@ -8,6 +8,9 @@
 
 :- module(handlers, [
     handle_health/1,
+    handle_seasons/1,
+    handle_calendar/2,
+    handle_race/3,
     handle_teams/1,
     handle_drivers/1,
     handle_driver/2,
@@ -69,6 +72,7 @@
 :- use_module(json_codec).
 :- use_module(validation).
 :- use_module(views).
+:- use_module(season_catalogue).
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
 :- use_module('../live/live_championship').
@@ -83,6 +87,24 @@
 handle_health(Request) :-
     api_endpoint(Request, [get],
                  reply_json_dict(_{status: ok})).
+
+handle_seasons(Request) :-
+    api_endpoint(Request, [get],
+                 ( seasons_json(Json),
+                   reply_json_dict(Json) )).
+
+handle_calendar(Year, Request) :-
+    api_endpoint(Request, [get],
+                 ( parse_year(Year, ValidYear),
+                   calendar_json(ValidYear, Json),
+                   reply_json_dict(Json) )).
+
+handle_race(Year, Round, Request) :-
+    api_endpoint(Request, [get],
+                 ( parse_year(Year, ValidYear),
+                   parse_round(Round, ValidRound),
+                   race_json(ValidYear, ValidRound, Json),
+                   reply_json_dict(Json) )).
 
 handle_teams(Request) :-
     api_endpoint(Request, [get],

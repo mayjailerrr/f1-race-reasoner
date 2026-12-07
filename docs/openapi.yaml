@@ -68,6 +68,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
 
+  /api/v1/seasons:
+    get:
+      operationId: listSeasons
+      summary: List available Formula 1 seasons
+      description: |
+        Returns the seasons exposed by the Jolpica-F1 catalogue. The response
+        can be narrowed with `F1_SEASONS_START` (default `1950`). Results are
+        cached in memory for one hour.
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Available seasons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonsResponse'
+
+  /api/v1/calendar/{year}:
+    get:
+      operationId: getSeasonCalendar
+      summary: List races in a season
+      parameters:
+        - $ref: '#/components/parameters/Year'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Season calendar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarResponse'
+
+  /api/v1/races/{year}/{round}:
+    get:
+      operationId: getRaceDetail
+      summary: Get one race and its sessions
+      parameters:
+        - $ref: '#/components/parameters/Year'
+        - $ref: '#/components/parameters/Round'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Race detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceDetail'
+
   /api/v1/teams:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -886,6 +951,22 @@ components:
         type: integer
         minimum: 1
         maximum: 15
+    Year:
+      name: year
+      in: path
+      required: true
+      description: Season year between 1950 and the current year.
+      schema:
+        type: integer
+        minimum: 1950
+    Round:
+      name: round
+      in: path
+      required: true
+      description: Positive round number within the selected season.
+      schema:
+        type: integer
+        minimum: 1
     Scenario:
       name: scenario
       in: query
@@ -933,6 +1014,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
+    ServerError:
+      description: Upstream Jolpica-F1 request failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
 
   schemas:
     DriverName:
@@ -954,6 +1041,79 @@ components:
       properties:
         status:
           const: ok
+
+    SeasonsResponse:
+      type: object
+      required: [seasons]
+      properties:
+        seasons:
+          type: array
+          items:
+            type: integer
+            minimum: 1950
+
+    CalendarRace:
+      type: object
+      required: [round, raceName, circuit, country, date, isSprint]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        raceName:
+          type: string
+        circuit:
+          type: string
+        country:
+          type: string
+        date:
+          type: string
+          format: date
+        isSprint:
+          type: boolean
+
+    CalendarResponse:
+      type: object
+      required: [season, races]
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+        races:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarRace'
+
+    RaceSession:
+      type: object
+      required: [name, date, time]
+      properties:
+        name:
+          type: string
+          enum:
+            - Practice 1
+            - Practice 2
+            - Practice 3
+            - Sprint Qualifying
+            - Sprint
+            - Qualifying
+            - Race
+        date:
+          type: string
+          format: date
+        time:
+          type: [string, 'null']
+          description: UTC session start time, or null when unavailable.
+
+    RaceDetail:
+      allOf:
+        - $ref: '#/components/schemas/CalendarRace'
+        - type: object
+          required: [sessions]
+          properties:
+            sessions:
+              type: array
+              items:
+                $ref: '#/components/schemas/RaceSession'
 
     DriverSummary:
       type: object

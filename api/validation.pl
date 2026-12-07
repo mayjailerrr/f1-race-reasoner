@@ -12,6 +12,9 @@
     resolve_scenario/2,
     parse_driver/2,
     parse_lap/2,
+    parse_year/2,
+    parse_round/2,
+    current_year/1,
     parse_strategy/2,
     valid_lap/1,
     body_driver/2,
@@ -137,6 +140,26 @@ parse_positive_int_field(Field, Raw, Value) :-
     ->  Value = Parsed
     ;   field_error(Field, "must be at least 1")
     ).
+
+parse_year(Raw, Year) :-
+    parse_positive_int_field(year, Raw, Parsed),
+    current_year(Current),
+    (   Parsed >= 1950,
+        Parsed =< Current
+    ->  Year = Parsed
+    ;   format(string(Message),
+               "Invalid field 'year': must be between 1950 and ~w.",
+               [Current]),
+        api_error(validation_error, Message)
+    ).
+
+parse_round(Raw, Round) :-
+    parse_positive_int_field(round, Raw, Round).
+
+current_year(Year) :-
+    get_time(Now),
+    format_time(atom(Text), '%Y', Now),
+    atom_number(Text, Year).
 
 valid_lap(Lap) :-
     integer(Lap),
