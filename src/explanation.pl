@@ -9,7 +9,7 @@
 %%   Tree ::= true                         % goal trivially true
 %%          | fact                         % user-defined fact
 %%          | builtin                      % built-in predicate
-%%          | rule(Tree)                   % user rule body
+%%          | rule(Tree, CutApplied)       % user rule body and cut status
 %%          | conj(Tree, Tree)             % conjunction (A, B)
 %%          | not_provable(Goal, Reason)   % classified negation as failure
 %%
@@ -31,7 +31,7 @@
 :- use_module('../src/rules_penalties').
 :- use_module('../src/strategy').
 :- use_module('../src/pretty_print').
-:- use_module(library(lists), [member/2]).
+:- use_module(library(lists), [append/3, member/2, reverse/2]).
 
 %% solve(+Goal, -Tree) is semidet.
 %
@@ -234,13 +234,143 @@ solve_goal(M, Goal, proof(Goal, fact), _) :-
     resolve_goal(M, Goal, Module, PlainGoal),
     \+ is_builtin_goal(Module, PlainGoal),
     clause(Module:PlainGoal, true).
-solve_goal(M, Goal, proof(Goal, rule(BodyProof)), D) :-
+solve_goal(M, Goal, proof(Goal, rule(BodyProof, CutApplied)), D) :-
+    gensym(explanation_cut_key_, Key),
+    with_cut_context(
+        Key,
+        solve_rule_clause(M, Goal, BodyProof, CutApplied, D)
+    ).
+
+solve_rule_clause(M, Goal, BodyProof, CutApplied, D) :-
     resolve_goal(M, Goal, Module, PlainGoal),
     \+ is_builtin_goal(Module, PlainGoal),
-    clause(Module:PlainGoal, Body),
-    Body \== true,
     D1 is D - 1,
-    solve_goal(Module, Body, BodyProof, D1).
+    nb_current(explanation_cut_key, Key),
+    nb_linkval(Key, rule_context(Goal)),
+    catch(
+        (   clause(Module:PlainGoal, Body),
+            Body \== true,
+            solve_body(Module, Body, Proof0, D1),
+            CutApplied = false,
+            BodyProof = Proof0
+        ),
+        cut_signal,
+        (   nb_current(Key, cut_state(BeforeProofs, RestGoals, HeadGoal))
+        ->  nb_delete(Key),
+            !,
+            Goal = HeadGoal,
+            CutApplied = true,
+            nb_linkval(Key, rule_context(HeadGoal)),
+            solve_body_segment(Module, RestGoals, AfterProof, D1),
+            combine_before_after(BeforeProofs, AfterProof, BodyProof)
+        ;   throw(cut_signal)
+        )
+    ).
+
+%% with_cut_context(+Key, :Goal) is semidet.
+%
+%  Makes Key the active cut context while Goal runs. Nested rule
+%  expansions install their own context and restore the outer one.
+%
+with_cut_context(Key, Goal) :-
+    (   nb_current(explanation_cut_key, OldKey)
+    ->  true
+    ;   OldKey = none
+    ),
+    nb_setval(explanation_cut_key, Key),
+    setup_call_cleanup(
+        true,
+        Goal,
+        restore_cut_context(Key, OldKey)
+    ).
+
+restore_cut_context(Key, OldKey) :-
+    nb_delete(Key),
+    (   OldKey == none
+    ->  nb_delete(explanation_cut_key)
+    ;   nb_setval(explanation_cut_key, OldKey)
+    ).
+
+solve_body_segment(Module, Goals, Proof, MaxDepth) :-
+    nb_current(explanation_cut_key, Key),
+    catch(
+        (   solve_body_goals(Module, Goals, [], Proof0, MaxDepth, Key),
+            Proof = Proof0
+        ),
+        cut_signal,
+        (   nb_current(Key, cut_state(BeforeProofs, RestGoals, HeadGoal))
+        ->  nb_delete(Key),
+            !,
+            nb_linkval(Key, rule_context(HeadGoal)),
+            solve_body_segment(Module, RestGoals, AfterProof, MaxDepth),
+            combine_before_after(BeforeProofs, AfterProof, Proof)
+        ;   throw(cut_signal)
+        )
+    ).
+
+%% solve_body(+Module, +Body, -Proof, +MaxDepth) is semidet.
+%
+%  Solves Body in the current cut context. A cut in the body is not
+%  treated as a builtin: it stores the proof built so far and the
+%  remaining goals, then throws cut_signal/0 to the enclosing rule.
+%
+solve_body(Module, Body, Proof, MaxDepth) :-
+    nb_current(explanation_cut_key, Key),
+    body_goals(Body, Goals),
+    solve_body_goals(Module, Goals, [], Proof, MaxDepth, Key).
+
+solve_body_goals(_, _, _, _, MaxDepth, _) :-
+    MaxDepth =< 0,
+    !,
+    fail.
+solve_body_goals(_, [], Proofs, Proof, _, _) :-
+    !,
+    reverse(Proofs, OrderedProofs),
+    combine_body_proofs(OrderedProofs, Proof).
+solve_body_goals(Module, [Goal|Rest], Proofs, Proof, MaxDepth, Key) :-
+    (   Goal == !
+    ->  nb_current(Key, rule_context(HeadGoal)),
+        nb_setval(Key, cut_state(Proofs, Rest, HeadGoal)),
+        throw(cut_signal)
+    ;   MaxDepth1 is MaxDepth - 1,
+        solve_goal(Module, Goal, GoalProof, MaxDepth1),
+        solve_body_goals(Module, Rest, [GoalProof|Proofs], Proof, MaxDepth1, Key)
+    ).
+
+body_goals((A, B), Goals) :-
+    !,
+    body_goals(A, GoalsA),
+    body_goals(B, GoalsB),
+    append(GoalsA, GoalsB, Goals).
+body_goals(Goal, [Goal]).
+
+combine_before_after(BeforeProofs, AfterProof, Proof) :-
+    reverse(BeforeProofs, OrderedProofs),
+    append(OrderedProofs, [AfterProof], AllProofs),
+    combine_body_proofs(AllProofs, Proof).
+
+combine_body_proofs(Proofs0, Proof) :-
+    exclude_true_proofs(Proofs0, Proofs),
+    (   Proofs == []
+    ->  Proof = true
+    ;   combine_proof_list(Proofs, Proof)
+    ).
+
+exclude_true_proofs([], []).
+exclude_true_proofs([true|Proofs], Rest) :-
+    !,
+    exclude_true_proofs(Proofs, Rest).
+exclude_true_proofs([Proof|Proofs], [Proof|Rest]) :-
+    exclude_true_proofs(Proofs, Rest).
+
+combine_proof_list([Proof], Proof) :-
+    !.
+combine_proof_list([Proof|Proofs], proof((Goal, RestGoal), conj(Proof, RestProof))) :-
+    combine_proof_list(Proofs, RestProof),
+    proof_goal(RestProof, RestGoal),
+    proof_goal(Proof, Goal).
+
+proof_goal(proof(Goal, _), Goal).
 
 %% resolve_goal(+Context, +Goal, -Module, -PlainGoal) is det.
 %

@@ -21,6 +21,7 @@ const strategies = [
 const legalityProof = {
   goal: 'fully_legal_lap(leclerc,1)',
   kind: 'rule',
+  cutApplied: true,
   children: [
     {
       goal: '\\+illegal_action(leclerc,1,_)',
@@ -176,6 +177,7 @@ describe('page accessibility', { timeout: 15_000 }, () => {
     await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
     await within(panel).findByRole('tree', { name: 'Legality proof tree' })
     expect(within(panel).getByText('all clauses failed')).toBeInTheDocument()
+    expect(within(panel).getByText('cut')).toBeInTheDocument()
 
     const results = await axe.run(document, axeOptions)
 

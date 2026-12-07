@@ -1247,6 +1247,8 @@ components:
         reason:
           type: string
           enum: [no_clause, all_failed, depth_exceeded]
+        cutApplied:
+          type: boolean
         body:
           $ref: '#/components/schemas/ProofNode'
         left:
@@ -1317,6 +1319,8 @@ components:
         reason:
           type: string
           enum: [no_clause, all_failed, depth_exceeded]
+        cutApplied:
+          type: boolean
         children:
           type: array
           items:

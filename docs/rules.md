@@ -174,10 +174,13 @@ reuse against runtime and a one-way dependency on `strategy.pl`.
 `solve/2` and `solve/3` build an SLD proof tree by treating clauses
 as data via `clause/2`. The implementation is deliberately minimal:
 
-- **Cut is not interpreted.** Bodies that contain `!` are executed by
-  `call/1` in the fallback clause, so the cut fires normally during
-  execution, but the proof tree does not show *where* the cut fired.
-  This is documented in the module header and is a known limitation.
+- **Cut reflection is rule-local.** A rule whose body contains a
+  top-level cut is recorded as `rule(BodyProof, true)` and pretty-printed
+  with `[cut]`; the interpreter commits to that clause and does not try
+  sibling clauses after the cut fires. The tree does not add a separate
+  cut leaf. Cuts inside `findall/3`, `->/2`, `*->/2`, or `catch/3` remain
+  opaque because those control constructs are executed via `call/1`;
+  their internal cuts are not reified.
 - **Negation is classified, not fully explained.** `\+ G` is recorded as
   `not_provable(G, Reason)`. `Reason` distinguishes `no_clause` (the
   predicate has no definition), `all_failed` (clauses exist but none

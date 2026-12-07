@@ -15,6 +15,7 @@ import {
   proofNodeBindings,
   proofNodeBoundGoal,
   proofNodeChildren,
+  proofNodeCutApplied,
   proofNodeKind,
   proofNodeNegationReason,
   proofNodeOriginalGoal,
@@ -47,6 +48,9 @@ const NEGATION_REASON_LABELS: Record<NegationReason, string> = {
   all_failed: 'all clauses failed',
   depth_exceeded: 'depth exceeded',
 }
+
+const CUT_BADGE_STYLE =
+  'bg-slate-500/10 text-slate-700 ring-slate-500/20 dark:text-slate-300 dark:ring-slate-400/25'
 
 function collectPaths(node: ProofTreeNode, path = '0', paths: string[] = []): string[] {
   paths.push(path)
@@ -96,6 +100,7 @@ function ProofNodeItem({
   const boundGoal = proofNodeBoundGoal(node)
   const bindings = proofNodeBindings(node)
   const reason = proofNodeNegationReason(node)
+  const cutApplied = proofNodeCutApplied(node)
   const isV2 = isProofNodeV2(node)
   const [showSubstitution, setShowSubstitution] = useState(true)
   const bindingsId = useId()
@@ -163,6 +168,18 @@ function ProofNodeItem({
                 title={`Negation reason: ${NEGATION_REASON_LABELS[reason]}`}
               >
                 {NEGATION_REASON_LABELS[reason]}
+              </span>
+            ) : null}
+            {cutApplied ? (
+              <span
+                className={cn(
+                  'shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] font-medium ring-1',
+                  CUT_BADGE_STYLE,
+                )}
+                data-cut-applied="true"
+                title="Cut applied: sibling clauses were pruned"
+              >
+                cut
               </span>
             ) : null}
           </div>

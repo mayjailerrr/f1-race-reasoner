@@ -85,7 +85,8 @@ test(explain_penalty) :-
     get_dict(provable, Json, true),
     get_dict(goal, Json, "penalty(leclerc,3,five_second_penalty)"),
     get_dict(proof, Json, Proof),
-    get_dict(type, Proof, rule).
+    get_dict(type, Proof, rule),
+    get_dict(cutApplied, Proof, true).
 
 test(explain_legality_clean) :-
     once(explain_json(_{kind: "legality", driver: "verstappen", lap: 1}, Json)),

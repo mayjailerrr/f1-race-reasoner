@@ -185,8 +185,9 @@ The meta-interpreter is deliberately small. The full list lives in
 [`docs/rules.md` §4](rules.md#4-meta-interpreter-limitations); the architectural
 consequences are:
 
-- **Cut is not interpreted.** Cuts execute correctly, but the proof tree does
-  not show where the cut fired.
+- **Cut reflection is rule-local.** A rule node records whether a cut fired
+  (`rule(BodyProof, CutApplied)`) and the UI shows a neutral `cut` badge. Cuts
+  inside `findall/3`, `->/2`, `*->/2`, and `catch/3` are not reified.
 - **Negation is classified, not fully explained.** `\+ G` becomes
   `not_provable(G, Reason)` with `no_clause`, `all_failed`, or
   `depth_exceeded`. The `all_failed` case does not identify the failing

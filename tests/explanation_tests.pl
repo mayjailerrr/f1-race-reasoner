@@ -15,7 +15,7 @@ test(solve_fact) :-
 % Test 2: solve/2 produces a rule proof with a nested body.
 test(solve_rule) :-
     solve(exceeded_track_limits(leclerc, 3),
-          proof(exceeded_track_limits(leclerc, 3), rule(_))).
+          proof(exceeded_track_limits(leclerc, 3), rule(_, false))).
 
 % Test 3: solve/2 handles negation as failure.
 test(solve_negation) :-
@@ -23,7 +23,8 @@ test(solve_negation) :-
           proof(is_legal_lap(leclerc, 32),
                 rule(proof(\+ exceeded_track_limits(leclerc, 32),
                             not_provable(exceeded_track_limits(leclerc, 32),
-                                         all_failed))))).
+                                         all_failed)),
+                     false))).
 
 % Test 4: solve/2 fails for an unprovable goal.
 test(solve_unprovable) :-

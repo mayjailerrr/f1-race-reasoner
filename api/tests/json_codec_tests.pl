@@ -115,11 +115,20 @@ test(proof_tree_fact_roundtrip) :-
     DecodedTree == Tree.
 
 test(proof_tree_rule_roundtrip) :-
-    Tree = proof(head, rule(proof(body, fact))),
+    Tree = proof(head, rule(proof(body, fact), true)),
     proof_tree_to_json(Tree, Json),
     get_dict(kind, Json, rule),
+    get_dict(cutApplied, Json, true),
     get_dict(children, Json, [Child]),
     get_dict(kind, Child, fact),
+    roundtrip(Json, Decoded),
+    proof_tree_from_json(Decoded, DecodedTree),
+    DecodedTree == Tree.
+
+test(proof_tree_rule_without_cut_roundtrip) :-
+    Tree = proof(head, rule(proof(body, fact), false)),
+    proof_tree_to_json(Tree, Json),
+    get_dict(cutApplied, Json, false),
     roundtrip(Json, Decoded),
     proof_tree_from_json(Decoded, DecodedTree),
     DecodedTree == Tree.
@@ -178,6 +187,13 @@ test(proof_tree_malformed_fails) :-
     \+ proof_tree_from_json(_{goal: "foo", kind: fact}, _),
     \+ proof_tree_from_json(_{goal: "foo(", kind: fact, children: []}, _),
     \+ proof_tree_from_json(_{goal: "foo", kind: rule, children: []}, _),
+    \+ proof_tree_from_json(_{goal: "foo", kind: rule,
+                              children: [_{goal: "bar", kind: fact,
+                                           children: []}]}, _),
+    \+ proof_tree_from_json(_{goal: "foo", kind: rule,
+                              children: [_{goal: "bar", kind: fact,
+                                           children: []}],
+                              cutApplied: "yes"}, _),
     \+ proof_tree_from_json(_{goal: "foo", kind: fact,
                               children: not_a_list}, _),
     \+ proof_tree_from_json(_{goal: "\\+foo", kind: negation,

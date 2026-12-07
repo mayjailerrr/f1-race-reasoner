@@ -15,6 +15,7 @@ export type ProofNode = {
   kind: ProofKind
   children: ProofNode[]
   reason?: NegationReason
+  cutApplied?: boolean
 }
 
 export type ProofNodeV2 = {
@@ -35,6 +36,7 @@ export const proofNodeSchema: z.ZodType<ProofNode> = z.lazy(() =>
     kind: proofKindSchema,
     children: z.array(proofNodeSchema),
     reason: negationReasonSchema.optional(),
+    cutApplied: z.boolean().optional(),
   }),
 )
 
@@ -90,4 +92,8 @@ export function proofNodeNegationReason(node: ProofTreeNode): NegationReason | u
   }
 
   return node.kind === 'negation' ? node.reason : undefined
+}
+
+export function proofNodeCutApplied(node: ProofTreeNode): boolean {
+  return !isProofNodeV2(node) && node.kind === 'rule' && node.cutApplied === true
 }

@@ -31,7 +31,7 @@ test(solve_builtin_goal, [nondet]) :-
 test(explain_complex_nested_rule, [nondet]) :-
     with_output_to(string(_),
                    explain(penalty(hamilton, 7, drive_through), E)),
-    E = proof(_, rule(_)).
+    E = proof(_, rule(_, _)).
 
 % Test 6: explain/2 on a conjunction returns a conj tree.
 test(explain_conjunction, [nondet]) :-
@@ -44,7 +44,7 @@ test(explain_conjunction, [nondet]) :-
 test(explain_rule_with_naf, [nondet]) :-
     with_output_to(string(_),
                    explain(fully_legal_lap(verstappen, 1), E)),
-    E = proof(_, rule(_)).
+    E = proof(_, rule(_, _)).
 
 % Test 8: explain/2 on a well-defined but failing goal returns no_proof/1
 %     and does not crash.

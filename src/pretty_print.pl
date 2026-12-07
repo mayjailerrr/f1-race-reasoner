@@ -41,7 +41,12 @@ pretty_print(proof(Goal, fact), Indent) :- !,
 pretty_print(proof(Goal, builtin), Indent) :- !,
     indent(Indent),
     format("+-- ~w  [builtin]~n", [Goal]).
-pretty_print(proof(Goal, rule(Body)), Indent) :- !,
+pretty_print(proof(Goal, rule(Body, true)), Indent) :- !,
+    indent(Indent),
+    format("+-- ~w  [cut]~n", [Goal]),
+    Indent1 is Indent + 1,
+    pretty_print(Body, Indent1).
+pretty_print(proof(Goal, rule(Body, false)), Indent) :- !,
     indent(Indent),
     format("+-- ~w~n", [Goal]),
     Indent1 is Indent + 1,

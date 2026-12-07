@@ -35,6 +35,7 @@ test(penalty_explain_success) :-
     ProofTree \== null,
     get_dict(goal, ProofTree, Goal),
     sub_string(Goal, _, _, _, "penalty(hamilton,7,drive_through)"),
+    get_dict(cutApplied, ProofTree, true),
     proof_tree_kinds(ProofTree, Kinds),
     forall(member(Kind, Kinds), documented_kind(Kind)).
 

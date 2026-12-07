@@ -8,33 +8,34 @@ import type { ProofNode, ProofNodeV2 } from './hooks'
 const proofTree: ProofNode = {
   goal: 'penalty(hamilton,7,drive_through)',
   kind: 'rule',
+  cutApplied: true,
   children: [
     {
       goal: 'illegal_overtake(hamilton,piastri,7),\\+track_limits(hamilton,7)',
       kind: 'conjunction',
       children: [
         {
-          goal: 'illegal_overtake(hamilton,piastri,7),!',
-          kind: 'conjunction',
+          goal: 'illegal_overtake(hamilton,piastri,7)',
+          kind: 'rule',
+          cutApplied: false,
           children: [
             {
-              goal: 'illegal_overtake(hamilton,piastri,7)',
-              kind: 'rule',
-              children: [
-                {
-                  goal: 'event(7,overtake,hamilton,overtook(piastri))',
-                  kind: 'fact',
-                  children: [],
-                },
-              ],
+              goal: 'event(7,overtake,hamilton,overtook(piastri))',
+              kind: 'fact',
+              children: [],
             },
-            { goal: '!', kind: 'builtin', children: [] },
           ],
         },
         { goal: '\\+track_limits(hamilton,7)', kind: 'negation', children: [] },
       ],
     },
   ],
+}
+
+const builtinProofTree: ProofNode = {
+  goal: 'atom(leclerc)',
+  kind: 'builtin',
+  children: [],
 }
 
 const v2ProofTree: ProofNodeV2 = {
@@ -114,11 +115,27 @@ describe('ProofTree', () => {
     render(<ProofTree tree={proofTree} label="Penalty proof tree" />)
 
     expect(screen.getByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
-    expect(screen.getAllByRole('treeitem').length).toBeGreaterThan(5)
+    expect(screen.getAllByRole('treeitem').length).toBeGreaterThanOrEqual(5)
 
-    for (const kind of ['fact', 'builtin', 'rule', 'conjunction', 'negation']) {
+    for (const kind of ['fact', 'rule', 'conjunction', 'negation']) {
       expect(screen.getAllByText(kind).length).toBeGreaterThan(0)
     }
+
+    render(<ProofTree tree={builtinProofTree} label="Builtin proof tree" />)
+    expect(screen.getByRole('tree', { name: 'Builtin proof tree' })).toHaveTextContent('builtin')
+  })
+
+  it('renders a neutral cut badge on rule nodes that applied a cut', () => {
+    const { container } = render(<ProofTree tree={proofTree} label="Penalty proof tree" />)
+
+    const root = container.querySelector<HTMLElement>('[data-tree-path="0"]')
+    expect(root).toHaveAttribute('role', 'treeitem')
+    expect(root).toHaveAttribute('aria-expanded', 'true')
+
+    const badge = screen.getByText('cut')
+    expect(badge).toHaveAttribute('data-cut-applied', 'true')
+    expect(badge).toHaveAttribute('title', 'Cut applied: sibling clauses were pruned')
+    expect(badge.className).not.toMatch(/red|rose/)
   })
 
   it('renders v2 bindings as chips and toggles substitutions', async () => {
