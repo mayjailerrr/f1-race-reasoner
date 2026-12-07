@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { calendarResponse, driverStandingsResponse } from './championship-fixtures'
 import { server } from './msw-server'
 import { renderApp } from './render-app'
 
@@ -84,6 +85,16 @@ const pages = [
     ready: () => screen.findByRole('link', { name: /Leclerc/ }),
   },
   {
+    name: 'calendar',
+    path: '/calendar',
+    ready: () => screen.findByRole('list', { name: 'Race calendar' }),
+  },
+  {
+    name: 'standings',
+    path: '/standings',
+    ready: () => screen.findByRole('table', { name: 'Driver standings' }),
+  },
+  {
     name: 'legality',
     path: '/legality',
     ready: () => screen.findByRole('option', { name: 'Leclerc' }),
@@ -133,6 +144,8 @@ describe('page accessibility', () => {
           time: strategies[0]!.totalTime,
         }),
       ),
+      http.get('*/api/v1/live/calendar', () => HttpResponse.json(calendarResponse)),
+      http.get('*/api/v1/live/standings', () => HttpResponse.json(driverStandingsResponse)),
     )
   })
 

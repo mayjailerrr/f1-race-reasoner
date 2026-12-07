@@ -61,19 +61,19 @@ export function AppLayout() {
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="ml-auto hidden md:block">
+          <nav aria-label="Primary" className="ml-auto hidden lg:block">
             <div className="flex items-center gap-1">
               <NavigationLinks />
             </div>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <div className="ml-auto flex items-center gap-1 lg:ml-0">
             <ScenarioSelector />
             <ThemeToggle />
           </div>
         </div>
 
-        <nav aria-label="Primary mobile" className="border-t md:hidden">
+        <nav aria-label="Primary mobile" className="border-t lg:hidden">
           <div className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
             <NavigationLinks mobile />
           </div>

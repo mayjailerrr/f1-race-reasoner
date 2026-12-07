@@ -1,11 +1,35 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import {
+  calendarResponse,
+  constructorStandingsResponse,
+  driverStandingsResponse,
+} from './championship-fixtures'
+
 const pages = [
   {
     name: 'race',
     path: '/',
     ready: async (page: Page) => {
       await expect(page.getByRole('link', { name: /Leclerc/ })).toBeVisible()
+    },
+  },
+  {
+    name: 'calendar',
+    path: '/calendar',
+    ready: async (page: Page) => {
+      await expect(
+        page.getByRole('list', { name: 'Race calendar' }).getByRole('listitem'),
+      ).toHaveCount(24)
+    },
+  },
+  {
+    name: 'standings',
+    path: '/standings',
+    ready: async (page: Page) => {
+      await expect(
+        page.getByRole('table', { name: 'Driver standings' }).getByRole('row'),
+      ).toHaveCount(21)
     },
   },
   {
@@ -49,6 +73,28 @@ const viewports = [
 ]
 
 async function prepare(page: Page, path: string) {
+  if (path === '/calendar') {
+    await page.route('**/api/v1/live/calendar', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(calendarResponse),
+      }),
+    )
+  }
+  if (path === '/standings') {
+    await page.route('**/api/v1/live/standings**', (route) => {
+      const type = new URL(route.request().url()).searchParams.get('type')
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          type === 'constructor' ? constructorStandingsResponse : driverStandingsResponse,
+        ),
+      })
+    })
+  }
+
   await page.goto(path)
   await page.evaluate(() => document.fonts.ready)
 }

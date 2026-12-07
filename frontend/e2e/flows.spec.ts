@@ -1,4 +1,30 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+import {
+  calendarResponse,
+  constructorStandingsResponse,
+  driverStandingsResponse,
+} from './championship-fixtures'
+
+async function mockChampionship(page: Page) {
+  await page.route('**/api/v1/live/calendar', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(calendarResponse),
+    }),
+  )
+  await page.route('**/api/v1/live/standings**', (route) => {
+    const type = new URL(route.request().url()).searchParams.get('type')
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        type === 'constructor' ? constructorStandingsResponse : driverStandingsResponse,
+      ),
+    })
+  })
+}
 
 test.describe('F1 RaceReasoner flows', () => {
   test('flow 1: loads drivers and shows laps for a selected driver', async ({ page }) => {
@@ -65,6 +91,40 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(tree).toBeVisible()
     await expect(tree.getByRole('treeitem').first()).toBeVisible()
     await expect(tree).toContainText('hamilton')
+  })
+
+  test('flow 6: renders the 24-race calendar and championship standings', async ({ page }) => {
+    await mockChampionship(page)
+
+    await page.goto('/calendar')
+    await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Calendar' }),
+    ).toBeVisible()
+
+    const calendar = page.getByRole('list', { name: 'Race calendar' })
+    await expect(calendar.getByRole('listitem')).toHaveCount(24)
+    await expect(calendar.getByRole('listitem').first()).toContainText('Round 1')
+    await expect(calendar.getByRole('listitem').first()).toContainText('Bahrain Grand Prix')
+    await expect(calendar.getByRole('listitem').last()).toContainText('Round 24')
+    await expect(calendar.getByRole('listitem').last()).toContainText('Abu Dhabi Grand Prix')
+    await expect(calendar.getByText('Cancelled')).toBeVisible()
+
+    await page.goto('/standings')
+
+    const drivers = page.getByRole('table', { name: 'Driver standings' })
+    await expect(drivers.getByRole('row')).toHaveCount(21)
+    await expect(drivers.getByRole('row').nth(1)).toContainText('Verstappen')
+    await expect(drivers.getByRole('row').nth(1)).toContainText('300')
+    await expect(drivers.getByRole('row').last()).toContainText('Bottas')
+    await expect(drivers.getByRole('row').last()).toContainText('72')
+
+    await page.getByRole('button', { name: 'Constructors' }).click()
+
+    const constructors = page.getByRole('table', { name: 'Constructor standings' })
+    await expect(constructors.getByRole('row')).toHaveCount(11)
+    await expect(constructors.getByRole('row').nth(1)).toContainText('Red Bull Racing')
+    await expect(constructors.getByRole('row').nth(1)).toContainText('420')
   })
 
   test('flow 5: shows the honest no_proof message', async ({ page }) => {
