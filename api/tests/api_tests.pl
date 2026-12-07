@@ -26,8 +26,9 @@ test(driver_json_has_stints_and_events) :-
     get_dict(stints, Json, Stints),
     length(Stints, 2),
     get_dict(pitStops, Json, [_{lap: 6, duration: 24.5}]),
-    get_dict(events, Json, [Event]),
-    get_dict(type, Event, track_limits).
+    get_dict(events, Json, Events),
+    length(Events, 3),
+    once((member(Event, Events), get_dict(type, Event, track_limits))).
 
 test(compounds_json_count) :-
     compounds_json(_{compounds: Compounds}),
@@ -35,7 +36,7 @@ test(compounds_json_count) :-
 
 test(events_json_count) :-
     events_json(_{events: Events}),
-    length(Events, 4).
+    length(Events, 8).
 
 test(lap_json_sc) :-
     once(lap_json(7, Json)),

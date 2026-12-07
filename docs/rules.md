@@ -8,17 +8,21 @@ known limitations of the meta-interpreter. It complements `scope.md`
 For brevity, only the rules currently implemented are listed. Each
 entry points to the module and predicate that enforces it.
 
-## 1. Legality rules (`src/rules_legality.pl`)
+## 1. Legality rules
 
-The system reasons over a single rule source: `event/4` facts. An
-action is illegal if and only if there is an event of the relevant type
-for the given driver and lap.
+The domain reads a single event source, `event/4`. Each incident family
+has its own module and exposes a detector; `src/rules_legality.pl`
+aggregates those detectors through `illegal_action/3`. An action is
+illegal only when its detector succeeds, and `fully_legal_lap/2` is the
+negation of any applicable illegal action.
 
-| Illegal action | Detecting predicate | Trigger |
-| :--- | :--- | :--- |
-| Track limits exceeded | `exceeded_track_limits/2` | `event(Lap, track_limits, Driver, _)` |
-| Unsafe release | `unsafe_release/2` | `event(Lap, unsafe_release, Driver, _)` |
-| Overtake under SC/VSC | `illegal_overtake/3` | `event(Lap, overtake, Driver, overtook(Victim))` and `lap_status(Lap, S)` with `S ∈ {sc, vsc}` |
+### 1.1 Base legality (`src/rules_legality.pl`)
+
+| Illegal action | Detecting predicate | Trigger | Penalty |
+| :--- | :--- | :--- | :--- |
+| Track limits exceeded | `exceeded_track_limits/2` | `event(Lap, track_limits, Driver, _)` | `five_second_penalty` |
+| Unsafe release | `unsafe_release/2` | `event(Lap, unsafe_release, Driver, _)` | `ten_second_penalty` |
+| Overtake under SC/VSC | `illegal_overtake/3` | `event(Lap, overtake, Driver, overtook(Victim))` and `lap_status(Lap, S)` with `S ∈ {sc, vsc}` | `drive_through` |
 
 Derived rules:
 
@@ -30,9 +34,46 @@ Derived rules:
 - `fully_legal_lap(Driver, Lap)` succeeds iff no `illegal_action/3`
   applies. It is the umbrella legality check.
 
-The single source of truth is `event/4`. Adding a new event type only
-requires adding a clause to `illegal_action/3`; the rest of the module
-stays untouched (Open/Closed Principle, adapted to Prolog).
+### 1.2 DRS (`src/rules_drs.pl`)
+
+- `drs_allowed(Driver, Lap)` succeeds when the driver is on track, the
+  lap is greater than 1, and the lap status is `green`.
+- `drs_violation(Driver, Lap, Status)` succeeds when
+  `event(Lap, drs_use, Driver, _)` exists and `lap_status(Lap, Status)`
+  is anything other than `green`.
+- Trigger: `event(Lap, drs_use, Driver, active)` under `sc`, `vsc`, or
+  any other non-green status.
+- Penalty: `drive_through`.
+- DRS is therefore disallowed on the first lap and under Safety Car or
+  Virtual Safety Car. A `drs_use` event on a green lap is legal.
+
+### 1.3 VSC delta (`src/rules_vsc.pl`)
+
+- `vsc_delta_violation(Driver, Lap, Delta)` succeeds when
+  `event(Lap, vsc_delta, Driver, delta(Delta))` exists, `Delta > 0`, and
+  the lap status is `vsc`.
+- `vsc_delta_compliant(Driver, Lap, Delta)` is the complementary case:
+  the same event exists, `Delta =< 0`, and the lap status is `vsc`.
+- Trigger: a positive measured delta over the VSC minimum on a VSC lap.
+- Penalty: `ten_second_penalty`.
+- A positive delta outside a VSC period is not a VSC-delta violation.
+
+### 1.4 Blue flags (`src/rules_flags.pl`)
+
+- `blue_flag_violation(Driver, Lap, Leader)` succeeds when
+  `event(Lap, blue_flag, Driver, ignored(Leader))` exists.
+- `blue_flag_respected(Driver, Lap, Leader)` succeeds for the
+  `respected(Leader)` event variant.
+- Trigger: a lapped driver ignores a blue flag shown for the named
+  `Leader`.
+- Penalty: `five_second_penalty`.
+- The rule is event-driven, so the same driver and lap without an
+  ignored blue-flag event is legal.
+
+The single source of truth remains `event/4`. Adding a new incident
+family is an additive change: add a rule module, add its detector to
+`illegal_action/3`, and add the penalty clause. Existing rules are not
+rewritten.
 
 ## 2. Penalty mapping (`src/rules_penalties.pl`)
 
@@ -41,11 +82,17 @@ stays untouched (Open/Closed Principle, adapted to Prolog).
 | `exceeded_track_limits/2` | `five_second_penalty` |
 | `illegal_overtake/3` | `drive_through` |
 | `unsafe_release/2` | `ten_second_penalty` |
+| `drs_violation/3` | `drive_through` |
+| `vsc_delta_violation/3` | `ten_second_penalty` |
+| `blue_flag_violation/3` | `five_second_penalty` |
 
 `penalty/3` is deterministic: each clause ends with a cut (`!`) so the
 first applicable penalty wins and Prolog does not backtrack into
 alternative penalty clauses. This models the FIA "one penalty per
-incident" convention and demonstrates cut for determinism.
+incident" convention and demonstrates cut for determinism. The clause
+order is the priority order above: track limits, illegal overtaking,
+unsafe release, DRS, VSC delta, then blue flags. A lap with multiple
+incidents receives the first penalty in that order.
 
 ## 3. Strategy assumptions (`src/strategy.pl`, `src/strategy_clpfd.pl`)
 

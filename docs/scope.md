@@ -9,7 +9,7 @@
 The project will be considered **complete and functional** (MVP achieved) when the following end-to-end workflow is fully operational:
 
 1. **Data Loading:** The system loads a synthetic race scenario (drivers, laps, events, tire compounds).
-2. **Normative Reasoning:** The system can evaluate queries regarding track limits, overtaking under Safety Car/VSC, and pit exit safety, returning the applicable penalty.
+2. **Normative Reasoning:** The system can evaluate queries regarding track limits, overtaking under Safety Car/VSC, DRS deployment, VSC delta compliance, blue flags, and pit exit safety, returning the applicable penalty.
 3. **Strategy Evaluation:** The system can generate legal pit stop strategies (using lists and recursion) and calculate the best strategy based on race time (using arithmetic and `findall/3`).
 4. **Explainability (XAI):** The system returns a structured, readable proof tree explaining _why_ a specific penalty was assigned or _why_ a strategy is optimal.
 5. **Validation:** The repository includes an automated test suite (`plunit`) and a reproducible CLI demo script.

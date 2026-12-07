@@ -42,11 +42,13 @@ differ only by API name and share the current replay cache.
 ### 2.1 Dry (baseline)
 
 `data/base_scenario.pl` is the baseline 15-lap race. It uses soft/medium/hard
-degradation of 0.8/0.4/0.2 s per lap, declares Safety Car periods on laps 6-8,
-and records four events: a track-limits violation on lap 3, an unsafe release on
-lap 6, an illegal overtake under Safety Car on lap 7, and a legal overtake on
-lap 12. Its legality, penalty, and strategy behaviour is the reference against
-which the other scenarios are compared.
+degradation of 0.8/0.4/0.2 s per lap, declares Safety Car periods on laps 6-8
+and a Virtual Safety Car period on lap 10. It records eight events: a
+track-limits violation on lap 3, an unsafe release on lap 6, an illegal overtake
+under Safety Car on lap 7, a DRS use under Safety Car on lap 8, an ignored blue
+flag on lap 9, a positive VSC delta on lap 10, a compliant VSC delta on lap 10,
+and a legal overtake on lap 12. Its legality, penalty, and strategy behaviour is
+the reference against which the other scenarios are compared.
 
 ### 2.2 Wet
 
@@ -69,7 +71,7 @@ It keeps the dry compound pace, declares a single VSC period on lap 5, and has
 one event: an illegal overtake under VSC on lap 5. Stints are simpler than dry:
 Leclerc runs soft on laps 1-5 and medium on laps 6-10, Verstappen and Hamilton
 run medium for all 10 laps, and only Leclerc makes a pit stop. Legality checks
-see one illegal action instead of the dry race's four. The shorter horizon
+see one illegal action instead of the dry race's six. The shorter horizon
 reduces the number of laps to distribute across stints and the number of viable
 strategy combinations, and the single VSC event limits the penalty surface to
 one `drive_through`. The scenario data stops at lap 10. The API's
@@ -134,9 +136,9 @@ Used to evaluate legality and penalties.
 
 *   `event(Lap, EventType, Driver, Details)`
     *   `Lap`: Integer.
-    *   `EventType`: Atom (`track_limits`, `overtake`, `unsafe_release`, `collision`).
+    *   `EventType`: Atom (`track_limits`, `overtake`, `unsafe_release`, `drs_use`, `vsc_delta`, `blue_flag`, `collision`).
     *   `Driver`: Atom (the driver who caused or is involved in the event).
-    *   `Details`: Atom or Compound term (e.g., `turn_4`, `overtook(piastri)`, `released_into(hamilton)`).
+    *   `Details`: Atom or Compound term (e.g., `turn_4`, `overtook(piastri)`, `released_into(hamilton)`, `delta(0.8)`, `ignored(hamilton)`).
 *   `pit_stop(Driver, Lap, DurationSeconds)`
     *   `Driver`: Atom.
     *   `Lap`: Integer.
@@ -158,10 +160,11 @@ team(red_bull).
 driver(leclerc, ferrari).
 driver(verstappen, red_bull).
 
-% Track Status (Laps 6-8 are Safety Car)
+% Track Status (Laps 6-8 are Safety Car, lap 10 is VSC)
 track_status(6, sc).
 track_status(7, sc).
 track_status(8, sc).
+track_status(10, vsc).
 
 % Tires (base time, degradation per lap)
 compound_pace(soft,   90.0, 0.8).
@@ -176,5 +179,9 @@ stint(leclerc, hard, 6, 15).
 event(3,  track_limits,  leclerc, turn_4).
 event(6,  unsafe_release, sainz,   released_into(hamilton)).
 event(7,  overtake,       hamilton, overtook(piastri)).
+event(8,  drs_use,        leclerc, active).
+event(9,  blue_flag,      piastri, ignored(hamilton)).
+event(10, vsc_delta,      verstappen, delta(0.8)).
+event(10, vsc_delta,      leclerc, delta(0.0)).
 event(12, overtake,       verstappen, overtook(leclerc)).
 

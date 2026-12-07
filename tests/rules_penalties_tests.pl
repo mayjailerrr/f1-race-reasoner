@@ -27,4 +27,20 @@ test(penalty_is_deterministic) :-
     once(penalty(leclerc, 3, P)),
     P == five_second_penalty.
 
+test(penalty_drs_violation) :-
+    penalty(leclerc, 8, drive_through).
+
+test(penalty_vsc_delta_violation) :-
+    penalty(verstappen, 10, ten_second_penalty).
+
+test(penalty_blue_flag_violation) :-
+    penalty(piastri, 9, five_second_penalty).
+
+test(no_penalty_after_extension) :-
+    \+ penalty(verstappen, 9, _).
+
+test(penalty_vsc_delta_is_deterministic) :-
+    once(penalty(verstappen, 10, P)),
+    P == ten_second_penalty.
+
 :- end_tests(rules_penalties).

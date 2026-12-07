@@ -14,6 +14,9 @@
 :- consult('tests/facts_tests.pl').
 :- consult('tests/rules_legality_tests.pl').
 :- consult('tests/rules_penalties_tests.pl').
+:- consult('tests/rules_drs_tests.pl').
+:- consult('tests/rules_vsc_tests.pl').
+:- consult('tests/rules_flags_tests.pl').
 :- consult('tests/strategy_tests.pl').
 :- consult('tests/strategy_clpfd_tests.pl').
 :- consult('tests/explanation_tests.pl').

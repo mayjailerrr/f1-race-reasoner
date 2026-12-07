@@ -344,6 +344,12 @@ action_to_json(track_limits, _{type: track_limits}) :- !.
 action_to_json(unsafe_release, _{type: unsafe_release}) :- !.
 action_to_json(illegal_overtake(Victim),
                _{type: illegal_overtake, victim: Victim}) :- !.
+action_to_json(drs_violation(Status),
+               _{type: drs_violation, status: Status}) :- !.
+action_to_json(vsc_delta_violation(Delta),
+               _{type: vsc_delta_violation, delta: Delta}) :- !.
+action_to_json(blue_flag_violation(Leader),
+               _{type: blue_flag_violation, victim: Leader}) :- !.
 
 %% strategy_to_json(+Strategy, +PitStops, +TotalTime, -Json) is det.
 %

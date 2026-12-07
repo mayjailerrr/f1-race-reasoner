@@ -9,6 +9,9 @@
 ]).
 
 :- use_module('../src/rules_legality').
+:- use_module('../src/rules_drs').
+:- use_module('../src/rules_flags').
+:- use_module('../src/rules_vsc').
 
 %% penalty(+Driver, +Lap, -PenaltyType) is semidet.
 %
@@ -19,6 +22,9 @@
 %    - Track limits       -> five_second_penalty
 %    - Illegal overtake   -> drive_through
 %    - Unsafe release     -> ten_second_penalty
+%    - DRS violation      -> drive_through
+%    - VSC delta breach   -> ten_second_penalty
+%    - Blue flag ignored  -> five_second_penalty
 %
 penalty(Driver, Lap, five_second_penalty) :-
     exceeded_track_limits(Driver, Lap),
@@ -28,4 +34,13 @@ penalty(Driver, Lap, drive_through) :-
     !.
 penalty(Driver, Lap, ten_second_penalty) :-
     unsafe_release(Driver, Lap),
+    !.
+penalty(Driver, Lap, drive_through) :-
+    drs_violation(Driver, Lap, _),
+    !.
+penalty(Driver, Lap, ten_second_penalty) :-
+    vsc_delta_violation(Driver, Lap, _),
+    !.
+penalty(Driver, Lap, five_second_penalty) :-
+    blue_flag_violation(Driver, Lap, _),
     !.

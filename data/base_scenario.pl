@@ -44,6 +44,7 @@ compound_pace(hard, 92.5, 0.2).
 track_status(6, sc).
 track_status(7, sc).
 track_status(8, sc).
+track_status(10, vsc).
 
 %% ---------------------------------------------------------------------
 %% Lap Times
@@ -112,6 +113,11 @@ event(6, unsafe_release, sainz, released_into(hamilton)).
 
 % Illegal overtake under Safety Car (Hamilton overtakes Piastri on lap 7)
 event(7, overtake, hamilton, overtook(piastri)).
+
+event(8, drs_use, leclerc, active).
+event(9, blue_flag, piastri, ignored(hamilton)).
+event(10, vsc_delta, verstappen, delta(0.8)).
+event(10, vsc_delta, leclerc, delta(0.0)).
 
 % A normal overtake under green flag conditions (Verstappen overtakes Leclerc on lap 12)
 event(12, overtake, verstappen, overtook(leclerc)).

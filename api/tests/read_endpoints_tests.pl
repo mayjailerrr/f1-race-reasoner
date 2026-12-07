@@ -62,24 +62,42 @@ test(driver_laps_ok) :-
 test(events_ok) :-
     get_json_path('/api/v1/events', 200, Dict),
     get_dict(events, Dict, Events),
-    length(Events, 4),
+    length(Events, 8),
     memberchk(Event, Events),
     get_dict(lap, Event, 3),
     get_dict(type, Event, "track_limits"),
     get_dict(driver, Event, "leclerc"),
     get_dict(details, Event, "turn_4").
 
+test(extended_events_ok) :-
+    get_json_path('/api/v1/events', 200, Dict),
+    get_dict(events, Dict, Events),
+    once(( member(DrsEvent, Events),
+           get_dict(type, DrsEvent, "drs_use"),
+           get_dict(lap, DrsEvent, 8),
+           get_dict(driver, DrsEvent, "leclerc") )),
+    once(( member(VscEvent, Events),
+           get_dict(type, VscEvent, "vsc_delta"),
+           get_dict(lap, VscEvent, 10),
+           get_dict(driver, VscEvent, "verstappen") )),
+    once(( member(BlueFlagEvent, Events),
+           get_dict(type, BlueFlagEvent, "blue_flag"),
+           get_dict(lap, BlueFlagEvent, 9),
+           get_dict(driver, BlueFlagEvent, "piastri") )).
+
 test(track_status_ok) :-
     get_json_path('/api/v1/track-status', 200, Dict),
     get_dict(trackStatus, Dict, Statuses),
-    length(Statuses, 3),
-    Statuses = [Lap6, Lap7, Lap8],
+    length(Statuses, 4),
+    Statuses = [Lap6, Lap7, Lap8, Lap10],
     get_dict(lap, Lap6, 6),
     get_dict(status, Lap6, "sc"),
     get_dict(lap, Lap7, 7),
     get_dict(status, Lap7, "sc"),
     get_dict(lap, Lap8, 8),
-    get_dict(status, Lap8, "sc").
+    get_dict(status, Lap8, "sc"),
+    get_dict(lap, Lap10, 10),
+    get_dict(status, Lap10, "vsc").
 
 test(compounds_ok) :-
     get_json_path('/api/v1/compounds', 200, Dict),

@@ -998,7 +998,7 @@ components:
           type: integer
         type:
           type: string
-          enum: [track_limits, unsafe_release, overtake, collision]
+          enum: [track_limits, unsafe_release, overtake, drs_use, vsc_delta, blue_flag, collision]
         driver:
           $ref: '#/components/schemas/DriverName'
         details:
@@ -1010,9 +1010,15 @@ components:
       properties:
         type:
           type: string
-          enum: [track_limits, unsafe_release, illegal_overtake]
+          enum:
+            [track_limits, unsafe_release, illegal_overtake, drs_violation, vsc_delta_violation, blue_flag_violation]
         victim:
           $ref: '#/components/schemas/DriverName'
+        status:
+          type: string
+          enum: [green, sc, vsc]
+        delta:
+          type: number
 
     DriverLapReport:
       type: object

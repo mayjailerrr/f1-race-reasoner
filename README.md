@@ -125,7 +125,10 @@ F1-RaceReasoner/
 │   └── README.md               # Live adapter usage and schema dependency
 ├── src/                        # Declarative domain core
 │   ├── facts.pl                # Basic access predicates
-│   ├── rules_legality.pl       # Legality rules with NAF
+│   ├── rules_legality.pl       # Legality aggregation with NAF
+│   ├── rules_drs.pl            # DRS deployment legality
+│   ├── rules_vsc.pl            # VSC delta compliance
+│   ├── rules_flags.pl          # Blue-flag compliance
 │   ├── rules_penalties.pl      # Penalty assignment with cut
 │   ├── strategy.pl             # Strategy generation and evaluation
 │   ├── strategy_clpfd.pl       # CLP(FD) durations, time table, and optimizer

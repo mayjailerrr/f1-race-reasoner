@@ -17,6 +17,9 @@
 
 :- use_module('../data/base_scenario').
 :- use_module('../src/facts').
+:- use_module('../src/rules_drs').
+:- use_module('../src/rules_flags').
+:- use_module('../src/rules_vsc').
 
 %% exceeded_track_limits(+Driver, +Lap) is semidet.
 %
@@ -70,6 +73,12 @@ illegal_action(Driver, Lap, unsafe_release) :-
     unsafe_release(Driver, Lap).
 illegal_action(Driver, Lap, illegal_overtake(Overtaken)) :-
     illegal_overtake(Driver, Overtaken, Lap).
+illegal_action(Driver, Lap, drs_violation(Status)) :-
+    drs_violation(Driver, Lap, Status).
+illegal_action(Driver, Lap, vsc_delta_violation(Delta)) :-
+    vsc_delta_violation(Driver, Lap, Delta).
+illegal_action(Driver, Lap, blue_flag_violation(Leader)) :-
+    blue_flag_violation(Driver, Lap, Leader).
 
 %% fully_legal_lap(+Driver, +Lap) is semidet.
 %

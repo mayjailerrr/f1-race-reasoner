@@ -36,6 +36,17 @@ test(legality_success) :-
     memberchk(Violation, Violations),
     get_dict(type, Violation, "track_limits").
 
+test(legality_drs_violation) :-
+    post_json('/api/v1/legality/check',
+              _{driver: "leclerc", lap: 8},
+              200,
+              Dict),
+    get_dict(legal, Dict, false),
+    get_dict(violations, Dict, Violations),
+    memberchk(Violation, Violations),
+    get_dict(type, Violation, "drs_violation"),
+    get_dict(status, Violation, "sc").
+
 test(legality_validation) :-
     post_json('/api/v1/legality/check',
               _{driver: "leclerc", lap: "three"},
@@ -61,6 +72,22 @@ test(penalty_success) :-
               Dict),
     get_dict(penalty, Dict, "five_second_penalty"),
     get_dict(reason, Dict, "track_limits").
+
+test(penalty_vsc_delta_violation) :-
+    post_json('/api/v1/penalty',
+              _{driver: "verstappen", lap: 10},
+              200,
+              Dict),
+    get_dict(penalty, Dict, "ten_second_penalty"),
+    get_dict(reason, Dict, "vsc_delta_violation(0.8)").
+
+test(penalty_blue_flag_violation) :-
+    post_json('/api/v1/penalty',
+              _{driver: "piastri", lap: 9},
+              200,
+              Dict),
+    get_dict(penalty, Dict, "five_second_penalty"),
+    get_dict(reason, Dict, "blue_flag_violation(hamilton)").
 
 test(penalty_none_returns_null) :-
     post_json('/api/v1/penalty',

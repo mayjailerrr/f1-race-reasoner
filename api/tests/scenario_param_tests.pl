@@ -47,14 +47,14 @@ test(wet_compounds_reflect_degradation) :-
     get_dict(compound, Soft, "soft"),
     get_dict(degradationPerLap, Soft, 1.2).
 
-test(wet_events_more_than_dry) :-
-    get_json_path('/api/v1/events', 200, Dry),
+test(wet_events_more_than_sprint) :-
     get_json_path('/api/v1/events?scenario=wet', 200, Wet),
-    get_dict(events, Dry, DryEvents),
+    get_json_path('/api/v1/events?scenario=sprint', 200, Sprint),
     get_dict(events, Wet, WetEvents),
-    length(DryEvents, DryCount),
+    get_dict(events, Sprint, SprintEvents),
     length(WetEvents, WetCount),
-    WetCount > DryCount.
+    length(SprintEvents, SprintCount),
+    WetCount > SprintCount.
 
 test(sprint_drivers_same_as_dry) :-
     get_json_path('/api/v1/drivers', 200, Dry),

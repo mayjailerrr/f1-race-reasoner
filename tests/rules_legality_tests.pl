@@ -69,4 +69,25 @@ test(fully_legal_lap_with_track_limits) :-
 test(fully_legal_lap_with_unsafe_release) :-
     \+ fully_legal_lap(sainz, 6).
 
+test(illegal_action_drs_violation) :-
+    once(illegal_action(leclerc, 8, drs_violation(sc))).
+
+test(illegal_action_vsc_delta_violation) :-
+    once(illegal_action(verstappen, 10, vsc_delta_violation(0.8))).
+
+test(illegal_action_blue_flag_violation) :-
+    once(illegal_action(piastri, 9, blue_flag_violation(hamilton))).
+
+test(fully_legal_lap_with_drs_violation) :-
+    \+ fully_legal_lap(leclerc, 8).
+
+test(fully_legal_lap_with_vsc_delta_violation) :-
+    \+ fully_legal_lap(verstappen, 10).
+
+test(fully_legal_lap_with_blue_flag_violation) :-
+    \+ fully_legal_lap(piastri, 9).
+
+test(fully_legal_lap_clean_after_extension) :-
+    fully_legal_lap(verstappen, 9).
+
 :- end_tests(rules_legality).
