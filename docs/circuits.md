@@ -2,10 +2,10 @@
 
 `frontend/src/shared/f1/circuits.ts` is the single source of truth for the
 circuit shapes used by the live timing page. It contains the Monza and
-Spa-Francorchamps layouts from the replay fixtures, plus a `generic` fallback
-for any other circuit name. The repository currently has two replay fixtures;
-the fallback keeps the map useful when a third circuit is added without a
-custom outline.
+Spa-Francorchamps layouts, plus a `generic` fallback for any other circuit
+name. The short synthetic replay demos are Monza and Spa; the full Jolpica
+fixtures add Bahrain, Monza, and Abu Dhabi. Circuits without a custom outline
+use the fallback.
 
 ## Data model
 

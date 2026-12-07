@@ -62,8 +62,10 @@ OpenF1 for demos, tests, or historical ingestion.
   the Ergast-compatible data the ingester needs without a live-session gate.
 - **Demos:** use replay. It is deterministic, offline, and produces the same
   `/live` page behavior at 1x, 10x, or 100x. The bundled
-  `replay_2024_monza` and `replay_2024_spa` scenarios are the supported demo
-  paths.
+  `replay_2024_monza` and `replay_2024_spa` scenarios are the short demo paths;
+  the full Jolpica-derived fixtures are selected with `REPLAY_RACE`. Their
+  snapshots are CC BY-NC-SA 4.0; see
+  [`ingester/replay/fixtures/README.md`](../ingester/replay/fixtures/README.md).
 - **OpenF1:** keep it as an optional adapter. It is selected explicitly with
   `INGESTER_SOURCE`; it is not the default historical source and must not be
   used by CI or demo instructions.

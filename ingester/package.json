@@ -13,7 +13,9 @@
     "test:watch": "vitest",
     "dev": "tsx src/cli.ts",
     "start": "node dist/cli.js",
-    "replay:dev": "tsx replay/replay_session.ts"
+    "replay:dev": "tsx replay/replay_session.ts",
+    "fixtures:fetch": "bash scripts/fetch-jolpica-fixture.sh",
+    "fixtures:build": "tsx scripts/build-replay-fixture.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

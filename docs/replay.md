@@ -70,6 +70,40 @@ Speed examples for the bundled Monza fixture (about 24.8 simulated minutes):
 
 The bundled Spa fixture is about 26 simulated minutes.
 
+### Jolpica-derived fixtures
+
+The repository also contains full-race replay fixtures generated from committed
+Jolpica-F1 snapshots:
+
+| `REPLAY_RACE` | Session | Simulated duration | Drivers |
+| --- | --- | --- | --- |
+| `replay_2024_bahrain` | 2024 Bahrain Grand Prix | ~92.4 min | 20 |
+| `replay_2024_monza_jolpica` | 2024 Italian Grand Prix | ~75.2 min | 20 |
+| `replay_2024_abu_dhabi` | 2024 Abu Dhabi Grand Prix | ~87.3 min | 20 |
+
+The synthetic `replay_2024_monza` name stays the default for the short demo and
+Playwright test. The Jolpica-derived Monza fixture uses the
+`replay_2024_monza_jolpica` name to avoid changing that timing-sensitive path.
+
+Run one of the full fixtures locally:
+
+```bash
+cd ingester
+npm run build
+REPLAY_RACE=replay_2024_bahrain \
+REPLAY_SPEED=1000 \
+INGESTER_DB_PATH=replay-bahrain.db \
+node dist/cli.js replay-session
+```
+
+The raw `results.json`, `laps.json`, and `pitstops.json` snapshots are under
+`ingester/replay/fixtures/2024_bahrain/`, `2024_monza/`, and
+`2024_abu_dhabi/`. Source URLs, fetch/rebuild commands, and the Jolpica
+CC BY-NC-SA 4.0 attribution are documented in
+[`ingester/replay/fixtures/README.md`](../ingester/replay/fixtures/README.md).
+The replay runner does not read the raw directories directly; it reads the
+generated `replay_2024_*.json` files.
+
 ## Replay semantics
 
 The runner builds a sorted timeline from the fixture:
@@ -237,7 +271,7 @@ lap `date_start` values consistent with the positions you keep.
 ```bash
 cd ingester
 npm run typecheck
-npx vitest run tests/replay.test.ts tests/cli.test.ts
+npx vitest run tests/replay.test.ts tests/replay-fixtures.test.ts tests/cli.test.ts
 ```
 
 The Playwright flow starts the replay stack on ports `18081`/`13001`, replays

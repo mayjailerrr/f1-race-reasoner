@@ -220,6 +220,12 @@ from the repository root:
 docker compose -f docker-compose.replay.yml up replay
 ```
 
+The default `replay_2024_monza` and `replay_2024_spa` fixtures are short
+synthetic demos. Full-race Jolpica-derived fixtures are also checked in as
+`replay_2024_bahrain`, `replay_2024_monza_jolpica`, and
+`replay_2024_abu_dhabi`; their raw snapshots and rebuild commands live in
+[`replay/fixtures/README.md`](replay/fixtures/README.md).
+
 See [../docs/replay.md](../docs/replay.md) for the replay fixture format, speed
 table, and optional OpenF1 recording recipe.
 
@@ -231,7 +237,7 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 59 Vitest tests. The suite uses local fixtures only. It never
+Expected count: 65 Vitest tests. The suite uses local fixtures only. It never
 calls an external API, so it is safe for CI and offline development.
 
 ## Schema and data flow

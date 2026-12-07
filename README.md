@@ -275,9 +275,11 @@ docker compose -f docker-compose.replay.yml up replay
 
 Open <http://localhost:13000/live>. The bundled fixtures are registered as
 `scenario(replay_2024_monza)` and `scenario(replay_2024_spa)`; both read the
-replay cache through the live scenario adapter. See
-[docs/replay.md](docs/replay.md) for the fixture format, speed table, and the
-optional OpenF1 recording recipe.
+replay cache through the live scenario adapter. Full-race Jolpica-derived
+fixtures (`replay_2024_bahrain`, `replay_2024_monza_jolpica`, and
+`replay_2024_abu_dhabi`) are selected with `REPLAY_RACE` and are not Prolog
+scenario names. See [docs/replay.md](docs/replay.md) and
+[ingester/replay/fixtures/README.md](ingester/replay/fixtures/README.md).
 
 ## CLI Usage
 

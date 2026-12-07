@@ -12,5 +12,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "replay/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "replay/**/*.ts", "scripts/**/*.ts"]
 }
