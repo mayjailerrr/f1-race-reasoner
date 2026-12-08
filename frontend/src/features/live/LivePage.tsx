@@ -1,9 +1,8 @@
 import { Radio } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { useRaceOrNull } from '@/app/race-context'
+import { useRace } from '@/app/race-context'
 import { CircuitMap } from '@/shared/components/f1'
-import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { RaceControlPanel } from './RaceControlPanel'
 import { SessionHeader } from './SessionHeader'
 import { TimingBoard } from './TimingBoard'
@@ -76,11 +75,11 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
 }
 
 export function LivePage() {
-  const race = useRaceOrNull()
+  const { season, round } = useRace()
 
-  if (!race || race.season === null || race.round === null) {
-    return <RaceRequiredState path="/live" />
+  if (season === null || round === null) {
+    return null
   }
 
-  return <LivePageContent season={race.season} round={race.round} />
+  return <LivePageContent season={season} round={round} />
 }

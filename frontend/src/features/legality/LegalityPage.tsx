@@ -1,8 +1,7 @@
 import { RefreshCw, Scale, ShieldAlert, ShieldCheck } from 'lucide-react'
 
-import { useRaceOrNull } from '@/app/race-context'
+import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
-import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -175,11 +174,11 @@ function LegalityPageContent({ season, round }: { season: number; round: number 
 }
 
 export function LegalityPage() {
-  const race = useRaceOrNull()
+  const { season, round } = useRace()
 
-  if (!race || race.season === null || race.round === null) {
-    return <RaceRequiredState path="/legality" />
+  if (season === null || round === null) {
+    return null
   }
 
-  return <LegalityPageContent season={race.season} round={race.round} />
+  return <LegalityPageContent season={season} round={round} />
 }

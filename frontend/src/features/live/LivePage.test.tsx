@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestWrapper } from '@/test/utils'
@@ -34,16 +34,6 @@ describe('LivePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     MockEventSource.instances = []
-  })
-
-  it('renders the empty state without a selected race', () => {
-    render(<LivePage />, { wrapper: createTestWrapper(['/live']) })
-
-    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
-      'href',
-      '/calendar',
-    )
   })
 
   it('opens the live stream with the selected season and round', async () => {

@@ -1,11 +1,10 @@
 import { AlertCircle, Check, Plus, RefreshCw, Timer, TrendingUp, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 
-import { useRaceOrNull } from '@/app/race-context'
+import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
 import { useDrivers } from '@/features/race'
 import { DriverCard } from '@/shared/components/f1'
-import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
@@ -380,11 +379,11 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
 }
 
 export function StrategyPage() {
-  const race = useRaceOrNull()
+  const { season, round } = useRace()
 
-  if (!race || race.season === null || race.round === null) {
-    return <RaceRequiredState path="/strategy" />
+  if (season === null || round === null) {
+    return null
   }
 
-  return <StrategyPageContent season={race.season} round={race.round} />
+  return <StrategyPageContent season={season} round={round} />
 }

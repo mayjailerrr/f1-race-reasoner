@@ -71,5 +71,6 @@ src/
     ├── api/              # Typed fetch client and TanStack Query hooks
     ├── components/       # App-level and shadcn/ui components
     ├── config/           # Shared external links
-    └── lib/              # Shared utilities
+    ├── lib/              # Shared utilities
+    └── ui/               # Shared page-level states and feedback
 ```

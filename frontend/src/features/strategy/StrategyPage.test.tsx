@@ -86,16 +86,6 @@ describe('StrategyPage', () => {
     )
   })
 
-  it('renders the empty state without a selected race', () => {
-    render(<StrategyPage />, { wrapper: createTestWrapper() })
-
-    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
-      'href',
-      '/calendar',
-    )
-  })
-
   it('renders 20 rows by default and paginates', async () => {
     const user = userEvent.setup()
     render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })

@@ -73,16 +73,6 @@ describe('RacePage', () => {
     expect(driversRequestUrl).toContain('round=16')
   })
 
-  it('prompts for a race when no selection is present', () => {
-    render(<RacePage />, { wrapper: createTestWrapper(['/']) })
-
-    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
-      'href',
-      '/calendar',
-    )
-  })
-
   it('shows the sprint badge and loads sprint-specific drivers', async () => {
     const requestedScenarios: Array<string | null> = []
     server.use(

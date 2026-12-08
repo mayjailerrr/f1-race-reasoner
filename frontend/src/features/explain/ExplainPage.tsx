@@ -1,9 +1,8 @@
 import { GitBranch } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
-import { useRaceOrNull } from '@/app/race-context'
+import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
-import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
@@ -109,11 +108,11 @@ function ExplainPageContent({ season, round }: { season: number; round: number }
 }
 
 export function ExplainPage() {
-  const race = useRaceOrNull()
+  const { season, round } = useRace()
 
-  if (!race || race.season === null || race.round === null) {
-    return <RaceRequiredState path="/explain" />
+  if (season === null || round === null) {
+    return null
   }
 
-  return <ExplainPageContent season={race.season} round={race.round} />
+  return <ExplainPageContent season={season} round={round} />
 }

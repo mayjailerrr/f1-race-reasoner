@@ -31,16 +31,6 @@ describe('LegalityPage', () => {
     )
   })
 
-  it('renders the empty state without a selected race', () => {
-    render(<LegalityPage />, { wrapper: createTestWrapper(['/legality']) })
-
-    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
-      'href',
-      '/calendar',
-    )
-  })
-
   it('shows the violations for an illegal lap', async () => {
     const checkRequest = vi.fn()
     server.use(

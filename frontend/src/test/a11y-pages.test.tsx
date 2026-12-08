@@ -85,7 +85,7 @@ const axeOptions = {
 const pages = [
   {
     name: 'race',
-    path: '/?season=2024&round=16',
+    path: '/race?season=2024&round=16',
     ready: () => screen.findByRole('link', { name: /Leclerc/ }),
   },
   {

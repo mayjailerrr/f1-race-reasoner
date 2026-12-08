@@ -1,9 +1,8 @@
 import { Flag } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
-import { useRace, useRaceOrNull } from '@/app/race-context'
+import { useRace } from '@/app/race-context'
 import { useCurrentLiveSession } from '@/features/live/hooks'
-import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { DriverDetail } from './DriverDetail'
 import { DriverList } from './DriverList'
@@ -71,11 +70,11 @@ function RacePageContent({ season, round }: { season: number; round: number }) {
 }
 
 export function RacePage() {
-  const race = useRaceOrNull()
+  const { season, round } = useRace()
 
-  if (!race || race.season === null || race.round === null) {
-    return <RaceRequiredState path="/race" />
+  if (season === null || round === null) {
+    return null
   }
 
-  return <RacePageContent season={race.season} round={race.round} />
+  return <RacePageContent season={season} round={round} />
 }

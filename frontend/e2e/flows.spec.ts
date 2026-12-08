@@ -68,6 +68,7 @@ test.describe('F1 RaceReasoner flows', () => {
     await mockCatalogue(page)
     await page.goto('/?season=2024&round=16')
 
+    await expect(page).toHaveURL(/\/race\?season=2024&round=16/)
     await expect(page.getByRole('heading', { name: 'Race', level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Drivers', level: 2 })).toBeVisible()
 
@@ -177,6 +178,25 @@ test.describe('F1 RaceReasoner flows', () => {
     expect(findall).toBeDefined()
     expect(findall?.count).toBe(30)
     expect(findall?.list).toHaveLength(10)
+  })
+
+  test('flow 8: shows empty states for race-dependent deep links', async ({ page }) => {
+    await page.goto('/strategy')
+
+    await expect(
+      page.getByRole('heading', { name: 'Pick a race in the calendar', level: 1 }),
+    ).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Go to calendar' })).toBeVisible()
+
+    await page.goto('/live')
+
+    await expect(
+      page.getByRole('heading', { name: 'Pick a race in the calendar', level: 1 }),
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Go to calendar' }).click()
+
+    await expect(page).toHaveURL(/\/calendar$/)
+    await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
   })
 
   test('flow 5: shows the honest no_proof message', async ({ page }) => {

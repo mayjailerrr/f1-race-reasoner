@@ -95,16 +95,6 @@ describe('ExplainPage', () => {
     )
   })
 
-  it('renders the empty state without a selected race', () => {
-    render(<ExplainPage />, { wrapper: createTestWrapper(['/explain']) })
-
-    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
-      'href',
-      '/calendar',
-    )
-  })
-
   it('switches between legality, penalty, and strategy tabs', async () => {
     const user = userEvent.setup()
     renderPage()
