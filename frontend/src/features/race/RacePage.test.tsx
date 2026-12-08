@@ -55,7 +55,13 @@ const racePath = '/?season=2024&round=16'
 
 describe('RacePage', () => {
   it('renders the driver list', async () => {
-    server.use(http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })))
+    let driversRequestUrl = ''
+    server.use(
+      http.get('*/api/v1/drivers', ({ request }) => {
+        driversRequestUrl = request.url
+        return HttpResponse.json({ drivers })
+      }),
+    )
 
     render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
@@ -63,12 +69,14 @@ describe('RacePage', () => {
     expect(screen.getByRole('link', { name: /Verstappen/ })).toBeInTheDocument()
     expect(screen.getByText('Ferrari')).toBeInTheDocument()
     expect(screen.getByText('Red Bull')).toBeInTheDocument()
+    expect(driversRequestUrl).toContain('season=2024')
+    expect(driversRequestUrl).toContain('round=16')
   })
 
   it('prompts for a race when no selection is present', () => {
     render(<RacePage />, { wrapper: createTestWrapper(['/']) })
 
-    expect(screen.getByRole('heading', { name: 'Select a race' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
       'href',
       '/calendar',

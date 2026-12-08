@@ -49,13 +49,17 @@ const CompoundSelect = forwardRef<
 })
 
 export function StrategyExplainForm({
+  season,
+  round,
   onSubmit,
   isSubmitting,
 }: {
+  season: number
+  round: number
   onSubmit: (values: ExplainStrategyFormValues) => void
   isSubmitting: boolean
 }) {
-  const driversQuery = useDrivers()
+  const driversQuery = useDrivers(season, round)
   const drivers = driversQuery.data?.drivers ?? []
   const {
     register,

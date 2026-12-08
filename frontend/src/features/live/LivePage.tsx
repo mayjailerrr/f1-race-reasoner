@@ -1,14 +1,19 @@
 import { Radio } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { useRaceOrNull } from '@/app/race-context'
 import { CircuitMap } from '@/shared/components/f1'
+import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { RaceControlPanel } from './RaceControlPanel'
 import { SessionHeader } from './SessionHeader'
 import { TimingBoard } from './TimingBoard'
 import { sortTimingRows, useLiveStream } from './useLiveStream'
 
-export function LivePage() {
-  const { connection, session, timing, events, penalties, error, reconnect } = useLiveStream()
+function LivePageContent({ season, round }: { season: number; round: number }) {
+  const { connection, session, timing, events, penalties, error, reconnect } = useLiveStream(
+    season,
+    round,
+  )
   const circuitDrivers = useMemo(() => {
     const sortedRows = sortTimingRows(timing)
 
@@ -50,8 +55,8 @@ export function LivePage() {
         onReconnect={reconnect}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
           <CircuitMap
             circuitName={session?.circuitShortName ?? session?.location}
             drivers={circuitDrivers}
@@ -64,8 +69,18 @@ export function LivePage() {
             onReconnect={reconnect}
           />
         </div>
-        <RaceControlPanel penalties={penalties} events={events} />
+        <RaceControlPanel penalties={penalties} events={events} season={season} round={round} />
       </div>
     </section>
   )
+}
+
+export function LivePage() {
+  const race = useRaceOrNull()
+
+  if (!race || race.season === null || race.round === null) {
+    return <RaceRequiredState path="/live" />
+  }
+
+  return <LivePageContent season={race.season} round={race.round} />
 }

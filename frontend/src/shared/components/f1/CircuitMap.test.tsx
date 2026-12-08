@@ -14,10 +14,10 @@ const drivers: CircuitMapDriver[] = [
 
 describe('CircuitMap', () => {
   it('renders one dot and one legend entry per driver', () => {
-    render(<CircuitMap circuitName="Monza" drivers={drivers} />)
+    render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />)
 
     const region = screen.getByRole('region', { name: 'Circuit map' })
-    expect(within(region).getByText(/Monza/)).toBeInTheDocument()
+    expect(within(region).getByText(/Test Circuit/)).toBeInTheDocument()
     expect(screen.getAllByTestId('circuit-driver-dot')).toHaveLength(drivers.length)
 
     const legend = within(region).getByRole('list', { name: 'Driver positions on circuit' })
@@ -27,13 +27,13 @@ describe('CircuitMap', () => {
   })
 
   it('shows a waiting message when no driver positions are available', () => {
-    render(<CircuitMap circuitName="Spa-Francorchamps" drivers={[]} />)
+    render(<CircuitMap circuitName="Another Circuit" drivers={[]} />)
 
     expect(screen.getByText(/Waiting for driver positions/)).toBeInTheDocument()
   })
 
   it('has no axe violations with driver dots', async () => {
-    const { container } = render(<CircuitMap circuitName="Monza" drivers={drivers} />)
+    const { container } = render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />)
 
     const results = await axe.run(container, {
       rules: {

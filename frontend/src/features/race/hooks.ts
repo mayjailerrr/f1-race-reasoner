@@ -49,55 +49,79 @@ export type DriverDetail = z.infer<typeof driverDetailSchema>
 export type DriverLapsResponse = z.infer<typeof driverLapsResponseSchema>
 
 export const driverKeys = {
-  all: (scenario: ApiScenario) => ['drivers', scenario] as const,
-  detail: (driverId: string, scenario: ApiScenario) => ['drivers', scenario, driverId] as const,
-  laps: (driverId: string, scenario: ApiScenario) =>
-    ['drivers', scenario, driverId, 'laps'] as const,
+  all: (season: number, round: number, scenario: ApiScenario) =>
+    ['drivers', season, round, scenario] as const,
+  detail: (driverId: string, season: number, round: number, scenario: ApiScenario) =>
+    ['drivers', season, round, scenario, driverId] as const,
+  laps: (driverId: string, season: number, round: number, scenario: ApiScenario) =>
+    ['drivers', season, round, scenario, driverId, 'laps'] as const,
 }
 
 export async function fetchDriverDetail(
   driverId: string,
+  season: number,
+  round: number,
   scenario: ApiScenario,
 ): Promise<DriverDetail> {
   return driverDetailSchema.parse(
-    await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId)}`, { scenario }),
+    await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId)}`, {
+      scenario,
+      season,
+      round,
+    }),
   )
 }
 
-export function useDrivers(scenarioOverride?: ApiScenario) {
+export function useDrivers(season: number, round: number, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
   const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.all(activeScenario),
+    queryKey: driverKeys.all(season, round, activeScenario),
     queryFn: async () =>
       driversResponseSchema.parse(
-        await fetchJson<unknown>('/api/v1/drivers', { scenario: activeScenario }),
+        await fetchJson<unknown>('/api/v1/drivers', {
+          scenario: activeScenario,
+          season,
+          round,
+        }),
       ),
   })
 }
 
-export function useDriver(driverId: string | undefined, scenarioOverride?: ApiScenario) {
+export function useDriver(
+  driverId: string | undefined,
+  season: number,
+  round: number,
+  scenarioOverride?: ApiScenario,
+) {
   const { scenario } = useScenario()
   const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.detail(driverId ?? '', activeScenario),
-    queryFn: () => fetchDriverDetail(driverId ?? '', activeScenario),
+    queryKey: driverKeys.detail(driverId ?? '', season, round, activeScenario),
+    queryFn: () => fetchDriverDetail(driverId ?? '', season, round, activeScenario),
     enabled: Boolean(driverId),
   })
 }
 
-export function useDriverLaps(driverId: string | undefined, scenarioOverride?: ApiScenario) {
+export function useDriverLaps(
+  driverId: string | undefined,
+  season: number,
+  round: number,
+  scenarioOverride?: ApiScenario,
+) {
   const { scenario } = useScenario()
   const activeScenario = scenarioOverride ?? scenario
 
   return useQuery({
-    queryKey: driverKeys.laps(driverId ?? '', activeScenario),
+    queryKey: driverKeys.laps(driverId ?? '', season, round, activeScenario),
     queryFn: async () =>
       driverLapsResponseSchema.parse(
         await fetchJson<unknown>(`/api/v1/drivers/${encodeURIComponent(driverId ?? '')}/laps`, {
           scenario: activeScenario,
+          season,
+          round,
         }),
       ),
     enabled: Boolean(driverId),

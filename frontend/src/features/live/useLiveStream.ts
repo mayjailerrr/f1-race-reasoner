@@ -159,7 +159,8 @@ function prependUnique<T>(items: T[], item: T, key: (value: T) => string | numbe
   return [item, ...items.filter((existing) => key(existing) !== itemKey)].slice(0, limit)
 }
 
-export function useLiveStream(url: string = apiUrl('/api/v1/live/stream')) {
+export function useLiveStream(season: number, round: number) {
+  const url = apiUrl('/api/v1/live/stream', { season, round })
   const [state, setState] = useState<LiveStreamState>(INITIAL_STATE)
   const reconnectRef = useRef<() => void>(() => {})
 

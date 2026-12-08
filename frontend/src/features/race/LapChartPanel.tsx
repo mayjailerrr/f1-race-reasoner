@@ -18,11 +18,19 @@ function LapChartSkeleton() {
   )
 }
 
-export function LapChartPanel({ scenarioOverride }: { scenarioOverride?: ApiScenario }) {
+export function LapChartPanel({
+  season,
+  round,
+  scenarioOverride,
+}: {
+  season: number
+  round: number
+  scenarioOverride?: ApiScenario
+}) {
   const { scenario } = useScenario()
   const headingId = useId()
   const activeScenario = scenarioOverride ?? scenario
-  const driversQuery = useDrivers(activeScenario)
+  const driversQuery = useDrivers(season, round, activeScenario)
   const topDrivers = useMemo(
     () =>
       [...(driversQuery.data?.drivers ?? [])]
@@ -32,8 +40,8 @@ export function LapChartPanel({ scenarioOverride }: { scenarioOverride?: ApiScen
   )
   const detailQueries = useQueries({
     queries: topDrivers.map((driver) => ({
-      queryKey: driverKeys.detail(driver.driver, activeScenario),
-      queryFn: () => fetchDriverDetail(driver.driver, activeScenario),
+      queryKey: driverKeys.detail(driver.driver, season, round, activeScenario),
+      queryFn: () => fetchDriverDetail(driver.driver, season, round, activeScenario),
       staleTime: 30_000,
     })),
   })

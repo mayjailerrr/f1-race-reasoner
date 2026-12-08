@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { CIRCUITS, getCircuit, pointAtProgress } from './circuits'
 
 describe('circuits', () => {
-  it('resolves known circuit names and falls back to the generic map', () => {
-    expect(getCircuit('Monza').id).toBe('monza')
-    expect(getCircuit('Spa-Francorchamps').id).toBe('spa')
+  it('uses the generic map for every circuit name', () => {
+    expect(getCircuit('Any circuit').id).toBe('generic')
+    expect(getCircuit('Another circuit').id).toBe('generic')
     expect(getCircuit('Somewhere else').id).toBe('generic')
     expect(getCircuit(null).id).toBe('generic')
   })
@@ -18,7 +18,7 @@ describe('circuits', () => {
   })
 
   it('interpolates points around the track and wraps progress', () => {
-    const points = CIRCUITS.monza.points
+    const points = CIRCUITS.generic.points
     const start = pointAtProgress(points, 0)
     const halfway = pointAtProgress(points, 0.5)
     const wrapped = pointAtProgress(points, 1.5)

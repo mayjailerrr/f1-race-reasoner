@@ -31,21 +31,21 @@ const pages = [
   },
   {
     name: 'legality',
-    path: '/legality',
+    path: '/legality?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(page.getByLabel('Driver', { exact: true }).locator('option')).not.toHaveCount(0)
     },
   },
   {
     name: 'live',
-    path: '/live',
+    path: '/live?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(page.getByRole('heading', { name: 'Live timing', level: 1 })).toBeVisible()
     },
   },
   {
     name: 'strategy',
-    path: '/strategy',
+    path: '/strategy?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(page.getByRole('heading', { name: 'Legal strategies', level: 2 })).toBeVisible()
       await expect(page.getByRole('table').getByRole('row').nth(1)).toBeVisible()
@@ -56,7 +56,7 @@ const pages = [
   },
   {
     name: 'explain',
-    path: '/explain',
+    path: '/explain?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(page.getByLabel('Driver', { exact: true }).locator('option')).not.toHaveCount(0)
     },
@@ -237,7 +237,7 @@ test.describe('keyboard accessibility', () => {
 
   test('respects reduced-motion preferences', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await prepare(page, '/legality')
+    await prepare(page, '/legality?season=2024&round=16')
 
     const durations = await page.evaluate(() => {
       const element = document.createElement('div')

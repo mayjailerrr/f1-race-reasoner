@@ -13,6 +13,8 @@ const drivers = [
   { driver: 'leclerc', team: 'ferrari', totalTime: 1479.7 },
 ]
 
+let driversRequestUrl = ''
+
 const legalityProof = {
   goal: 'fully_legal_lap(verstappen,1)',
   kind: 'rule',
@@ -67,7 +69,8 @@ const strategyProof = {
 }
 
 function renderPage(initialPath = '/explain') {
-  return render(<ExplainPage />, { wrapper: createTestWrapper([initialPath]) })
+  const path = `${initialPath}${initialPath.includes('?') ? '&' : '?'}season=2024&round=16`
+  return render(<ExplainPage />, { wrapper: createTestWrapper([path]) })
 }
 
 async function selectDriver(
@@ -83,7 +86,23 @@ async function selectDriver(
 
 describe('ExplainPage', () => {
   beforeEach(() => {
-    server.use(http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })))
+    driversRequestUrl = ''
+    server.use(
+      http.get('*/api/v1/drivers', ({ request }) => {
+        driversRequestUrl = request.url
+        return HttpResponse.json({ drivers })
+      }),
+    )
+  })
+
+  it('renders the empty state without a selected race', () => {
+    render(<ExplainPage />, { wrapper: createTestWrapper(['/explain']) })
+
+    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
+      'href',
+      '/calendar',
+    )
   })
 
   it('switches between legality, penalty, and strategy tabs', async () => {
@@ -91,6 +110,8 @@ describe('ExplainPage', () => {
     renderPage()
 
     expect(await screen.findByRole('button', { name: 'Explain legality' })).toBeInTheDocument()
+    expect(driversRequestUrl).toContain('season=2024')
+    expect(driversRequestUrl).toContain('round=16')
 
     await user.click(screen.getByRole('tab', { name: 'Penalty' }))
     expect(await screen.findByRole('button', { name: 'Explain penalty' })).toBeInTheDocument()

@@ -1,11 +1,8 @@
 # Circuit maps
 
-`frontend/src/shared/f1/circuits.ts` is the single source of truth for the
-circuit shapes used by the live timing page. It contains the Monza and
-Spa-Francorchamps layouts, plus a `generic` fallback for any other circuit
-name. The short synthetic replay demos are Monza and Spa; the full Jolpica
-fixtures add Bahrain, Monza, and Abu Dhabi. Circuits without a custom outline
-use the fallback.
+`frontend/src/shared/f1/circuits.ts` provides the generic track shape used by
+the live timing page. The selected race name is rendered from the race context
+or live session; the map module does not hardcode any circuit or event.
 
 ## Data model
 
@@ -30,8 +27,10 @@ type CircuitDefinition = {
   is required and the map has no network dependency.
 - `sectorSplits` are decorative progress values (0–1) that mark the two sector
   boundaries on the rendered track.
-- `getCircuit(name)` matches case-insensitively on `monza` and `spa` (including
-  `Spa-Francorchamps`) and falls back to `generic`.
+- `getCircuit(name)` currently returns the generic definition for every name.
+  The component displays the supplied `circuitName` (falling back to the
+  definition name), so the label stays race-specific while the geometry stays
+  generic.
 
 ## How driver dots move
 
@@ -48,9 +47,9 @@ not claim to show the exact physical gap between cars. A later version can
 replace the progress calculation with sector or GPS data without changing the
 component API.
 
-## Adding a new circuit
+## Adding a circuit outline
 
-Adding a circuit is a data-only change:
+Adding a custom outline is a data-only change:
 
 1. Add the identifier to `CircuitId`.
 2. Add a `readonly CircuitPoint[]` array with the centreline points in the
@@ -62,40 +61,6 @@ Adding a circuit is a data-only change:
    example, `circuitShortName` from the replay fixture).
 5. Add a Vitest case in `frontend/src/shared/f1/circuits.test.ts` if the new
    name needs an explicit alias check.
-
-Example:
-
-```ts
-const EXAMPLE_POINTS: readonly CircuitPoint[] = [
-  { x: 140, y: 380 },
-  { x: 660, y: 380 },
-  { x: 720, y: 260 },
-  { x: 660, y: 140 },
-  { x: 140, y: 140 },
-  { x: 80, y: 260 },
-]
-
-export const CIRCUITS = {
-  // ...
-  example: {
-    id: 'example',
-    name: 'Example Circuit',
-    location: 'Example, Country',
-    viewBox: '0 0 800 480',
-    path: smoothClosedPath(EXAMPLE_POINTS),
-    points: EXAMPLE_POINTS,
-    sectorSplits: [0.33, 0.66],
-  },
-} satisfies Record<CircuitId, CircuitDefinition>
-```
-
-Then extend the name matching:
-
-```ts
-if (normalized.includes('example')) {
-  return CIRCUITS.example
-}
-```
 
 No backend, API, or replay-fixture change is required for the map itself. If a
 new circuit should also appear in replay mode, add its replay fixture through

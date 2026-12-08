@@ -46,11 +46,16 @@ function buildStrategies(): Strategy[] {
 
 const strategies = buildStrategies()
 
+const strategyPath = '/strategy?season=2024&round=16'
+let strategyRequestUrl = ''
+
 describe('StrategyPage', () => {
   beforeEach(() => {
+    strategyRequestUrl = ''
     server.use(
       http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })),
       http.post('*/api/v1/strategy/legal', async ({ request }) => {
+        strategyRequestUrl = request.url
         const body = (await request.json()) as { page: number; pageSize: number }
         const start = (body.page - 1) * body.pageSize
         return HttpResponse.json({
@@ -81,12 +86,24 @@ describe('StrategyPage', () => {
     )
   })
 
+  it('renders the empty state without a selected race', () => {
+    render(<StrategyPage />, { wrapper: createTestWrapper() })
+
+    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
+      'href',
+      '/calendar',
+    )
+  })
+
   it('renders 20 rows by default and paginates', async () => {
     const user = userEvent.setup()
-    render(<StrategyPage />, { wrapper: createTestWrapper() })
+    render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
 
     expect(await screen.findAllByRole('button', { name: /^Select / })).toHaveLength(20)
     expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument()
+    expect(strategyRequestUrl).toContain('season=2024')
+    expect(strategyRequestUrl).toContain('round=16')
 
     await user.click(screen.getByRole('button', { name: 'Next page' }))
 
@@ -98,7 +115,7 @@ describe('StrategyPage', () => {
 
   it('shows the optimal strategy for the selected driver', async () => {
     const user = userEvent.setup()
-    render(<StrategyPage />, { wrapper: createTestWrapper() })
+    render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
 
     const panel = await screen.findByRole('region', { name: 'Best legal strategy' })
     expect(
@@ -114,7 +131,7 @@ describe('StrategyPage', () => {
 
   it('shows the evaluated time when a row is selected', async () => {
     const user = userEvent.setup()
-    render(<StrategyPage />, { wrapper: createTestWrapper() })
+    render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
 
     await user.click(
       await screen.findByRole('button', {
@@ -132,7 +149,7 @@ describe('StrategyPage', () => {
 
   it('renders the comparison chart after adding two strategies', async () => {
     const user = userEvent.setup()
-    render(<StrategyPage />, { wrapper: createTestWrapper() })
+    render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
 
     await user.click(
       await screen.findByRole('button', {

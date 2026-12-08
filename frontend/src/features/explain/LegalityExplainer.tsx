@@ -47,15 +47,25 @@ function LegalitySummary({
   )
 }
 
-export function LegalityExplainer({ version = 'v1' }: { version?: ProofVersion }) {
-  const v1Mutation = useExplainLegality()
-  const v2Mutation = useExplainLegalityV2()
+export function LegalityExplainer({
+  version = 'v1',
+  season,
+  round,
+}: {
+  version?: ProofVersion
+  season: number
+  round: number
+}) {
+  const v1Mutation = useExplainLegality(season, round)
+  const v2Mutation = useExplainLegalityV2(season, round)
   const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
       <DriverLapExplainForm
+        season={season}
+        round={round}
         idPrefix="legality-explain"
         heading="Explain a legality check"
         description="Choose a driver and lap to trace fully_legal_lap/2 through the Prolog proof tree."

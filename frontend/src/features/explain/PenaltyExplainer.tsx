@@ -54,15 +54,25 @@ function ResultSummary({
   )
 }
 
-export function PenaltyExplainer({ version = 'v1' }: { version?: ProofVersion }) {
-  const v1Mutation = useExplainPenalty()
-  const v2Mutation = useExplainPenaltyV2()
+export function PenaltyExplainer({
+  version = 'v1',
+  season,
+  round,
+}: {
+  version?: ProofVersion
+  season: number
+  round: number
+}) {
+  const v1Mutation = useExplainPenalty(season, round)
+  const v2Mutation = useExplainPenaltyV2(season, round)
   const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
       <DriverLapExplainForm
+        season={season}
+        round={round}
         idPrefix="penalty-explain"
         heading="Explain a penalty"
         description="Choose a driver and lap to trace the penalty decision through the Prolog proof tree."

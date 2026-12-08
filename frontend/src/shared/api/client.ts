@@ -43,28 +43,57 @@ export type ApiScenario = Scenario | 'live'
 
 export interface ApiRequestInit extends RequestInit {
   scenario?: ApiScenario
+  season?: number
+  round?: number
 }
 
-export function apiUrl(path: string): string {
-  return requestUrl(path)
+export interface ApiQuery {
+  scenario?: ApiScenario
+  season?: number
+  round?: number
 }
 
-function withScenario(path: string, scenario: ApiScenario): string {
-  const separator = path.includes('?') ? '&' : '?'
-  return `${path}${separator}scenario=${encodeURIComponent(scenario)}`
+export function apiUrl(path: string, query: ApiQuery = {}): string {
+  return requestUrl(
+    withQuery(path, [
+      ['scenario', query.scenario],
+      ['season', query.season],
+      ['round', query.round],
+    ]),
+  )
+}
+
+function withQuery(path: string, entries: Array<[string, string | number | undefined]>): string {
+  const [base, existingSearch = ''] = path.split('?')
+  const search = new URLSearchParams(existingSearch)
+
+  for (const [key, value] of entries) {
+    if (value !== undefined) {
+      search.set(key, String(value))
+    }
+  }
+
+  const query = search.toString()
+  return query ? `${base}?${query}` : base!
 }
 
 export async function fetchJson<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
-  const { scenario, ...requestInit } = init
+  const { scenario, season, round, ...requestInit } = init
   const headers = new Headers(requestInit.headers)
   headers.set('Accept', 'application/json')
   if (requestInit.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
+  const requestPath = withQuery(path, [
+    ['scenario', scenario],
+    ['season', season],
+    ['round', round],
+  ])
+
   let response: Response
   try {
-    response = await fetch(requestUrl(scenario ? withScenario(path, scenario) : path), {
+    response = await fetch(requestUrl(requestPath), {
       ...requestInit,
       headers,
     })

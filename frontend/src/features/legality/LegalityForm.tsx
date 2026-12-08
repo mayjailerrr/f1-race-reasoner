@@ -11,6 +11,8 @@ import { driverName } from './format'
 import { legalityFormSchema, type LegalityFormInput, type LegalityFormValues } from './hooks'
 
 type LegalityFormProps = {
+  season: number
+  round: number
   onSubmit: (values: LegalityFormValues) => void
   isSubmitting: boolean
 }
@@ -18,8 +20,8 @@ type LegalityFormProps = {
 const selectClassName =
   'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
 
-export function LegalityForm({ onSubmit, isSubmitting }: LegalityFormProps) {
-  const driversQuery = useDrivers()
+export function LegalityForm({ season, round, onSubmit, isSubmitting }: LegalityFormProps) {
+  const driversQuery = useDrivers(season, round)
   const drivers = driversQuery.data?.drivers ?? []
   const {
     control,

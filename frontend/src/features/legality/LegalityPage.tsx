@@ -1,6 +1,8 @@
 import { RefreshCw, Scale, ShieldAlert, ShieldCheck } from 'lucide-react'
 
+import { useRaceOrNull } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
+import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -114,7 +116,7 @@ function ResultSuccess({
   )
 }
 
-export function LegalityPage() {
+function LegalityPageContent({ season, round }: { season: number; round: number }) {
   const { scenario } = useScenario()
   const mutation = useCheckLegality()
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
@@ -139,7 +141,12 @@ export function LegalityPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
-        <LegalityForm onSubmit={mutation.mutate} isSubmitting={mutation.isPending} />
+        <LegalityForm
+          season={season}
+          round={round}
+          onSubmit={mutation.mutate}
+          isSubmitting={mutation.isPending}
+        />
 
         <section aria-labelledby="legality-result-heading" aria-live="polite">
           <h2 id="legality-result-heading" className="sr-only">
@@ -165,4 +172,14 @@ export function LegalityPage() {
       </div>
     </section>
   )
+}
+
+export function LegalityPage() {
+  const race = useRaceOrNull()
+
+  if (!race || race.season === null || race.round === null) {
+    return <RaceRequiredState path="/legality" />
+  }
+
+  return <LegalityPageContent season={race.season} round={race.round} />
 }

@@ -86,12 +86,16 @@ async function requestExplanation(
   path: string,
   body: unknown,
   scenario: Scenario,
+  season: number,
+  round: number,
 ): Promise<Explanation> {
   const response = explainProofResponseSchema.parse(
     await fetchJson<unknown>(path, {
       method: 'POST',
       body: JSON.stringify(body),
       scenario,
+      season,
+      round,
     }),
   )
 
@@ -105,12 +109,16 @@ async function requestExplanationV2(
   path: string,
   body: unknown,
   scenario: Scenario,
+  season: number,
+  round: number,
 ): Promise<Explanation> {
   const response = explainProofV2ResponseSchema.parse(
     await fetchJson<unknown>(path, {
       method: 'POST',
       body: JSON.stringify(body),
       scenario,
+      season,
+      round,
     }),
   )
 
@@ -127,21 +135,27 @@ async function requestExplanationV2(
   }
 }
 
-export function useExplainLegality() {
+export function useExplainLegality(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanation('/api/v1/explain/legality', input, scenario),
+      requestExplanation('/api/v1/explain/legality', input, scenario, season, round),
   })
 }
 
-export function useExplainPenalty() {
+export function useExplainPenalty(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
     mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanation('/api/v1/explain/penalty', input, scenario)
+      const explanation = await requestExplanation(
+        '/api/v1/explain/penalty',
+        input,
+        scenario,
+        season,
+        round,
+      )
 
       return {
         ...explanation,
@@ -153,7 +167,7 @@ export function useExplainPenalty() {
   })
 }
 
-export function useExplainStrategy() {
+export function useExplainStrategy(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
@@ -165,6 +179,8 @@ export function useExplainStrategy() {
           strategy: strategyFromForm(input),
         },
         scenario,
+        season,
+        round,
       ),
   })
 }
@@ -192,21 +208,27 @@ export function useVersionedMutation<TData, TError, TVariables, TContext>(
   return mutation
 }
 
-export function useExplainLegalityV2() {
+export function useExplainLegalityV2(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanationV2('/api/v1/explain/v2/legality', input, scenario),
+      requestExplanationV2('/api/v1/explain/v2/legality', input, scenario, season, round),
   })
 }
 
-export function useExplainPenaltyV2() {
+export function useExplainPenaltyV2(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
     mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanationV2('/api/v1/explain/v2/penalty', input, scenario)
+      const explanation = await requestExplanationV2(
+        '/api/v1/explain/v2/penalty',
+        input,
+        scenario,
+        season,
+        round,
+      )
 
       return {
         ...explanation,
@@ -218,7 +240,7 @@ export function useExplainPenaltyV2() {
   })
 }
 
-export function useExplainStrategyV2() {
+export function useExplainStrategyV2(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
@@ -230,6 +252,8 @@ export function useExplainStrategyV2() {
           strategy: strategyFromForm(input),
         },
         scenario,
+        season,
+        round,
       ),
   })
 }

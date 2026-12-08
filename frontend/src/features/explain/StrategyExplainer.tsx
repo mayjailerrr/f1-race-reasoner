@@ -49,16 +49,29 @@ function StrategySummary({
   )
 }
 
-export function StrategyExplainer({ version = 'v1' }: { version?: ProofVersion }) {
-  const v1Mutation = useExplainStrategy()
-  const v2Mutation = useExplainStrategyV2()
+export function StrategyExplainer({
+  version = 'v1',
+  season,
+  round,
+}: {
+  version?: ProofVersion
+  season: number
+  round: number
+}) {
+  const v1Mutation = useExplainStrategy(season, round)
+  const v2Mutation = useExplainStrategyV2(season, round)
   const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
       <div className="flex flex-col gap-4">
-        <StrategyExplainForm onSubmit={mutation.mutate} isSubmitting={mutation.isPending} />
+        <StrategyExplainForm
+          season={season}
+          round={round}
+          onSubmit={mutation.mutate}
+          isSubmitting={mutation.isPending}
+        />
 
         <p className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-xs leading-relaxed text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />

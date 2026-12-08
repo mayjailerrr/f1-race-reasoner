@@ -21,8 +21,16 @@ function BestStrategyLoading() {
   )
 }
 
-export function BestStrategyPanel({ driver }: { driver: string }) {
-  const query = useBestStrategy(driver)
+export function BestStrategyPanel({
+  driver,
+  season,
+  round,
+}: {
+  driver: string
+  season: number
+  round: number
+}) {
+  const query = useBestStrategy(driver, season, round)
   const error = query.isError
     ? query.error instanceof Error
       ? query.error

@@ -23,9 +23,11 @@ export type LivePenaltyExplanation = {
   reason: ExplainReason | null
 }
 
-async function fetchCurrentLiveSession(): Promise<LiveSession | null> {
+async function fetchCurrentLiveSession(season: number, round: number): Promise<LiveSession | null> {
   try {
-    return sessionSchema.parse(await fetchJson<unknown>('/api/v1/live/sessions/current'))
+    return sessionSchema.parse(
+      await fetchJson<unknown>('/api/v1/live/sessions/current', { season, round }),
+    )
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null
@@ -35,21 +37,27 @@ async function fetchCurrentLiveSession(): Promise<LiveSession | null> {
   }
 }
 
-export function useCurrentLiveSession() {
+export function useCurrentLiveSession(season: number, round: number) {
   return useQuery({
-    queryKey: ['live', 'current-session'],
-    queryFn: fetchCurrentLiveSession,
+    queryKey: ['live', 'current-session', season, round],
+    queryFn: () => fetchCurrentLiveSession(season, round),
     retry: false,
     staleTime: 10_000,
   })
 }
 
-async function fetchLivePenaltyExplanation(penalty: LivePenalty): Promise<LivePenaltyExplanation> {
+async function fetchLivePenaltyExplanation(
+  penalty: LivePenalty,
+  season: number,
+  round: number,
+): Promise<LivePenaltyExplanation> {
   const response = livePenaltyExplanationSchema.parse(
     await fetchJson<unknown>('/api/v1/explain/v2/penalty', {
       method: 'POST',
       body: JSON.stringify({ driver: penalty.driver, lap: penalty.lap }),
       scenario: 'live',
+      season,
+      round,
     }),
   )
 
@@ -60,15 +68,21 @@ async function fetchLivePenaltyExplanation(penalty: LivePenalty): Promise<LivePe
   return { proofTree: null, reason: response.reason }
 }
 
-export function useLivePenaltyExplanation(penalty: LivePenalty | null) {
+export function useLivePenaltyExplanation(
+  penalty: LivePenalty | null,
+  season: number,
+  round: number,
+) {
   return useQuery({
     queryKey: [
       'live',
       'penalty-explanation',
+      season,
+      round,
       penalty?.event.cursor ?? null,
       penalty?.penalty ?? null,
     ],
-    queryFn: () => fetchLivePenaltyExplanation(penalty!),
+    queryFn: () => fetchLivePenaltyExplanation(penalty!, season, round),
     enabled: Boolean(penalty),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

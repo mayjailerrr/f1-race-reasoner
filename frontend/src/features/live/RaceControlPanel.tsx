@@ -7,8 +7,16 @@ import { formatSessionDate, penaltyLabel, titleCase } from './format'
 import { useLivePenaltyExplanation } from './hooks'
 import type { LiveEvent, LivePenalty } from './useLiveStream'
 
-function PenaltyProof({ penalty }: { penalty: LivePenalty }) {
-  const explanation = useLivePenaltyExplanation(penalty)
+function PenaltyProof({
+  penalty,
+  season,
+  round,
+}: {
+  penalty: LivePenalty
+  season: number
+  round: number
+}) {
+  const explanation = useLivePenaltyExplanation(penalty, season, round)
 
   if (explanation.isPending) {
     return (
@@ -137,9 +145,13 @@ function LatestEventCard({ event }: { event: LiveEvent }) {
 export function RaceControlPanel({
   penalties,
   events = [],
+  season,
+  round,
 }: {
   penalties: LivePenalty[]
   events?: LiveEvent[]
+  season: number
+  round: number
 }) {
   const latestPenalty = penalties[0] ?? null
   const latestEvent = events[0] ?? null
@@ -150,7 +162,7 @@ export function RaceControlPanel({
       latestEvent.cursor === latestPenalty.event.cursor)
 
   return (
-    <section aria-labelledby="race-control-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="race-control-heading" className="flex min-w-0 flex-col gap-4">
       <div>
         <h2 id="race-control-heading" className="text-lg font-semibold tracking-tight">
           Race control
@@ -175,7 +187,7 @@ export function RaceControlPanel({
           {latestPenalty ? (
             <>
               <PenaltyCard penalty={latestPenalty} total={penalties.length} />
-              <PenaltyProof penalty={latestPenalty} />
+              <PenaltyProof penalty={latestPenalty} season={season} round={round} />
             </>
           ) : (
             <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-4 text-center">

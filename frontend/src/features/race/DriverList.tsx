@@ -12,6 +12,8 @@ import { formatRaceTime } from './format'
 import { useDrivers } from './hooks'
 
 type DriverListProps = {
+  season: number
+  round: number
   selectedDriverId: string | null
   scenarioOverride?: ApiScenario
 }
@@ -58,8 +60,8 @@ function DriverListEmpty() {
   )
 }
 
-export function DriverList({ selectedDriverId, scenarioOverride }: DriverListProps) {
-  const driversQuery = useDrivers(scenarioOverride)
+export function DriverList({ season, round, selectedDriverId, scenarioOverride }: DriverListProps) {
+  const driversQuery = useDrivers(season, round, scenarioOverride)
   const drivers = driversQuery.data?.drivers ?? []
   const raceParams = useRaceSearchParams()
 

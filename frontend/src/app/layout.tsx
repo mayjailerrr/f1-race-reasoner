@@ -1,4 +1,4 @@
-import { Flag } from 'lucide-react'
+import { CalendarDays, Flag } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
 import { cn } from '@/shared/lib/utils'
@@ -41,8 +41,11 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
 }
 
 export function AppLayout() {
-  const { scenario } = useRace()
+  const { scenario, season, round, race } = useRace()
   const suffix = useRaceQuerySuffix()
+  const currentRace = race?.circuit ?? race?.raceName ?? (round === null ? null : `Round ${round}`)
+  const currentRaceLabel =
+    season === null || currentRace === null ? null : `${season} · ${currentRace}`
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -77,6 +80,17 @@ export function AppLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
+            {currentRaceLabel ? (
+              <Link
+                to="/calendar"
+                aria-label={`Currently viewing ${currentRaceLabel}. Change race`}
+                className="mr-1 hidden items-center gap-2 rounded-full border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-red-600/40 hover:text-foreground sm:flex"
+              >
+                <CalendarDays className="size-3.5 text-red-600" aria-hidden />
+                <span className="hidden md:inline">Currently viewing</span>
+                <span className="font-mono text-foreground">{currentRaceLabel}</span>
+              </Link>
+            ) : null}
             <ScenarioSelector />
             <ThemeToggle />
           </div>

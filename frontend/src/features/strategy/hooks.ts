@@ -38,23 +38,39 @@ export type StrategyEvaluation = z.infer<typeof evaluationSchema>
 export type BestStrategy = z.infer<typeof bestStrategySchema>
 
 export const strategyKeys = {
-  all: (scenario: Scenario) => ['strategies', scenario] as const,
-  legal: (driver: string, page: number, pageSize: number, scenario: Scenario) =>
-    ['strategies', scenario, 'legal', driver, page, pageSize] as const,
-  best: (driver: string, scenario: Scenario) => ['strategies', scenario, 'best', driver] as const,
+  all: (season: number, round: number, scenario: Scenario) =>
+    ['strategies', season, round, scenario] as const,
+  legal: (
+    driver: string,
+    page: number,
+    pageSize: number,
+    season: number,
+    round: number,
+    scenario: Scenario,
+  ) => ['strategies', season, round, scenario, 'legal', driver, page, pageSize] as const,
+  best: (driver: string, season: number, round: number, scenario: Scenario) =>
+    ['strategies', season, round, scenario, 'best', driver] as const,
 }
 
-export function useLegalStrategies(driver: string, page: number, pageSize: number) {
+export function useLegalStrategies(
+  driver: string,
+  page: number,
+  pageSize: number,
+  season: number,
+  round: number,
+) {
   const { scenario } = useScenario()
 
   return useQuery({
-    queryKey: strategyKeys.legal(driver, page, pageSize, scenario),
+    queryKey: strategyKeys.legal(driver, page, pageSize, season, round, scenario),
     queryFn: async () =>
       legalStrategiesResponseSchema.parse(
         await fetchJson<unknown>('/api/v1/strategy/legal', {
           method: 'POST',
           body: JSON.stringify({ driver, page, pageSize }),
           scenario,
+          season,
+          round,
         }),
       ),
     enabled: Boolean(driver),
@@ -62,7 +78,7 @@ export function useLegalStrategies(driver: string, page: number, pageSize: numbe
   })
 }
 
-export function useEvaluateStrategy() {
+export function useEvaluateStrategy(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
@@ -72,22 +88,26 @@ export function useEvaluateStrategy() {
           method: 'POST',
           body: JSON.stringify({ strategy }),
           scenario,
+          season,
+          round,
         }),
       ),
   })
 }
 
-export function useBestStrategy(driver: string) {
+export function useBestStrategy(driver: string, season: number, round: number) {
   const { scenario } = useScenario()
 
   return useQuery({
-    queryKey: strategyKeys.best(driver, scenario),
+    queryKey: strategyKeys.best(driver, season, round, scenario),
     queryFn: async () =>
       bestStrategySchema.parse(
         await fetchJson<unknown>('/api/v1/strategy/best', {
           method: 'POST',
           body: JSON.stringify({ driver }),
           scenario,
+          season,
+          round,
         }),
       ),
     enabled: Boolean(driver),

@@ -150,7 +150,7 @@ describe('useLiveStream', () => {
 
   it('reconnects with exponential backoff after the stream errors', () => {
     vi.useFakeTimers()
-    const { result } = renderHook(() => useLiveStream())
+    const { result } = renderHook(() => useLiveStream(2024, 16))
 
     expect(result.current.connection).toBe('connecting')
 
@@ -175,7 +175,7 @@ describe('useLiveStream', () => {
 
   it('reports offline after repeated connection failures', () => {
     vi.useFakeTimers()
-    const { result } = renderHook(() => useLiveStream())
+    const { result } = renderHook(() => useLiveStream(2024, 16))
 
     act(() => MockEventSource.instances[0]!.emit('error'))
     act(() => vi.advanceTimersByTime(1_000))
@@ -187,7 +187,7 @@ describe('useLiveStream', () => {
   })
 
   it('applies session, timing diffs, events, and penalties', () => {
-    const { result } = renderHook(() => useLiveStream())
+    const { result } = renderHook(() => useLiveStream(2024, 16))
     const source = MockEventSource.instances[0]!
 
     act(() => source.emit('session', session))
@@ -211,7 +211,7 @@ describe('useLiveStream', () => {
 
   it('surfaces an application stream error and closes the source', () => {
     vi.useFakeTimers()
-    const { result } = renderHook(() => useLiveStream())
+    const { result } = renderHook(() => useLiveStream(2024, 16))
     const source = MockEventSource.instances[0]!
 
     act(() => source.emit('error', { error: 'No live session is available.' }))
@@ -221,7 +221,7 @@ describe('useLiveStream', () => {
   })
 
   it('closes the EventSource when the hook unmounts', () => {
-    const { unmount } = renderHook(() => useLiveStream())
+    const { unmount } = renderHook(() => useLiveStream(2024, 16))
     const source = MockEventSource.instances[0]!
 
     unmount()

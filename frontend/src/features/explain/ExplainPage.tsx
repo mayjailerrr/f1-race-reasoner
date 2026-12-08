@@ -1,7 +1,9 @@
 import { GitBranch } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
+import { useRaceOrNull } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
+import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
@@ -15,7 +17,7 @@ function versionFromSearchParams(searchParams: URLSearchParams): ProofVersion {
   return value === 'v2' || value === '2' ? 'v2' : 'v1'
 }
 
-export function ExplainPage() {
+function ExplainPageContent({ season, round }: { season: number; round: number }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { scenario } = useScenario()
   const version = versionFromSearchParams(searchParams)
@@ -93,15 +95,25 @@ export function ExplainPage() {
         </TabsList>
 
         <TabsContent value="legality">
-          <LegalityExplainer version={version} />
+          <LegalityExplainer version={version} season={season} round={round} />
         </TabsContent>
         <TabsContent value="penalty">
-          <PenaltyExplainer version={version} />
+          <PenaltyExplainer version={version} season={season} round={round} />
         </TabsContent>
         <TabsContent value="strategy">
-          <StrategyExplainer version={version} />
+          <StrategyExplainer version={version} season={season} round={round} />
         </TabsContent>
       </Tabs>
     </section>
   )
+}
+
+export function ExplainPage() {
+  const race = useRaceOrNull()
+
+  if (!race || race.season === null || race.round === null) {
+    return <RaceRequiredState path="/explain" />
+  }
+
+  return <ExplainPageContent season={race.season} round={race.round} />
 }

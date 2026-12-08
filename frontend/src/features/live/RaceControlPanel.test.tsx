@@ -60,7 +60,9 @@ describe('RaceControlPanel', () => {
   it('shows the latest penalty and its proof tree', async () => {
     server.use(http.post('*/api/v1/explain/v2/penalty', () => HttpResponse.json(proofTree)))
 
-    render(<RaceControlPanel penalties={[penalty]} />, { wrapper: createTestWrapper() })
+    render(<RaceControlPanel penalties={[penalty]} season={2024} round={16} />, {
+      wrapper: createTestWrapper(),
+    })
 
     expect(screen.getByText('Five-second penalty')).toBeInTheDocument()
     expect(screen.getByText('TRACK LIMITS AT TURN 5')).toBeInTheDocument()
@@ -70,9 +72,12 @@ describe('RaceControlPanel', () => {
   it('does not repeat the penalty event as the latest race control message', async () => {
     server.use(http.post('*/api/v1/explain/v2/penalty', () => HttpResponse.json(proofTree)))
 
-    render(<RaceControlPanel penalties={[penalty]} events={[penalty.event]} />, {
-      wrapper: createTestWrapper(),
-    })
+    render(
+      <RaceControlPanel penalties={[penalty]} events={[penalty.event]} season={2024} round={16} />,
+      {
+        wrapper: createTestWrapper(),
+      },
+    )
 
     expect(screen.getAllByText('TRACK LIMITS AT TURN 5')).toHaveLength(1)
     expect(screen.queryByText('Latest race control')).not.toBeInTheDocument()
@@ -80,9 +85,12 @@ describe('RaceControlPanel', () => {
   })
 
   it('shows the latest race control event', () => {
-    render(<RaceControlPanel penalties={[]} events={[raceControlEvent]} />, {
-      wrapper: createTestWrapper(),
-    })
+    render(
+      <RaceControlPanel penalties={[]} events={[raceControlEvent]} season={2024} round={16} />,
+      {
+        wrapper: createTestWrapper(),
+      },
+    )
 
     expect(screen.getByText('Latest race control')).toBeInTheDocument()
     expect(screen.getByText('SESSION FINISHED')).toBeInTheDocument()
@@ -91,7 +99,9 @@ describe('RaceControlPanel', () => {
   })
 
   it('shows an empty state when no penalty has arrived', () => {
-    render(<RaceControlPanel penalties={[]} />, { wrapper: createTestWrapper() })
+    render(<RaceControlPanel penalties={[]} season={2024} round={16} />, {
+      wrapper: createTestWrapper(),
+    })
 
     expect(screen.getByText('No penalties on the board')).toBeInTheDocument()
   })

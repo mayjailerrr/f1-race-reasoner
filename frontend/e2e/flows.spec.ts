@@ -83,7 +83,7 @@ test.describe('F1 RaceReasoner flows', () => {
   })
 
   test('flow 2: reports an illegal lap and track limits violation', async ({ page }) => {
-    await page.goto('/legality')
+    await page.goto('/legality?season=2024&round=16')
 
     await expect(page.getByRole('heading', { name: 'Legality', level: 1 })).toBeVisible()
 
@@ -98,7 +98,7 @@ test.describe('F1 RaceReasoner flows', () => {
   })
 
   test('flow 3: shows legal strategies and the best strategy panel', async ({ page }) => {
-    await page.goto('/strategy')
+    await page.goto('/strategy?season=2024&round=16')
 
     await expect(page.getByRole('heading', { name: 'Strategy', level: 1 })).toBeVisible()
     await page.getByLabel('Driver', { exact: true }).selectOption('leclerc')
@@ -115,7 +115,7 @@ test.describe('F1 RaceReasoner flows', () => {
   })
 
   test('flow 4: shows a non-empty penalty proof tree', async ({ page }) => {
-    await page.goto('/explain')
+    await page.goto('/explain?season=2024&round=16')
     await page.getByRole('tab', { name: 'Penalty' }).click()
 
     const panel = page.getByRole('tabpanel')
@@ -180,7 +180,7 @@ test.describe('F1 RaceReasoner flows', () => {
   })
 
   test('flow 5: shows the honest no_proof message', async ({ page }) => {
-    await page.goto('/explain')
+    await page.goto('/explain?season=2024&round=16')
     await page.getByRole('tab', { name: 'Penalty' }).click()
 
     const panel = page.getByRole('tabpanel')

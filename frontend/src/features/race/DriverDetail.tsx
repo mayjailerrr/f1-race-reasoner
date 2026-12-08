@@ -19,6 +19,8 @@ import { formatLapTime, formatRaceTime, formatStintRange } from './format'
 import { useDriver, useDriverLaps } from './hooks'
 
 type DriverDetailProps = {
+  season: number
+  round: number
   driverId: string | null
   scenarioOverride?: ApiScenario
 }
@@ -104,9 +106,9 @@ function DriverDetailEmpty() {
   )
 }
 
-export function DriverDetail({ driverId, scenarioOverride }: DriverDetailProps) {
-  const driverQuery = useDriver(driverId ?? undefined, scenarioOverride)
-  const lapsQuery = useDriverLaps(driverId ?? undefined, scenarioOverride)
+export function DriverDetail({ season, round, driverId, scenarioOverride }: DriverDetailProps) {
+  const driverQuery = useDriver(driverId ?? undefined, season, round, scenarioOverride)
+  const lapsQuery = useDriverLaps(driverId ?? undefined, season, round, scenarioOverride)
   const raceParams = useRaceSearchParams()
 
   if (!driverId) {

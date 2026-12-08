@@ -17,9 +17,28 @@ async function waitForDrivers() {
   await screen.findByRole('option', { name: 'Leclerc' })
 }
 
+const legalityPath = '/legality?season=2024&round=16'
+let driversRequestUrl = ''
+
 describe('LegalityPage', () => {
   beforeEach(() => {
-    server.use(http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })))
+    driversRequestUrl = ''
+    server.use(
+      http.get('*/api/v1/drivers', ({ request }) => {
+        driversRequestUrl = request.url
+        return HttpResponse.json({ drivers })
+      }),
+    )
+  })
+
+  it('renders the empty state without a selected race', () => {
+    render(<LegalityPage />, { wrapper: createTestWrapper(['/legality']) })
+
+    expect(screen.getByRole('heading', { name: 'Pick a race in the calendar' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse calendar' })).toHaveAttribute(
+      'href',
+      '/calendar',
+    )
   })
 
   it('shows the violations for an illegal lap', async () => {
@@ -35,9 +54,11 @@ describe('LegalityPage', () => {
     )
 
     const user = userEvent.setup()
-    render(<LegalityPage />, { wrapper: createTestWrapper() })
+    render(<LegalityPage />, { wrapper: createTestWrapper([legalityPath]) })
 
     await waitForDrivers()
+    expect(driversRequestUrl).toContain('season=2024')
+    expect(driversRequestUrl).toContain('round=16')
     await user.selectOptions(screen.getByLabelText('Driver'), 'leclerc')
     await user.type(screen.getByLabelText('Lap'), '3')
     await user.click(screen.getByRole('button', { name: 'Check legality' }))
@@ -58,7 +79,7 @@ describe('LegalityPage', () => {
     window.localStorage.setItem(SCENARIO_STORAGE_KEY, 'wet')
 
     const user = userEvent.setup()
-    render(<LegalityPage />, { wrapper: createTestWrapper() })
+    render(<LegalityPage />, { wrapper: createTestWrapper([legalityPath]) })
 
     await waitForDrivers()
     expect(screen.getByText('Wet scenario')).toBeInTheDocument()
@@ -78,7 +99,7 @@ describe('LegalityPage', () => {
     )
 
     const user = userEvent.setup()
-    render(<LegalityPage />, { wrapper: createTestWrapper() })
+    render(<LegalityPage />, { wrapper: createTestWrapper([legalityPath]) })
 
     await waitForDrivers()
     await user.selectOptions(screen.getByLabelText('Driver'), 'verstappen')
@@ -99,7 +120,7 @@ describe('LegalityPage', () => {
     )
 
     const user = userEvent.setup()
-    render(<LegalityPage />, { wrapper: createTestWrapper() })
+    render(<LegalityPage />, { wrapper: createTestWrapper([legalityPath]) })
 
     await waitForDrivers()
     await user.click(screen.getByRole('button', { name: 'Check legality' }))

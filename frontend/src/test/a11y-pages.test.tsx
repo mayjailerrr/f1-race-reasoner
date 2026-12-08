@@ -100,22 +100,22 @@ const pages = [
   },
   {
     name: 'legality',
-    path: '/legality',
+    path: '/legality?season=2024&round=16',
     ready: () => screen.findByRole('option', { name: 'Leclerc' }),
   },
   {
     name: 'strategy',
-    path: '/strategy',
+    path: '/strategy?season=2024&round=16',
     ready: () => screen.findByRole('button', { name: 'Select Soft → Medium' }),
   },
   {
     name: 'explain',
-    path: '/explain',
+    path: '/explain?season=2024&round=16',
     ready: () => screen.findByRole('option', { name: 'Leclerc' }),
   },
   {
     name: 'live',
-    path: '/live',
+    path: '/live?season=2024&round=16',
     ready: () => screen.findByText('Live timing is offline'),
   },
 ]
@@ -167,7 +167,7 @@ describe('page accessibility', { timeout: 15_000 }, () => {
       http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
     )
     const user = userEvent.setup()
-    renderApp('/explain')
+    renderApp('/explain?season=2024&round=16')
 
     const panel = screen.getByRole('tabpanel')
     await screen.findByRole('option', { name: 'Leclerc' })
@@ -186,7 +186,7 @@ describe('page accessibility', { timeout: 15_000 }, () => {
   it('explain v2 has no axe violations with substitutions and negation reasons', async () => {
     server.use(http.post('*/api/v1/explain/v2/legality', () => HttpResponse.json(legalityProofV2)))
     const user = userEvent.setup()
-    renderApp('/explain?version=v2')
+    renderApp('/explain?version=v2&season=2024&round=16')
 
     const panel = screen.getByRole('tabpanel')
     await screen.findByRole('option', { name: 'Leclerc' })
@@ -244,7 +244,7 @@ describe('page accessibility', { timeout: 15_000 }, () => {
       http.post('*/api/v1/explain/legality', () => HttpResponse.json({ proofTree: legalityProof })),
     )
     const user = userEvent.setup()
-    renderApp('/explain')
+    renderApp('/explain?season=2024&round=16')
 
     const panel = screen.getByRole('tabpanel')
     await screen.findByRole('option', { name: 'Leclerc' })

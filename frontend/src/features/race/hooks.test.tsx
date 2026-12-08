@@ -7,19 +7,22 @@ import { createTestWrapper } from '@/test/utils'
 import { useDrivers } from './hooks'
 
 describe('useDrivers', () => {
-  it('returns drivers from the API', async () => {
+  it('returns drivers from the API for the selected race', async () => {
+    let requestUrl = ''
+
     server.use(
-      http.get('*/api/v1/drivers', () =>
-        HttpResponse.json({
+      http.get('*/api/v1/drivers', ({ request }) => {
+        requestUrl = request.url
+        return HttpResponse.json({
           drivers: [
             { driver: 'leclerc', team: 'ferrari', totalTime: 1479.7 },
             { driver: 'verstappen', team: 'red_bull', totalTime: 1473.5 },
           ],
-        }),
-      ),
+        })
+      }),
     )
 
-    const { result } = renderHook(() => useDrivers(), {
+    const { result } = renderHook(() => useDrivers(2024, 16), {
       wrapper: createTestWrapper(),
     })
 
@@ -30,5 +33,7 @@ describe('useDrivers', () => {
       { driver: 'leclerc', team: 'ferrari', totalTime: 1479.7 },
       { driver: 'verstappen', team: 'red_bull', totalTime: 1473.5 },
     ])
+    expect(requestUrl).toContain('season=2024')
+    expect(requestUrl).toContain('round=16')
   })
 })

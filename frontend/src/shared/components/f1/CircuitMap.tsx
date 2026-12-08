@@ -21,6 +21,7 @@ export type CircuitMapProps = {
 
 export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps) {
   const circuit = getCircuit(circuitName)
+  const displayName = circuitName?.trim() || circuit.name
   const headingId = useId()
   const gradientId = `circuit-map-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const start = circuit.points[0]
@@ -36,7 +37,7 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
             Circuit map
           </h2>
           <p className="text-sm text-muted-foreground">
-            {circuit.name} · {circuit.location} · approximate running order
+            {displayName} · {circuit.location} · approximate running order
           </p>
         </div>
         <span className="font-mono text-xs text-muted-foreground">{drivers.length} drivers</span>
@@ -45,7 +46,7 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
       <div className="rounded-lg bg-muted/30 p-2">
         <svg
           role="img"
-          aria-label={`${circuit.name} circuit map with ${drivers.length} driver positions`}
+          aria-label={`${displayName} circuit map with ${drivers.length} driver positions`}
           viewBox={circuit.viewBox}
           className="h-auto w-full overflow-visible"
         >

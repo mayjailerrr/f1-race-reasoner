@@ -100,7 +100,7 @@ function sseBody(events: Array<{ event: string; data: unknown }>) {
 }
 
 test('live timing board updates from the SSE fixture stream', async ({ page }) => {
-  await page.route('**/api/v1/live/stream', (route) =>
+  await page.route('**/api/v1/live/stream**', (route) =>
     route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
@@ -135,7 +135,7 @@ test('live timing board updates from the SSE fixture stream', async ({ page }) =
     }),
   )
 
-  await page.goto('/live')
+  await page.goto('/live?season=2024&round=16')
 
   await expect(page.getByRole('heading', { name: 'Live timing', level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Italian Grand Prix', level: 2 })).toBeVisible()

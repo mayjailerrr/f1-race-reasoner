@@ -18,7 +18,9 @@ describe('BestStrategyPanel', () => {
   })
 
   it('renders the optimal compound chips and total time', async () => {
-    render(<BestStrategyPanel driver="leclerc" />, { wrapper: createTestWrapper() })
+    render(<BestStrategyPanel driver="leclerc" season={2024} round={16} />, {
+      wrapper: createTestWrapper(),
+    })
 
     const panel = await screen.findByRole('region', { name: 'Best legal strategy' })
     expect(await within(panel).findByText('Soft')).toBeInTheDocument()
@@ -27,7 +29,9 @@ describe('BestStrategyPanel', () => {
   })
 
   it('does not show the stale findall limitation note', async () => {
-    render(<BestStrategyPanel driver="leclerc" />, { wrapper: createTestWrapper() })
+    render(<BestStrategyPanel driver="leclerc" season={2024} round={16} />, {
+      wrapper: createTestWrapper(),
+    })
 
     const panel = await screen.findByRole('region', { name: 'Best legal strategy' })
     expect(within(panel).queryByText(/Explanation not available for this query/)).toBeNull()

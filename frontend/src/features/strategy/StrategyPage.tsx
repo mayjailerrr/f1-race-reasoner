@@ -1,9 +1,11 @@
 import { AlertCircle, Check, Plus, RefreshCw, Timer, TrendingUp, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 
+import { useRaceOrNull } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
 import { useDrivers } from '@/features/race'
 import { DriverCard } from '@/shared/components/f1'
+import { RaceRequiredState } from '@/shared/components/race-required-state'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
@@ -190,16 +192,16 @@ function ComparisonPanel({
   )
 }
 
-export function StrategyPage() {
+function StrategyPageContent({ season, round }: { season: number; round: number }) {
   const { scenario } = useScenario()
-  const driversQuery = useDrivers()
+  const driversQuery = useDrivers(season, round)
   const drivers = useMemo(() => driversQuery.data?.drivers ?? [], [driversQuery.data])
   const [driverId, setDriverId] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Strategy | null>(null)
   const [comparison, setComparison] = useState<ComparisonStrategy[]>([])
-  const evaluate = useEvaluateStrategy()
-  const strategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE)
+  const evaluate = useEvaluateStrategy(season, round)
+  const strategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE, season, round)
 
   useEffect(() => {
     if (!driverId && drivers.length > 0) {
@@ -332,7 +334,7 @@ export function StrategyPage() {
             ) : null}
           </div>
 
-          <BestStrategyPanel driver={driverId} />
+          <BestStrategyPanel driver={driverId} season={season} round={round} />
 
           <StrategyTable
             strategies={strategiesQuery.data?.strategies ?? []}
@@ -375,4 +377,14 @@ export function StrategyPage() {
       </div>
     </section>
   )
+}
+
+export function StrategyPage() {
+  const race = useRaceOrNull()
+
+  if (!race || race.season === null || race.round === null) {
+    return <RaceRequiredState path="/strategy" />
+  }
+
+  return <StrategyPageContent season={race.season} round={race.round} />
 }
