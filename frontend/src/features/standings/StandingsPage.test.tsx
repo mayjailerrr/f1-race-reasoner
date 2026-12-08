@@ -114,9 +114,12 @@ describe('StandingsPage', () => {
       wrapper: createTestWrapper(['/standings?season=2024&round=16']),
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Standings could not be loaded')
+    const alerts = await screen.findAllByRole('alert')
     expect(
-      screen.getByText('No driver standings are available after that round.'),
-    ).toBeInTheDocument()
+      alerts.some((alert) => alert.textContent?.includes('Standings could not be loaded')),
+    ).toBe(true)
+    expect(
+      (await screen.findAllByText('No driver standings are available after that round.')).length,
+    ).toBeGreaterThan(0)
   })
 })

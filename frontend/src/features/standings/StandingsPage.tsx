@@ -11,6 +11,7 @@ import { EmptyState } from '@/shared/ui/EmptyState'
 import { ConstructorStandings } from './ConstructorStandings'
 import { DriverStandings } from './DriverStandings'
 import { RoundSlider } from './RoundSlider'
+import { StandingsEvolution } from './StandingsEvolution'
 import { useStandings, type StandingsResponse, type StandingsType } from './hooks'
 
 function StandingsSkeleton() {
@@ -106,7 +107,7 @@ export function StandingsPage() {
     )
   }
 
-  const maxRound = calendarQuery.data?.races.length ?? round
+  const lastRound = calendarQuery.data?.races.length ?? round
 
   return (
     <section
@@ -131,7 +132,7 @@ export function StandingsPage() {
 
       <RoundSlider
         round={round}
-        maxRound={maxRound}
+        maxRound={lastRound}
         raceName={race?.raceName}
         onChange={(nextRound) => setRace(season, nextRound)}
         className="max-w-2xl"
@@ -174,6 +175,10 @@ export function StandingsPage() {
           ) : null}
         </TabsContent>
       </Tabs>
+
+      {calendarQuery.isPending ? null : (
+        <StandingsEvolution season={season} lastRound={lastRound} />
+      )}
     </section>
   )
 }

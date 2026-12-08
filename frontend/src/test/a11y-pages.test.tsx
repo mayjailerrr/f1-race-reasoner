@@ -97,7 +97,10 @@ const pages = [
   {
     name: 'standings',
     path: '/standings?season=2024&round=16',
-    ready: () => screen.findByRole('table', { name: 'Driver standings' }),
+    ready: async () => {
+      await screen.findByRole('table', { name: 'Driver standings' })
+      await screen.findByRole('figure', { name: /top five drivers/ })
+    },
   },
   {
     name: 'legality',

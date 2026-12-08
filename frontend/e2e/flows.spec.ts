@@ -167,6 +167,8 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(drivers.getByRole('row').last()).toContainText('72')
     await expect(page.getByRole('slider', { name: 'Round' })).toHaveValue('16')
 
+    await expect(page.getByRole('figure', { name: /top five drivers/ })).toBeVisible()
+
     await page.getByRole('tab', { name: 'Constructors' }).click()
 
     const constructors = page.getByRole('table', { name: 'Constructor standings' })
@@ -174,6 +176,9 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(constructors.getByRole('columnheader', { name: 'Podiums' })).toBeVisible()
     await expect(constructors.getByRole('row').nth(1)).toContainText('Red Bull Racing')
     await expect(constructors.getByRole('row').nth(1)).toContainText('420')
+
+    await page.getByRole('button', { name: 'Constructors' }).click()
+    await expect(page.getByRole('figure', { name: /top five constructors/ })).toBeVisible()
   })
 
   test('flow 7: exposes the best-strategy findall proof through the API', async ({ request }) => {

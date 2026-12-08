@@ -27,6 +27,7 @@ const pages = [
       await expect(
         page.getByRole('table', { name: 'Driver standings' }).getByRole('row'),
       ).toHaveCount(21)
+      await expect(page.getByRole('figure', { name: /top five drivers/ })).toBeVisible()
     },
   },
   {
