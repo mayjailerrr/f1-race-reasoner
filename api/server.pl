@@ -85,6 +85,8 @@
                 [method(*)]).
 :- http_handler(root(api/v1/live/events), handle_live_events,
                 [method(*)]).
+:- http_handler(root(api/v1/live/control), handle_live_control,
+                [method(*)]).
 :- http_handler(root(api/v1/live/stream), handle_live_stream,
                 [method(*), chunked, time_limit(0)]).
 

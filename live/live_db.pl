@@ -45,6 +45,7 @@ db_path(Path) :-
 connect(Path) :-
     disconnect,
     sqlite_connect(Path, live_cache, [ext(''), exists(false)]),
+    catch(sqlite_query(live_cache, "PRAGMA busy_timeout = 5000", _), _, true),
     assertz(connection(Path)).
 
 %% disconnect is det.

@@ -2,12 +2,18 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { initDb } from "./db";
+import {
+  ensureReplayControl,
+  readReplayControl,
+  writeReplayControl,
+} from "./replay_control";
 import { Store } from "./store";
 import type { JsonRecord, Logger } from "./types";
 
 export const REPLAY_SCHEMA_VERSION = 1;
 export const DEFAULT_REPLAY_RACE = "replay_2024_monza";
 export const DEFAULT_REPLAY_SPEED = 10;
+export const REPLAY_CONTROL_POLL_MS = 100;
 
 export interface ReplayFixture {
   schemaVersion: number;
@@ -269,7 +275,8 @@ export async function runReplaySession(options: {
   }
   const sessionKey = requiredInt(options.fixture.session, "session_key", "session");
   const frames = buildReplayTimeline(options.fixture);
-  const store = new Store(initDb(options.dbPath), "replay");
+  const db = initDb(options.dbPath);
+  const store = new Store(db, "replay");
   const logger = options.logger ?? { info(): void {}, error(): void {} };
   const wait = options.wait ?? sleep;
   const signal = options.signal;
@@ -284,6 +291,9 @@ export async function runReplaySession(options: {
   try {
     if (options.reset !== false) {
       resetReplayCache(store);
+      writeReplayControl(db, { state: "playing", speed: options.speed });
+    } else {
+      ensureReplayControl(db, options.speed);
     }
     for (let index = 0; index < frames.length; index += 1) {
       const frame = frames[index];
@@ -293,10 +303,8 @@ export async function runReplaySession(options: {
       if (signal?.aborted) {
         throw new ReplayError("Replay aborted");
       }
-      const delay = Math.max(0, Math.round((frame.at - previousAt) / options.speed));
-      if (delay > 0 && (await wait(delay, signal))) {
-        throw new ReplayError("Replay aborted");
-      }
+      const simulatedDelay = Math.max(0, frame.at - previousAt);
+      await waitForFrame(db, simulatedDelay, options.speed, wait, signal);
       store.begin();
       try {
         for (const action of frame.actions) {
@@ -326,6 +334,50 @@ export async function runReplaySession(options: {
     };
   } finally {
     store.close();
+  }
+}
+
+async function waitForFrame(
+  db: ReturnType<typeof initDb>,
+  simulatedDelta: number,
+  fallbackSpeed: number,
+  wait: (milliseconds: number, signal?: AbortSignal) => Promise<boolean>,
+  signal?: AbortSignal,
+): Promise<void> {
+  let remaining = simulatedDelta;
+  while (true) {
+    const control = await waitUntilPlaying(db, fallbackSpeed, wait, signal);
+    if (remaining <= 0) {
+      return;
+    }
+    const wallDelay = Math.max(
+      1,
+      Math.min(Math.round(remaining / control.speed), REPLAY_CONTROL_POLL_MS),
+    );
+    if (await wait(wallDelay, signal)) {
+      throw new ReplayError("Replay aborted");
+    }
+    remaining = Math.max(0, remaining - wallDelay * control.speed);
+  }
+}
+
+async function waitUntilPlaying(
+  db: ReturnType<typeof initDb>,
+  fallbackSpeed: number,
+  wait: (milliseconds: number, signal?: AbortSignal) => Promise<boolean>,
+  signal?: AbortSignal,
+) {
+  while (true) {
+    if (signal?.aborted) {
+      throw new ReplayError("Replay aborted");
+    }
+    const control = readReplayControl(db, fallbackSpeed);
+    if (control.state === "playing") {
+      return control;
+    }
+    if (await wait(REPLAY_CONTROL_POLL_MS, signal)) {
+      throw new ReplayError("Replay aborted");
+    }
   }
 }
 
@@ -393,6 +445,7 @@ function resetReplayCache(store: Store): void {
     DELETE FROM lap;
     DELETE FROM driver;
     DELETE FROM session;
+    DELETE FROM replay_control;
   `);
 }
 

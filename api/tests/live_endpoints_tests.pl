@@ -111,6 +111,53 @@ test(events_invalid_since) :-
     get_dict(error, Dict, Error),
     get_dict(code, Error, "VALIDATION_ERROR").
 
+test(control_defaults_to_playing) :-
+    get_json('/api/v1/live/control', 200, Dict),
+    get_dict(state, Dict, "playing"),
+    get_dict(speed, Dict, 10).
+
+test(control_pause_play_and_speed) :-
+    post_json('/api/v1/live/control', _{action: "pause"}, 200, Paused),
+    get_dict(state, Paused, "paused"),
+    get_dict(speed, Paused, 10),
+    post_json('/api/v1/live/control',
+              _{action: "setSpeed", speed: 100},
+              200,
+              Fast),
+    get_dict(state, Fast, "paused"),
+    get_dict(speed, Fast, 100),
+    get_json('/api/v1/live/control', 200, ReadBack),
+    get_dict(state, ReadBack, "paused"),
+    get_dict(speed, ReadBack, 100),
+    post_json('/api/v1/live/control', _{action: "play"}, 200, Played),
+    get_dict(state, Played, "playing"),
+    get_dict(speed, Played, 100).
+
+test(control_rejects_unknown_action) :-
+    post_json('/api/v1/live/control', _{action: "rewind"}, 422, Dict),
+    get_dict(error, Dict, Error),
+    get_dict(code, Error, "VALIDATION_ERROR").
+
+test(control_rejects_invalid_speed) :-
+    post_json('/api/v1/live/control',
+              _{action: "setSpeed", speed: 0.05},
+              422,
+              Slow),
+    get_dict(error, Slow, SlowError),
+    get_dict(code, SlowError, "VALIDATION_ERROR"),
+    post_json('/api/v1/live/control',
+              _{action: "setSpeed", speed: 1001},
+              422,
+              Fast),
+    get_dict(error, Fast, FastError),
+    get_dict(code, FastError, "VALIDATION_ERROR"),
+    post_json('/api/v1/live/control',
+              _{action: "setSpeed"},
+              422,
+              Missing),
+    get_dict(error, Missing, MissingError),
+    get_dict(code, MissingError, "VALIDATION_ERROR").
+
 test(stream_initial_snapshot_and_timing_diff) :-
     test_url('/api/v1/live/stream', URL),
     http_open(URL, Stream, [status_code(Status)]),
@@ -229,6 +276,18 @@ test_url(Path, URL) :-
 get_json(Path, ExpectedStatus, Dict) :-
     test_url(Path, URL),
     http_open(URL, Stream, [status_code(Status)]),
+    call_cleanup(once(json_read_dict(Stream, Dict)),
+                 close(Stream)),
+    Status == ExpectedStatus.
+
+post_json(Path, Body, ExpectedStatus, Dict) :-
+    test_url(Path, URL),
+    with_output_to(atom(JSON), json_write_dict(current_output, Body)),
+    http_open(URL, Stream,
+              [ method(post),
+                post(atom(application/json, JSON)),
+                status_code(Status)
+              ]),
     call_cleanup(once(json_read_dict(Stream, Dict)),
                  close(Stream)),
     Status == ExpectedStatus.

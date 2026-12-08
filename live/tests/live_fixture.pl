@@ -47,7 +47,8 @@ schema_sql([
     'CREATE TABLE lap (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, lap_number INTEGER NOT NULL, meeting_key INTEGER, date_start TEXT, lap_duration REAL, duration_sector_1 REAL, duration_sector_2 REAL, duration_sector_3 REAL, i1_speed REAL, i2_speed REAL, st_speed REAL, is_pit_out_lap INTEGER, segments_sector_1 TEXT, segments_sector_2 TEXT, segments_sector_3 TEXT, updated_at TEXT, PRIMARY KEY (session_key, driver_number, lap_number))',
     'CREATE TABLE stint (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, stint_number INTEGER NOT NULL, meeting_key INTEGER, lap_start INTEGER, lap_end INTEGER, compound TEXT, tyre_age_at_start INTEGER, updated_at TEXT, PRIMARY KEY (session_key, driver_number, stint_number))',
     'CREATE TABLE "position" (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, date TEXT NOT NULL, meeting_key INTEGER, position INTEGER, updated_at TEXT, PRIMARY KEY (session_key, driver_number, date))',
-    'CREATE TABLE event (event_key TEXT PRIMARY KEY, session_key INTEGER NOT NULL, meeting_key INTEGER, date TEXT, driver_number INTEGER, lap_number INTEGER, category TEXT, flag TEXT, scope TEXT, sector INTEGER, qualifying_phase INTEGER, message TEXT, updated_at TEXT)'
+    'CREATE TABLE event (event_key TEXT PRIMARY KEY, session_key INTEGER NOT NULL, meeting_key INTEGER, date TEXT, driver_number INTEGER, lap_number INTEGER, category TEXT, flag TEXT, scope TEXT, sector INTEGER, qualifying_phase INTEGER, message TEXT, updated_at TEXT)',
+    'CREATE TABLE replay_control (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)'
 ]).
 
 seed_data :-

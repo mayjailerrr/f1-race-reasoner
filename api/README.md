@@ -87,8 +87,9 @@ read within the podium budget, standings still return and `podiums` is `null`.
 
 ## Live endpoints
 
-The live endpoints always read the ingester SQLite cache and do not use the
-`scenario` selector.
+The live endpoints read the ingester SQLite cache and do not use the
+`scenario` selector. `/api/v1/live/control` is the only live endpoint that
+writes, and it only updates the replay control table.
 
 | Method | Path                                      | Returns                                      |
 | ------ | ----------------------------------------- | -------------------------------------------- |
@@ -97,6 +98,8 @@ The live endpoints always read the ingester SQLite cache and do not use the
 | GET    | `/api/v1/live/standings?type=<type>`      | Driver or constructor championship standings. |
 | GET    | `/api/v1/live/timing`                     | Current timing board ordered by position.    |
 | GET    | `/api/v1/live/events?since=<id>`          | Race-control events after an opaque cursor.  |
+| GET    | `/api/v1/live/control`                    | Replay play/pause state and speed.           |
+| POST   | `/api/v1/live/control`                    | Play, pause, or change replay speed.         |
 | GET    | `/api/v1/live/stream`                     | SSE stream of session, timing, event, and penalty diffs. |
 
 ```bash
@@ -106,8 +109,23 @@ curl 'http://localhost:8080/api/v1/live/standings?type=driver'
 curl 'http://localhost:8080/api/v1/live/standings?type=constructor'
 curl http://localhost:8080/api/v1/live/timing
 curl 'http://localhost:8080/api/v1/live/events?since=0'
+curl http://localhost:8080/api/v1/live/control
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"pause"}'
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"setSpeed","speed":100}'
 curl -N http://localhost:8080/api/v1/live/stream
 ```
+
+`/api/v1/live/control` reads and writes the `replay_control` table in the
+shared cache. The response is `{"state":"playing|paused","speed":10}`. POST
+accepts `{"action":"play"}`, `{"action":"pause"}`, or
+`{"action":"setSpeed","speed":100}`; speed must be between `0.1` and `1000`.
+The replay runner checks the state before every frame, so a paused replay stops
+writing new timing and event rows. Missing control rows default to `playing` at
+`10x`.
 
 `/api/v1/live/sessions/current` returns the session object directly.
 `/api/v1/live/calendar` selects the latest cached race season and returns its

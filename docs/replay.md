@@ -60,6 +60,34 @@ During development use `npm run replay:dev` from `ingester/`.
 | `REPLAY_BACKEND_PORT` | `18080` | Host port for the replay backend. |
 | `REPLAY_FRONTEND_PORT` | `13000` | Host port for the replay frontend. |
 
+## Replay controls
+
+The runner stores `state` (`playing` or `paused`) and `speed` in the
+`replay_control` SQLite table before the first frame. It re-reads that table
+while waiting between frames, so pause takes effect without applying another
+frame and a speed change applies to the remaining interval. `REPLAY_RESET=true`
+resets both keys to `playing` at `REPLAY_SPEED` when a run starts.
+
+The HTTP adapter exposes the same state:
+
+```bash
+curl http://localhost:8080/api/v1/live/control
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"pause"}'
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"setSpeed","speed":100}'
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"play"}'
+```
+
+`setSpeed` accepts `0.1` through `1000`. Pausing freezes the replay clock; the
+API continues to serve the last committed cache snapshot. The API and runner
+share the WAL-mode cache, and both set a SQLite busy timeout so short control
+writes do not block replay frames.
+
 Speed examples for the bundled Monza fixture (about 24.8 simulated minutes):
 
 | Speed | Wall-clock duration |

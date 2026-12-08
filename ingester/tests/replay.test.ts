@@ -10,6 +10,11 @@ import {
   runReplaySession,
   type ReplayFixture,
 } from "../src/replay_session";
+import { initDb } from "../src/db";
+import {
+  readReplayControl,
+  writeReplayControl,
+} from "../src/replay_control";
 import {
   countRows,
   makeTempDir,
@@ -234,6 +239,64 @@ describe("replay execution", () => {
         db.close();
       }
     } finally {
+      removeTempDir(dir);
+    }
+  });
+
+  it("honors pause and live speed changes", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "replay.db");
+    let polls = 0;
+    const waits: number[] = [];
+    try {
+      const stats = await runReplaySession({
+        fixture: fixture(),
+        dbPath,
+        speed: 1,
+        logger: silentLogger,
+        wait: async (milliseconds) => {
+          polls += 1;
+          waits.push(milliseconds);
+          const db = new DatabaseSync(dbPath);
+          try {
+            if (polls === 1) {
+              writeReplayControl(db, { state: "paused", speed: 1 });
+            }
+            if (polls === 5) {
+              expect(countRows(db, "lap")).toBe(0);
+              writeReplayControl(db, { state: "playing", speed: 100 });
+            }
+          } finally {
+            db.close();
+          }
+          return false;
+        },
+      });
+
+      expect(polls).toBeGreaterThanOrEqual(6);
+      expect(waits.some((milliseconds) => milliseconds <= 10)).toBe(true);
+      expect(stats.actions).toBe(9);
+      const db = new DatabaseSync(dbPath);
+      try {
+        expect(countRows(db, "lap")).toBe(2);
+        expect(readReplayControl(db)).toEqual({ state: "playing", speed: 100 });
+      } finally {
+        db.close();
+      }
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+
+  it("persists replay control defaults and updates", () => {
+    const dir = makeTempDir();
+    const db = initDb(join(dir, "replay.db"));
+    try {
+      expect(readReplayControl(db)).toEqual({ state: "playing", speed: 10 });
+      writeReplayControl(db, { state: "paused", speed: 0.5 });
+      expect(readReplayControl(db)).toEqual({ state: "paused", speed: 0.5 });
+    } finally {
+      db.close();
       removeTempDir(dir);
     }
   });

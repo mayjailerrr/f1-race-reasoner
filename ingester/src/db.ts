@@ -119,6 +119,12 @@ CREATE TABLE IF NOT EXISTS car_data (
     PRIMARY KEY (session_key, driver_number, date)
 );
 
+CREATE TABLE IF NOT EXISTS replay_control (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_lap_session ON lap(session_key);
 CREATE INDEX IF NOT EXISTS idx_position_session_date ON "position"(session_key, date);
 CREATE INDEX IF NOT EXISTS idx_stint_session ON stint(session_key);
@@ -146,6 +152,7 @@ export function connect(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA busy_timeout = 5000;");
   return db;
 }
 

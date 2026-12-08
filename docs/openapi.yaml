@@ -428,6 +428,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/LiveEventsResponse'
 
+  /api/v1/live/control:
+    get:
+      operationId: getLiveControl
+      summary: Read the replay play/pause state and speed
+      description: |
+        Reads the `replay_control` table from the ingester SQLite cache.
+        Missing control rows fall back to `playing` at `10x`.
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Current replay control state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayControl'
+    post:
+      operationId: setLiveControl
+      summary: Play, pause, or change the replay speed
+      description: |
+        Persists a control command in the SQLite `replay_control` table.
+        The replay runner reads the state before every frame and pauses
+        without applying new cache rows. `speed` is required only for
+        `setSpeed` and must be between 0.1 and 1000.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplayControlRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '200':
+          description: Updated replay control state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayControl'
+
   /api/v1/live/stream:
     get:
       operationId: streamLiveUpdates
@@ -2191,6 +2233,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LiveEvent'
+
+    ReplayControl:
+      type: object
+      required: [state, speed]
+      properties:
+        state:
+          type: string
+          enum: [playing, paused]
+        speed:
+          type: number
+          minimum: 0.1
+          maximum: 1000
+
+    ReplayControlRequest:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [play, pause, setSpeed]
+        speed:
+          type: number
+          minimum: 0.1
+          maximum: 1000
+          description: Required when action is setSpeed.
 
     LiveTimingDiffData:
       type: object

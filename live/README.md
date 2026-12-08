@@ -12,6 +12,11 @@ owns collection and normalization, and the replay runner can write the same
 cache from a deterministic fixture. The domain still consumes plain Prolog
 facts.
 
+Replay control is the one exception to the read-only rule: the HTTP adapter
+writes the `replay_control` table (`state` and `speed`) so the replay runner can
+pause or change speed. The `live/` modules themselves still only issue `SELECT`
+queries.
+
 ## Requirements
 
 - SWI-Prolog 9.0.

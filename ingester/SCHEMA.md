@@ -193,6 +193,20 @@ the minimum schema so the implemented car-data client has a durable target.
 OpenF1 fetches it per driver with a `date>` cursor, which keeps live polling
 incremental.
 
+### `replay_control`
+
+Key/value replay controls shared by the HTTP adapter and the replay runner.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `key` | TEXT PK | `state` or `speed`. |
+| `value` | TEXT | `playing`, `paused`, or a decimal speed multiplier. |
+| `updated_at` | TEXT | Last control write time. |
+
+The runner initializes `state = playing` and `speed = REPLAY_SPEED` when
+`REPLAY_RESET=true`, then polls the table before each frame. The API validates
+writes: `setSpeed` accepts `0.1` through `1000`.
+
 ## Indexes
 
 ```text

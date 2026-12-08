@@ -42,6 +42,7 @@
     handle_live_standings/1,
     handle_live_timing/1,
     handle_live_events/1,
+    handle_live_control/1,
     handle_live_stream/1,
     handle_not_found/1,
     explain_json/2,
@@ -79,6 +80,7 @@
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
 :- use_module('../live/live_championship').
+:- use_module(live_control).
 :- use_module(live_stream).
 :- use_module(errors).
 :- use_module(timeouts).
@@ -411,6 +413,56 @@ handle_live_events(Request) :-
                                   "No live session is available.")
                      )
                  )).
+
+handle_live_control(Request) :-
+    api_endpoint(Request, [get, post],
+                 (   option(method(Method), Request, get),
+                     (   Method == get
+                     ->  live_control:control_state(Json),
+                         reply_json_dict(Json)
+                     ;   Method == post
+                     ->  http_read_json_dict(Request, Body),
+                         apply_control_body(Body),
+                         live_control:control_state(Json),
+                         reply_json_dict(Json)
+                     ;   reply_error(405,
+                                    api_error(bad_request,
+                                              "HTTP method not allowed for this endpoint."))
+                     )
+                 )).
+
+apply_control_body(Body) :-
+    require_field(action, Body, RawAction),
+    to_atom(RawAction, Action),
+    downcase_atom(Action, Lower),
+    apply_control_action(Lower, Body).
+
+apply_control_action(play, _) :-
+    live_control:set_state(playing).
+apply_control_action(pause, _) :-
+    live_control:set_state(paused).
+apply_control_action(setspeed, Body) :-
+    require_field(speed, Body, RawSpeed),
+    parse_control_speed(RawSpeed, Speed),
+    live_control:set_speed(Speed).
+apply_control_action(Action, _) :-
+    format(string(Message),
+           "Unknown control action: ~w. Allowed actions: play, pause, setSpeed.",
+           [Action]),
+    api_error(validation_error, Message).
+
+parse_control_speed(Raw, Speed) :-
+    (   number(Raw)
+    ->  true
+    ;   api_error(validation_error,
+                  "Invalid field 'speed': expected a number.")
+    ),
+    (   Raw >= 0.1,
+        Raw =< 1000
+    ->  Speed = Raw
+    ;   api_error(validation_error,
+                  "Invalid field 'speed': must be between 0.1 and 1000.")
+    ).
 
 handle_live_stream(Request) :-
     enable_cors(Request, [get, options]),

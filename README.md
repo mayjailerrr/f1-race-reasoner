@@ -81,6 +81,7 @@ F1-RaceReasoner/
 │   ├── handlers.pl             # HTTP handlers and error translation
 │   ├── validation.pl           # Typed request/path validation
 │   ├── views.pl                # Domain-query response builders
+│   ├── live_control.pl         # Replay play/pause and speed persistence
 │   ├── live_stream.pl          # SSE live diff stream
 │   ├── json_codec.pl           # Proof/event/strategy JSON encoding
 │   ├── errors.pl               # Uniform JSON error envelope
@@ -333,6 +334,10 @@ curl http://localhost:8080/api/v1/drivers
 curl http://localhost:8080/api/v1/drivers/leclerc/laps
 curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
 curl http://localhost:8080/api/v1/live/timing
+curl http://localhost:8080/api/v1/live/control
+curl -X POST http://localhost:8080/api/v1/live/control \
+  -H 'Content-Type: application/json' \
+  -d '{"action":"setSpeed","speed":100}'
 curl -N http://localhost:8080/api/v1/live/stream
 ```
 
