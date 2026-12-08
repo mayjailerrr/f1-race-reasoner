@@ -22,7 +22,7 @@ const pages = [
   },
   {
     name: 'standings',
-    path: '/standings',
+    path: '/standings?season=2024&round=16',
     ready: async (page: Page) => {
       await expect(
         page.getByRole('table', { name: 'Driver standings' }).getByRole('row'),
@@ -95,15 +95,21 @@ async function prepare(page: Page, path: string) {
       }),
     )
   }
-  if (path === '/standings') {
-    await page.route('**/api/v1/live/standings**', (route) => {
-      const type = new URL(route.request().url()).searchParams.get('type')
+  if (path.includes('/standings')) {
+    await page.route('**/api/v1/standings/drivers**', (route) => {
+      const round = Number(new URL(route.request().url()).searchParams.get('round'))
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(
-          type === 'constructor' ? constructorStandingsResponse : driverStandingsResponse,
-        ),
+        body: JSON.stringify({ ...driverStandingsResponse, round }),
+      })
+    })
+    await page.route('**/api/v1/standings/constructors**', (route) => {
+      const round = Number(new URL(route.request().url()).searchParams.get('round'))
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ...constructorStandingsResponse, round }),
       })
     })
   }

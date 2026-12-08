@@ -134,6 +134,7 @@ export const driverStandings: DriverStanding[] = drivers.map(
     team,
     points: 300 - index * 12,
     wins: index < 3 ? 4 - index : 0,
+    podiums: [10, 10, 8, 5, 5, 4, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][index] ?? 0,
   }),
 )
 
@@ -153,16 +154,19 @@ export const constructorStandings: ConstructorStanding[] = [
   team: String(team),
   points: Number(points),
   wins: index === 0 ? 8 : 0,
+  podiums: [14, 15, 13, 6, 1, 0, 0, 0, 0, 0][index] ?? 0,
 }))
 
 export const driverStandingsResponse = {
   season: 2024,
+  round: 16,
   type: 'driver' as const,
   standings: driverStandings,
 }
 
 export const constructorStandingsResponse = {
   season: 2024,
+  round: 16,
   type: 'constructor' as const,
   standings: constructorStandings,
 }

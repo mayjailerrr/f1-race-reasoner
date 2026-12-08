@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { configure, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { seasonCalendarResponse } from './catalogue-fixtures'
 import { driverStandingsResponse } from './championship-fixtures'
 import { server } from './msw-server'
 import { renderApp } from './render-app'
@@ -95,7 +96,7 @@ const pages = [
   },
   {
     name: 'standings',
-    path: '/standings',
+    path: '/standings?season=2024&round=16',
     ready: () => screen.findByRole('table', { name: 'Driver standings' }),
   },
   {
@@ -148,7 +149,8 @@ describe('page accessibility', { timeout: 15_000 }, () => {
           time: strategies[0]!.totalTime,
         }),
       ),
-      http.get('*/api/v1/live/standings', () => HttpResponse.json(driverStandingsResponse)),
+      http.get('*/api/v1/calendar/2024', () => HttpResponse.json(seasonCalendarResponse)),
+      http.get('*/api/v1/standings/drivers', () => HttpResponse.json(driverStandingsResponse)),
     )
   })
 

@@ -44,6 +44,9 @@ export function DriverStandings({
           <TableHead scope="col" className="text-right">
             Wins
           </TableHead>
+          <TableHead scope="col" className="text-right">
+            Podiums
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -66,6 +69,9 @@ export function DriverStandings({
             </TableCell>
             <TableCell className="text-right font-mono text-sm tabular-nums text-muted-foreground">
               {standing.wins}
+            </TableCell>
+            <TableCell className="text-right font-mono text-sm tabular-nums text-muted-foreground">
+              {standing.podiums ?? '—'}
             </TableCell>
           </TableRow>
         ))}

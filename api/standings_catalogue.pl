@@ -12,10 +12,13 @@
 ]).
 
 :- use_module(library(apply)).
+:- use_module(library(thread)).
 :- use_module(errors).
 :- use_module(season_catalogue).
 :- use_module(jolpica_client).
+:- use_module(podiums_catalogue).
 :- use_module(api_cache).
+:- use_module(timeouts).
 
 %% ---------------------------------------------------------------------
 %% Public payloads
@@ -43,14 +46,39 @@ validate_round(Year, Round) :-
 %% ---------------------------------------------------------------------
 
 fetch_driver_standings(Year, Round, Json) :-
-    standings_payload(driver, Year, Round, Payload),
+    concurrent(2,
+               [ standings_catalogue:standings_payload(
+                     driver, Year, Round, Payload),
+                 standings_catalogue:safe_podiums(
+                     Year, Round, DriverPodiums, _)
+               ],
+               []),
     standings_list(driver, Year, Round, Payload, List),
-    drivers_from_list(List, Year, Round, Json).
+    drivers_from_list(List, Year, Round, DriverPodiums, Json).
 
 fetch_constructor_standings(Year, Round, Json) :-
-    standings_payload(constructor, Year, Round, Payload),
+    concurrent(2,
+               [ standings_catalogue:standings_payload(
+                     constructor, Year, Round, Payload),
+                 standings_catalogue:safe_podiums(
+                     Year, Round, _, ConstructorPodiums)
+               ],
+               []),
     standings_list(constructor, Year, Round, Payload, List),
-    constructors_from_list(List, Year, Round, Json).
+    constructors_from_list(List, Year, Round, ConstructorPodiums, Json).
+
+safe_podiums(Year, Round, DriverPodiums, ConstructorPodiums) :-
+    (   catch(timeouts:with_timeout(
+                  3,
+                  podiums_catalogue:podiums_after(
+                      Year, Round, Drivers, Constructors)),
+              _,
+              fail)
+    ->  DriverPodiums = Drivers,
+        ConstructorPodiums = Constructors
+    ;   DriverPodiums = unavailable,
+        ConstructorPodiums = unavailable
+    ).
 
 standings_payload(Type, Year, Round, Payload) :-
     standings_path(Type, Year, Round, Path),
@@ -89,21 +117,21 @@ standings_list(Type, Year, Round, Payload, List) :-
 %% Driver standings
 %% ---------------------------------------------------------------------
 
-drivers_from_list(List, Year, Round, Json) :-
+drivers_from_list(List, Year, Round, DriverPodiums, Json) :-
     (   get_dict('DriverStandings', List, Entries),
         is_list(Entries)
     ->  true
     ;   api_error(internal_error,
                   "Jolpica-F1 returned an incomplete driver standings response.")
     ),
-    maplist(driver_standing, Entries, Standings),
+    maplist(driver_standing(DriverPodiums), Entries, Standings),
     Json = _{ season: Year,
               round: Round,
               type: driver,
               standings: Standings
             }.
 
-driver_standing(Raw, Standing) :-
+driver_standing(DriverPodiums, Raw, Standing) :-
     upstream_field(position, Raw, RawPosition),
     int_value(RawPosition, Position),
     upstream_field(points, Raw, RawPoints),
@@ -116,12 +144,14 @@ driver_standing(Raw, Standing) :-
     normalize_driver_id(DriverId, NormalizedDriver),
     driver_number(Driver, DriverNumber),
     driver_team(Raw, Team),
+    podium_count(DriverPodiums, NormalizedDriver, Podiums),
     Standing = _{ position: Position,
                   driver: NormalizedDriver,
                   driverNumber: DriverNumber,
                   team: Team,
                   points: Points,
-                  wins: Wins
+                  wins: Wins,
+                  podiums: Podiums
                 }.
 
 driver_number(Driver, DriverNumber) :-
@@ -147,7 +177,7 @@ normalize_driver_id(Driver, Driver).
 %% Constructor standings
 %% ---------------------------------------------------------------------
 
-constructors_from_list(List, Year, Round, Json) :-
+constructors_from_list(List, Year, Round, ConstructorPodiums, Json) :-
     (   get_dict('ConstructorStandings', List, Entries),
         is_list(Entries)
     ->  true
@@ -156,14 +186,14 @@ constructors_from_list(List, Year, Round, Json) :-
             "Jolpica-F1 returned an incomplete constructor standings response."
         )
     ),
-    maplist(constructor_standing, Entries, Standings),
+    maplist(constructor_standing(ConstructorPodiums), Entries, Standings),
     Json = _{ season: Year,
               round: Round,
               type: constructor,
               standings: Standings
             }.
 
-constructor_standing(Raw, Standing) :-
+constructor_standing(ConstructorPodiums, Raw, Standing) :-
     upstream_field(position, Raw, RawPosition),
     int_value(RawPosition, Position),
     upstream_field(points, Raw, RawPoints),
@@ -173,11 +203,25 @@ constructor_standing(Raw, Standing) :-
     upstream_field('Constructor', Raw, Constructor),
     upstream_field(constructorId, Constructor, RawTeam),
     atom_value(RawTeam, Team),
+    podium_count(ConstructorPodiums, Team, Podiums),
     Standing = _{ position: Position,
                   team: Team,
                   points: Points,
-                  wins: Wins
+                  wins: Wins,
+                  podiums: Podiums
                 }.
+
+%% ---------------------------------------------------------------------
+%% Podium counts
+%% ---------------------------------------------------------------------
+
+podium_count(unavailable, _, null) :-
+    !.
+podium_count(Podiums, Key, Count) :-
+    (   get_dict(Key, Podiums, Count)
+    ->  true
+    ;   Count = 0
+    ).
 
 %% ---------------------------------------------------------------------
 %% Upstream value helpers

@@ -51,14 +51,20 @@ async function mockChampionship(page: Page) {
       body: JSON.stringify(seasonCalendarResponse),
     }),
   )
-  await page.route('**/api/v1/live/standings**', (route) => {
-    const type = new URL(route.request().url()).searchParams.get('type')
+  await page.route('**/api/v1/standings/drivers**', (route) => {
+    const round = Number(new URL(route.request().url()).searchParams.get('round'))
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify(
-        type === 'constructor' ? constructorStandingsResponse : driverStandingsResponse,
-      ),
+      body: JSON.stringify({ ...driverStandingsResponse, round }),
+    })
+  })
+  await page.route('**/api/v1/standings/constructors**', (route) => {
+    const round = Number(new URL(route.request().url()).searchParams.get('round'))
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...constructorStandingsResponse, round }),
     })
   })
 }
@@ -150,19 +156,22 @@ test.describe('F1 RaceReasoner flows', () => {
     await expect(calendar.getByRole('listitem').last()).toContainText('Abu Dhabi Grand Prix')
     await expect(calendar.getByText('Sprint').first()).toBeVisible()
 
-    await page.goto('/standings')
+    await page.goto('/standings?season=2024&round=16')
 
     const drivers = page.getByRole('table', { name: 'Driver standings' })
     await expect(drivers.getByRole('row')).toHaveCount(21)
+    await expect(drivers.getByRole('columnheader', { name: 'Podiums' })).toBeVisible()
     await expect(drivers.getByRole('row').nth(1)).toContainText('Verstappen')
     await expect(drivers.getByRole('row').nth(1)).toContainText('300')
     await expect(drivers.getByRole('row').last()).toContainText('Bottas')
     await expect(drivers.getByRole('row').last()).toContainText('72')
+    await expect(page.getByRole('slider', { name: 'Round' })).toHaveValue('16')
 
-    await page.getByRole('button', { name: 'Constructors' }).click()
+    await page.getByRole('tab', { name: 'Constructors' }).click()
 
     const constructors = page.getByRole('table', { name: 'Constructor standings' })
     await expect(constructors.getByRole('row')).toHaveCount(11)
+    await expect(constructors.getByRole('columnheader', { name: 'Podiums' })).toBeVisible()
     await expect(constructors.getByRole('row').nth(1)).toContainText('Red Bull Racing')
     await expect(constructors.getByRole('row').nth(1)).toContainText('420')
   })
@@ -190,6 +199,11 @@ test.describe('F1 RaceReasoner flows', () => {
 
     await page.goto('/live')
 
+    await expect(
+      page.getByRole('heading', { name: 'Pick a race in the calendar', level: 1 }),
+    ).toBeVisible()
+
+    await page.goto('/standings')
     await expect(
       page.getByRole('heading', { name: 'Pick a race in the calendar', level: 1 }),
     ).toBeVisible()

@@ -34,7 +34,8 @@ test(driver_standings_after_monza) :-
     get_dict(driver, Leader, "verstappen"),
     get_dict(team, Leader, "red_bull"),
     get_dict(points, Leader, 303),
-    get_dict(wins, Leader, 7).
+    get_dict(wins, Leader, 7),
+    get_dict(podiums, Leader, 10).
 
 test(driver_standings_include_the_full_field) :-
     get_json('/api/v1/standings/drivers?year=2024&round=16', 200, Dict),
@@ -56,9 +57,11 @@ test(constructor_standings_after_bahrain) :-
     get_dict(team, Leader, "red_bull"),
     get_dict(points, Leader, 44),
     get_dict(wins, Leader, 1),
+    get_dict(podiums, Leader, 2),
     standing_by_position(Standings, 2, Second),
     get_dict(team, Second, "ferrari"),
-    get_dict(points, Second, 27).
+    get_dict(points, Second, 27),
+    get_dict(podiums, Second, 1).
 
 test(standings_are_cached) :-
     get_json('/api/v1/standings/drivers?year=2024&round=16', 200, _),

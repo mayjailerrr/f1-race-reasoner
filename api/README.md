@@ -81,6 +81,9 @@ Both endpoints require positive `year` and `round` query parameters. Missing or
 invalid values return `422 VALIDATION_ERROR`; a year or round not present in the
 calendar returns `404 NOT_FOUND`. Driver identifiers are normalized to the
 project's short IDs (for example `max_verstappen` becomes `verstappen`).
+Driver and constructor rows include cumulative `podiums` count through the
+selected round, derived from the season's race results. If results cannot be
+read within the podium budget, standings still return and `podiums` is `null`.
 
 ## Live endpoints
 
@@ -276,6 +279,7 @@ network.
 - `jolpica_client.pl` — Jolpica-F1 JSON transport with fixture injection for tests.
 - `season_catalogue.pl` — season/calendar/race views.
 - `standings_catalogue.pl` — driver/constructor standings by season and round.
+- `podiums_catalogue.pl` — cumulative podium counts derived from season results.
 - `api_cache.pl` — shared in-memory LRU cache with TTL.
 - `scenario_context.pl` — per-request scenario fact swap with cleanup; `live`
   facts are gathered from the cache before installation.

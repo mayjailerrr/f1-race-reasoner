@@ -1188,7 +1188,7 @@ components:
 
     SeasonDriverStanding:
       type: object
-      required: [position, driver, driverNumber, team, points, wins]
+      required: [position, driver, driverNumber, team, points, wins, podiums]
       properties:
         position:
           type: integer
@@ -1208,10 +1208,14 @@ components:
         wins:
           type: integer
           minimum: 0
+        podiums:
+          type: [integer, 'null']
+          minimum: 0
+          description: Cumulative podium finishes through the selected round, or null when results are unavailable.
 
     SeasonConstructorStanding:
       type: object
-      required: [position, team, points, wins]
+      required: [position, team, points, wins, podiums]
       properties:
         position:
           type: integer
@@ -1225,6 +1229,10 @@ components:
         wins:
           type: integer
           minimum: 0
+        podiums:
+          type: [integer, 'null']
+          minimum: 0
+          description: Cumulative podium finishes through the selected round, or null when results are unavailable.
 
     DriverStandingsResponse:
       type: object

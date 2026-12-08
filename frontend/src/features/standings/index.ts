@@ -1,6 +1,7 @@
 export { StandingsPage } from './StandingsPage'
 export { DriverStandings } from './DriverStandings'
 export { ConstructorStandings } from './ConstructorStandings'
+export { RoundSlider } from './RoundSlider'
 export {
   useStandings,
   type ConstructorStanding,

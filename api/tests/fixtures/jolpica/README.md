@@ -15,6 +15,8 @@ Standings fixtures fetched on 2026-12-08:
 
 - `2024/16/driverStandings.json` — `/ergast/f1/2024/16/driverStandings.json`
 - `2024/1/constructorStandings.json` — `/ergast/f1/2024/1/constructorStandings.json`
+- `2024/results.json` — trimmed top-three rows from every round of
+  `/ergast/f1/2024/results.json`; used to test cumulative podium counts.
 
 The 2024 schedule response includes the `Sprint` session objects used to
 derive `isSprint` and the session list, so no separate sprint-results fixture
