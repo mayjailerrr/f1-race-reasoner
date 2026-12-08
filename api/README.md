@@ -61,6 +61,27 @@ detail endpoint returns the race object directly. Session names are
 `Practice 1`, `Practice 2`, `Practice 3`, `Sprint Qualifying`, `Sprint`,
 `Qualifying`, and `Race`.
 
+## Championship standings
+
+Standings are read from Jolpica-F1 for a specific season and round. The round
+must exist in the cached season calendar. Responses share the catalogue LRU
+cache and one-hour TTL.
+
+| Method | Path                                      | Returns                                      |
+| ------ | ----------------------------------------- | -------------------------------------------- |
+| GET    | `/api/v1/standings/drivers?year=2024&round=16` | Driver standings after that round.       |
+| GET    | `/api/v1/standings/constructors?year=2024&round=1` | Constructor standings after that round. |
+
+```bash
+curl 'http://localhost:8080/api/v1/standings/drivers?year=2024&round=16'
+curl 'http://localhost:8080/api/v1/standings/constructors?year=2024&round=1'
+```
+
+Both endpoints require positive `year` and `round` query parameters. Missing or
+invalid values return `422 VALIDATION_ERROR`; a year or round not present in the
+calendar returns `404 NOT_FOUND`. Driver identifiers are normalized to the
+project's short IDs (for example `max_verstappen` becomes `verstappen`).
+
 ## Live endpoints
 
 The live endpoints always read the ingester SQLite cache and do not use the
@@ -204,8 +225,8 @@ outside the scenario, so `penalty(leclerc, 32, _)` is reported as
 | `LIVE_DB_PATH`     | (unset)             | Live-specific cache override.           |
 | `JOLPICA_BASE_URL` | `https://api.jolpi.ca` | Jolpica-F1 base URL for catalogue reads. |
 | `F1_SEASONS_START` | `1950`              | First season returned by `/api/v1/seasons`. |
-| `CATALOGUE_CACHE_TTL_SECONDS` | `3600`   | Catalogue cache TTL in seconds.          |
-| `CATALOGUE_CACHE_MAX_ENTRIES` | `64`     | Maximum cached catalogue responses.      |
+| `CATALOGUE_CACHE_TTL_SECONDS` | `3600`   | Catalogue/standings cache TTL in seconds. |
+| `CATALOGUE_CACHE_MAX_ENTRIES` | `64`     | Maximum cached catalogue/standings responses. |
 
 CORS always allows `http://localhost:5173`; setting `FRONTEND_ORIGIN`
 adds a second origin without removing the Vite development origin.
@@ -240,11 +261,12 @@ From the repository root:
 swipl -g run_tests -t halt api/tests/run_api_tests.pl
 ```
 
-The loader consults every `api/tests/*_tests.pl` file. The health and
-season-catalogue suites start an in-process server on a free port and make
-real HTTP requests with `http_open/3`. The catalogue suite injects
-`api/tests/fixtures/jolpica` through `jolpica_client:set_fixture_dir/1`, so it
-never calls Jolpica over the network.
+The loader consults every `api/tests/*_tests.pl` file. The health,
+season-catalogue, and standings suites start an in-process server on a free
+port and make real HTTP requests with `http_open/3`. The catalogue and
+standings suites inject `api/tests/fixtures/jolpica` through
+`jolpica_client:set_fixture_dir/1`, so they never call Jolpica over the
+network.
 
 ## Layout
 
@@ -252,7 +274,9 @@ never calls Jolpica over the network.
 - `handlers.pl` — HTTP handlers and exception-to-error translation.
 - `validation.pl` — typed request/path validation helpers.
 - `jolpica_client.pl` — Jolpica-F1 JSON transport with fixture injection for tests.
-- `season_catalogue.pl` — season/calendar/race views and the in-memory LRU cache.
+- `season_catalogue.pl` — season/calendar/race views.
+- `standings_catalogue.pl` — driver/constructor standings by season and round.
+- `api_cache.pl` — shared in-memory LRU cache with TTL.
 - `scenario_context.pl` — per-request scenario fact swap with cleanup; `live`
   facts are gathered from the cache before installation.
 - `views.pl` — pure JSON response builders.

@@ -133,6 +133,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/RaceDetail'
 
+  /api/v1/standings/drivers:
+    get:
+      operationId: getDriverStandings
+      summary: Get driver standings after a round
+      description: |
+        Returns the driver championship table after the selected round from
+        Jolpica-F1. The round must exist in the season calendar. Successful
+        responses are cached in memory with the catalogue LRU for one hour.
+      parameters:
+        - $ref: '#/components/parameters/StandingsYear'
+        - $ref: '#/components/parameters/StandingsRound'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Driver standings after the round
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DriverStandingsResponse'
+
+  /api/v1/standings/constructors:
+    get:
+      operationId: getConstructorStandings
+      summary: Get constructor standings after a round
+      description: |
+        Returns the constructor championship table after the selected round
+        from Jolpica-F1. The round must exist in the season calendar.
+        Successful responses are cached in memory with the catalogue LRU for
+        one hour.
+      parameters:
+        - $ref: '#/components/parameters/StandingsYear'
+        - $ref: '#/components/parameters/StandingsRound'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Constructor standings after the round
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstructorStandingsResponse'
+
   /api/v1/teams:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -967,6 +1022,22 @@ components:
       schema:
         type: integer
         minimum: 1
+    StandingsYear:
+      name: year
+      in: query
+      required: true
+      description: Season year between 1950 and the current year.
+      schema:
+        type: integer
+        minimum: 1950
+    StandingsRound:
+      name: round
+      in: query
+      required: true
+      description: Positive round number that exists in the selected season.
+      schema:
+        type: integer
+        minimum: 1
     Scenario:
       name: scenario
       in: query
@@ -1114,6 +1185,80 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/RaceSession'
+
+    SeasonDriverStanding:
+      type: object
+      required: [position, driver, driverNumber, team, points, wins]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        driver:
+          type: string
+          description: Driver identifier, normalized to project conventions.
+        driverNumber:
+          type: [integer, 'null']
+          description: Permanent number reported by Jolpica-F1, or null.
+        team:
+          type: [string, 'null']
+          description: Constructor identifier, or null when unavailable.
+        points:
+          type: number
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+
+    SeasonConstructorStanding:
+      type: object
+      required: [position, team, points, wins]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        team:
+          type: string
+          description: Constructor identifier.
+        points:
+          type: number
+          minimum: 0
+        wins:
+          type: integer
+          minimum: 0
+
+    DriverStandingsResponse:
+      type: object
+      required: [season, round, type, standings]
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+        round:
+          type: integer
+          minimum: 1
+        type:
+          const: driver
+        standings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonDriverStanding'
+
+    ConstructorStandingsResponse:
+      type: object
+      required: [season, round, type, standings]
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+        round:
+          type: integer
+          minimum: 1
+        type:
+          const: constructor
+        standings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonConstructorStanding'
 
     DriverSummary:
       type: object

@@ -18,20 +18,14 @@
 :- use_module(errors).
 :- use_module(validation).
 :- use_module(jolpica_client).
-
-:- dynamic cache_entry/4.
+:- use_module(api_cache).
 
 %% ---------------------------------------------------------------------
 %% Public payloads
 %% ---------------------------------------------------------------------
 
 seasons_json(Json) :-
-    (   cache_get(seasons, Seasons)
-    ->  true
-    ;   fetch_seasons(Fetched),
-        cache_put(seasons, Fetched),
-        Seasons = Fetched
-    ),
+    api_cache:cached(seasons, season_catalogue:fetch_seasons(Seasons), Seasons),
     Json = _{seasons: Seasons}.
 
 calendar_json(Year, Json) :-
@@ -204,64 +198,14 @@ session_key(Date, Time, Key) :-
 
 calendar_data(Year, Races) :-
     format(atom(Key), 'calendar:~w', [Year]),
-    (   cache_get(Key, Cached)
-    ->  Races = Cached
-    ;   fetch_calendar(Year, Fetched),
-        cache_put(Key, Fetched),
-        Races = Fetched
-    ).
+    api_cache:cached(Key, season_catalogue:fetch_calendar(Year, Races), Races).
+
+reset_cache :-
+    api_cache:reset.
 
 %% ---------------------------------------------------------------------
-%% Small in-memory LRU cache
+%% Environment and JSON value helpers
 %% ---------------------------------------------------------------------
-
-cache_get(Key, Value) :-
-    with_mutex(catalogue_cache,
-               cache_get_locked(Key, Value)).
-
-cache_get_locked(Key, Value) :-
-    retract(cache_entry(Key, Created, _, Cached)),
-    !,
-    get_time(Now),
-    cache_ttl(Ttl),
-    (   Now - Created =< Ttl
-    ->  assertz(cache_entry(Key, Created, Now, Cached)),
-        Value = Cached
-    ;   fail
-    ).
-
-cache_put(Key, Value) :-
-    with_mutex(catalogue_cache,
-               (   retractall(cache_entry(Key, _, _, _)),
-                   get_time(Now),
-                   assertz(cache_entry(Key, Now, Now, Value)),
-                   trim_cache
-               )).
-
-trim_cache :-
-    cache_max_entries(Max),
-    findall(LastUsed-Key,
-            cache_entry(Key, _, LastUsed, _),
-            Entries),
-    length(Entries, Count),
-    (   Count > Max
-    ->  sort(Entries, Sorted),
-        Excess is Count - Max,
-        remove_oldest(Excess, Sorted)
-    ;   true
-    ).
-
-remove_oldest(Excess, Sorted) :-
-    length(Oldest, Excess),
-    append(Oldest, _, Sorted),
-    forall(member(_-Key, Oldest),
-           retract(cache_entry(Key, _, _, _))).
-
-cache_ttl(Ttl) :-
-    env_integer('CATALOGUE_CACHE_TTL_SECONDS', 3600, Ttl).
-
-cache_max_entries(Max) :-
-    env_integer('CATALOGUE_CACHE_MAX_ENTRIES', 64, Max).
 
 env_integer(Name, Default, Value) :-
     (   catch(getenv(Name, Raw), _, fail),
@@ -272,14 +216,6 @@ env_integer(Name, Default, Value) :-
     ->  Value = Parsed
     ;   Value = Default
     ).
-
-reset_cache :-
-    with_mutex(catalogue_cache,
-               retractall(cache_entry(_, _, _, _))).
-
-%% ---------------------------------------------------------------------
-%% JSON value helpers
-%% ---------------------------------------------------------------------
 
 integer_value(Value, Integer) :-
     (   integer(Value)

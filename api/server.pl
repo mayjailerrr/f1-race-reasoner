@@ -57,6 +57,10 @@
                 [method(*)]).
 :- http_handler(root(api/v1/races/Year/Round), handle_race(Year, Round),
                 [method(*)]).
+:- http_handler(root(api/v1/standings/drivers), handle_driver_standings,
+                [method(*)]).
+:- http_handler(root(api/v1/standings/constructors),
+                handle_constructor_standings, [method(*)]).
 :- http_handler(root(api/v1/teams), handle_teams, [method(*)]).
 :- http_handler(root(api/v1/drivers), handle_drivers, [method(*)]).
 :- http_handler(root(api/v1/drivers/Driver/laps), handle_driver_laps(Driver),

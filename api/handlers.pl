@@ -11,6 +11,8 @@
     handle_seasons/1,
     handle_calendar/2,
     handle_race/3,
+    handle_driver_standings/1,
+    handle_constructor_standings/1,
     handle_teams/1,
     handle_drivers/1,
     handle_driver/2,
@@ -73,6 +75,7 @@
 :- use_module(validation).
 :- use_module(views).
 :- use_module(season_catalogue).
+:- use_module(standings_catalogue).
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
 :- use_module('../live/live_championship').
@@ -104,6 +107,24 @@ handle_race(Year, Round, Request) :-
                  ( parse_year(Year, ValidYear),
                    parse_round(Round, ValidRound),
                    race_json(ValidYear, ValidRound, Json),
+                   reply_json_dict(Json) )).
+
+handle_driver_standings(Request) :-
+    api_endpoint(Request, [get],
+                 ( query_field(year, Request, RawYear),
+                   parse_year(RawYear, Year),
+                   query_field(round, Request, RawRound),
+                   parse_round(RawRound, Round),
+                   driver_standings_json(Year, Round, Json),
+                   reply_json_dict(Json) )).
+
+handle_constructor_standings(Request) :-
+    api_endpoint(Request, [get],
+                 ( query_field(year, Request, RawYear),
+                   parse_year(RawYear, Year),
+                   query_field(round, Request, RawRound),
+                   parse_round(RawRound, Round),
+                   constructor_standings_json(Year, Round, Json),
                    reply_json_dict(Json) )).
 
 handle_teams(Request) :-
@@ -449,6 +470,21 @@ handle_not_found(Request) :-
     (   option(method(options), Request)
     ->  format("~n")
     ;   reply_error(404, api_error(not_found, "No such endpoint."))
+    ).
+
+%% query_field(+Name, +Request, -Value) is det.
+%
+%  Read a required query-string parameter. Missing values are validation
+%  errors so callers never fetch an implicit season or round.
+%
+query_field(Name, Request, Value) :-
+    (   memberchk(search(Params), Request),
+        memberchk(Name=Value, Params)
+    ->  true
+    ;   format(string(Message),
+               "Missing required query parameter: ~w",
+               [Name]),
+        api_error(validation_error, Message)
     ).
 
 %% request_scenario(+Request, -Scenario) is det.
