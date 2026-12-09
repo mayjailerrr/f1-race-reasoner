@@ -1,10 +1,16 @@
 export {
   CIRCUITS,
+  CIRCUIT_CATALOG,
   getCircuit,
+  getCircuitMap,
   pointAtProgress,
+  useCircuitMap,
+  type CircuitCatalogEntry,
   type CircuitDefinition,
   type CircuitId,
   type CircuitPoint,
+  type CircuitSvgComponent,
+  type CircuitSvgProps,
 } from './circuits'
 export {
   COMPOUNDS,

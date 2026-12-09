@@ -29,6 +29,26 @@ describe('CircuitMap', () => {
     expect(within(legend).getByText('P1')).toBeInTheDocument()
   })
 
+  it('renders the Monza circuit SVG for Monza', () => {
+    render(<CircuitMap circuitName="Monza" drivers={drivers} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
+
+    expect(screen.getByTestId('circuit-svg-monza')).toHaveAttribute('data-circuit', 'monza')
+    expect(screen.queryByTestId('circuit-svg-generic')).not.toBeInTheDocument()
+    expect(screen.getByText(/Monza · Monza/)).toBeInTheDocument()
+  })
+
+  it('falls back to the generic SVG for an unknown circuit', () => {
+    render(<CircuitMap circuitName="Circuit de Nulle Part" drivers={drivers} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
+
+    const svg = screen.getByTestId('circuit-svg-generic')
+    expect(svg).toHaveAttribute('data-fallback', 'true')
+    expect(screen.getByText(/Circuit de Nulle Part · Approximate track layout/)).toBeInTheDocument()
+  })
+
   it('shows a waiting message when no driver positions are available', () => {
     render(<CircuitMap circuitName="Another Circuit" drivers={[]} />, {
       wrapper: createTestWrapper(['/?season=2024']),
@@ -38,7 +58,7 @@ describe('CircuitMap', () => {
   })
 
   it('has no axe violations with driver dots', async () => {
-    const { container } = render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />, {
+    const { container } = render(<CircuitMap circuitName="Monza" drivers={drivers} />, {
       wrapper: createTestWrapper(['/?season=2024']),
     })
 

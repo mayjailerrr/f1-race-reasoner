@@ -1,7 +1,7 @@
 import { useId } from 'react'
 
 import { DriverAvatar } from '@/shared/f1/DriverAvatar'
-import { getCircuit, pointAtProgress } from '@/shared/f1/circuits'
+import { pointAtProgress, useCircuitMap } from '@/shared/f1/circuits'
 import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 
@@ -22,10 +22,10 @@ export type CircuitMapProps = {
 
 export function CircuitMap({ circuitName, drivers, season, className }: CircuitMapProps) {
   const roster = useSeasonRoster(season)
-  const circuit = getCircuit(circuitName)
-  const displayName = circuitName?.trim() || circuit.name
+  const CircuitSvg = useCircuitMap(circuitName)
+  const circuit = CircuitSvg
+  const displayName = circuitName?.trim() || circuit.circuitName
   const headingId = useId()
-  const gradientId = `circuit-map-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const start = circuit.points[0]
 
   return (
@@ -46,37 +46,10 @@ export function CircuitMap({ circuitName, drivers, season, className }: CircuitM
       </div>
 
       <div className="rounded-lg bg-muted/30 p-2">
-        <svg
+        <CircuitSvg
           role="img"
           aria-label={`${displayName} circuit map with ${drivers.length} driver positions`}
-          viewBox={circuit.viewBox}
-          className="h-auto w-full overflow-visible"
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--foreground)" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="var(--foreground)" stopOpacity="0.04" />
-            </linearGradient>
-          </defs>
-
-          <path
-            d={circuit.path}
-            fill="none"
-            stroke={`url(#${gradientId})`}
-            strokeWidth={24}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d={circuit.path}
-            fill="none"
-            stroke="var(--foreground)"
-            strokeOpacity={0.24}
-            strokeWidth={2}
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-          />
-
           {circuit.sectorSplits.map((split) => {
             const point = pointAtProgress(circuit.points, split)
             return (
@@ -139,7 +112,7 @@ export function CircuitMap({ circuitName, drivers, season, className }: CircuitM
               </g>
             )
           })}
-        </svg>
+        </CircuitSvg>
       </div>
 
       {drivers.length === 0 ? (
