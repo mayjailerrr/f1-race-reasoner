@@ -62,6 +62,7 @@ beforeEach(() => {
         { status: 404 },
       ),
     ),
+    http.get('*/api/v1/live/control', () => HttpResponse.json({ state: 'playing', speed: 10 })),
   )
 })
 

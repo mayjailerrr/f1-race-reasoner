@@ -115,12 +115,14 @@ export function TimingBoard({
   connection,
   error,
   onReconnect,
+  paused = false,
 }: {
   session: LiveSession | null
   rows: LiveTimingRow[]
   connection: LiveConnectionState
   error: string | null
   onReconnect: () => void
+  paused?: boolean
 }) {
   const sortedRows = useMemo(() => sortTimingRows(rows), [rows])
   const isConnecting = connection === 'connecting' && !session
@@ -143,7 +145,14 @@ export function TimingBoard({
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card" aria-busy={isConnecting}>
+      <div className="relative overflow-hidden rounded-xl border bg-card" aria-busy={isConnecting}>
+        {paused ? (
+          <div
+            aria-hidden
+            data-testid="timing-board-paused-overlay"
+            className="pointer-events-none absolute inset-0 z-10 bg-background/60 backdrop-blur-[1px]"
+          />
+        ) : null}
         {isConnecting ? (
           <TimingBoardSkeleton />
         ) : sortedRows.length > 0 ? (

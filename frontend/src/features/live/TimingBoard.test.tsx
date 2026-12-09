@@ -120,4 +120,19 @@ describe('TimingBoard', () => {
 
     expect(screen.getByText('Waiting for timing data')).toBeInTheDocument()
   })
+
+  it('overlays the board while the replay is paused', () => {
+    render(
+      <TimingBoard
+        session={session}
+        rows={rows}
+        connection="live"
+        error={null}
+        onReconnect={vi.fn()}
+        paused
+      />,
+    )
+
+    expect(screen.getByTestId('timing-board-paused-overlay')).toBeInTheDocument()
+  })
 })

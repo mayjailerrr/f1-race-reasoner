@@ -33,7 +33,9 @@ Playwright starts the full stack from the repository root with
 `docker compose up --build -d --wait`, runs the browser flows, and tears it down
 with `docker compose down -v`. The replay flow additionally starts
 `docker-compose.replay.yml` on ports `18081`/`13001`, replays Monza at 20x, and
-asserts that `/live` reaches `L15` and `SESSION FINISHED`. Install Chromium once:
+asserts that `/live` reaches `L15` and `SESSION FINISHED`. A separate replay
+flow pauses and resumes the stream through the `/live` controls. Install
+Chromium once:
 
 ```bash
 npx playwright install chromium
@@ -64,7 +66,7 @@ src/
 ├── app/                  # Shell, router, pages, providers, theme, scenario
 ├── features/explain/     # Legality, penalty, and strategy proof viewers
 ├── features/legality/    # Lap legality form and violation results
-├── features/live/        # SSE timing board, session header, and penalty proofs
+├── features/live/        # SSE timing board, replay controls, and penalty proofs
 ├── features/race/        # Driver list and lap/stint detail
 ├── features/strategy/    # Strategy explorer and comparison chart
 └── shared/

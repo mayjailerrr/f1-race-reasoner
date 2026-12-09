@@ -4,8 +4,10 @@ import { useMemo } from 'react'
 import { useRace } from '@/app/race-context'
 import { CircuitMap } from '@/shared/components/f1'
 import { RaceControlPanel } from './RaceControlPanel'
+import { ReplayControls } from './ReplayControls'
 import { SessionHeader } from './SessionHeader'
 import { TimingBoard } from './TimingBoard'
+import { useReplayControl } from './hooks'
 import { sortTimingRows, useLiveStream } from './useLiveStream'
 
 function LivePageContent({ season, round }: { season: number; round: number }) {
@@ -13,6 +15,8 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
     season,
     round,
   )
+  const replayControl = useReplayControl()
+  const replayPaused = replayControl.data?.state === 'paused'
   const circuitDrivers = useMemo(() => {
     const sortedRows = sortTimingRows(timing)
 
@@ -60,12 +64,14 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
             circuitName={session?.circuitShortName ?? session?.location}
             drivers={circuitDrivers}
           />
+          <ReplayControls />
           <TimingBoard
             session={session}
             rows={timing}
             connection={connection}
             error={error}
             onReconnect={reconnect}
+            paused={replayPaused}
           />
         </div>
         <RaceControlPanel penalties={penalties} events={events} season={season} round={round} />

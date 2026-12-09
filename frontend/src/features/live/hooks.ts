@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import {
@@ -86,5 +86,47 @@ export function useLivePenaltyExplanation(
     enabled: Boolean(penalty),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
+  })
+}
+
+export const replayControlSchema = z.object({
+  state: z.enum(['playing', 'paused']),
+  speed: z.number().min(0.1).max(1000),
+})
+
+export type ReplayControl = z.infer<typeof replayControlSchema>
+
+export type ReplayControlAction =
+  { action: 'play' } | { action: 'pause' } | { action: 'setSpeed'; speed: number }
+
+const REPLAY_CONTROL_QUERY_KEY = ['live', 'control'] as const
+
+async function fetchReplayControl(): Promise<ReplayControl> {
+  return replayControlSchema.parse(await fetchJson<unknown>('/api/v1/live/control'))
+}
+
+export function useReplayControl() {
+  return useQuery({
+    queryKey: REPLAY_CONTROL_QUERY_KEY,
+    queryFn: fetchReplayControl,
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+export function useSetReplayControl() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (action: ReplayControlAction) =>
+      replayControlSchema.parse(
+        await fetchJson<unknown>('/api/v1/live/control', {
+          method: 'POST',
+          body: JSON.stringify(action),
+        }),
+      ),
+    onSuccess: (control) => {
+      queryClient.setQueryData(REPLAY_CONTROL_QUERY_KEY, control)
+    },
   })
 }
