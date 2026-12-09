@@ -21,8 +21,10 @@
     legality_check_json/3,
     penalty_query_json/3,
     legal_strategies_page_json/4,
+    legal_live_strategies_page_json/5,
     strategy_evaluate_json/2,
     strategy_best_json/2,
+    best_live_strategy_json/3,
     explain_proof_json/2,
     explain_proof_v2_json/2
 ]).
@@ -33,6 +35,7 @@
 :- use_module('../src/rules_legality').
 :- use_module('../src/rules_penalties').
 :- use_module('../src/strategy').
+:- use_module('../src/strategy_live').
 :- use_module('../src/explanation').
 :- use_module(json_codec).
 :- use_module(errors).
@@ -177,6 +180,22 @@ strategies_json(Driver, Json) :-
             Strategies),
     Json = _{driver: Driver, strategies: Strategies}.
 
+live_strategies_json(Driver, Lap, Json) :-
+    findall(TotalTime-Strategy-PitStops,
+            ( legal_strategy_live(Driver, Lap, Strategy),
+              length(Strategy, NumStints),
+              PitStops is NumStints - 1,
+              strategy_time(Strategy, PitStops, TotalTime)
+            ),
+            Pairs),
+    keysort(Pairs, Sorted),
+    findall(StrategyJson,
+            ( member(TotalTime-Strategy-PitStops, Sorted),
+              strategy_to_json(Strategy, PitStops, TotalTime, StrategyJson)
+            ),
+            Strategies),
+    Json = _{driver: Driver, lap: Lap, strategies: Strategies}.
+
 best_strategy_json(Driver, Json) :-
     (   best_strategy(Driver, Strategy, TotalTime)
     ->  true
@@ -226,6 +245,20 @@ legal_strategies_page_json(Driver, Page, PageSize, Json) :-
              total: Total,
              totalPages: TotalPages}.
 
+legal_live_strategies_page_json(Driver, Lap, Page, PageSize, Json) :-
+    live_strategies_json(Driver, Lap, StrategiesJson),
+    get_dict(strategies, StrategiesJson, AllStrategies),
+    length(AllStrategies, Total),
+    total_pages(Total, PageSize, TotalPages),
+    paginate(AllStrategies, Page, PageSize, Strategies),
+    Json = _{driver: Driver,
+             lap: Lap,
+             strategies: Strategies,
+             page: Page,
+             pageSize: PageSize,
+             total: Total,
+             totalPages: TotalPages}.
+
 total_pages(0, _, 0) :-
     !.
 total_pages(Total, PageSize, Pages) :-
@@ -266,6 +299,29 @@ strategy_best_json(Driver, Json) :-
     (   best_strategy(Driver, Strategy, Time)
     ->  strategy_to_json(Strategy, StrategyJson),
         Json = _{strategy: StrategyJson, time: Time}
+    ;   api_error(not_found,
+                    "No legal strategy was found for this driver.")
+    ).
+
+best_live_strategy_json(Driver, Lap, Json) :-
+    findall(Time-Strategy,
+            ( legal_strategy_live(Driver, Lap, Strategy),
+              length(Strategy, NumStints),
+              PitStops is NumStints - 1,
+              strategy_time(Strategy, PitStops, Time)
+            ),
+            Pairs),
+    (   Pairs \== []
+    ->  sort(Pairs, [Time-Strategy|_]),
+        length(Strategy, NumStints),
+        PitStops is NumStints - 1,
+        strategy_to_json(Strategy, StrategyJson),
+        Json = _{driver: Driver,
+                 lap: Lap,
+                 strategy: StrategyJson,
+                 pitStops: PitStops,
+                 totalTime: Time,
+                 time: Time}
     ;   api_error(not_found,
                     "No legal strategy was found for this driver.")
     ).

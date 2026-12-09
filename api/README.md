@@ -199,8 +199,10 @@ curl -X POST http://localhost:8080/api/v1/penalty \
 | POST   | `/api/v1/legality/check`    | `{ "driver": "...", "lap": 3 }`                  |
 | POST   | `/api/v1/penalty`           | `{ "driver": "...", "lap": 3 }`                  |
 | POST   | `/api/v1/strategy/legal`    | `{ "driver": "...", "page": 1, "pageSize": 10 }` |
+| POST   | `/api/v1/strategy/legal-live` | `{ "driver": "...", "lap": 20, "page": 1, "pageSize": 10 }` |
 | POST   | `/api/v1/strategy/evaluate` | `{ "strategy": ["soft", "hard"] }`               |
 | POST   | `/api/v1/strategy/best`     | `{ "driver": "..." }`                            |
+| POST   | `/api/v1/strategy/best-live` | `{ "driver": "...", "lap": 20 }`                 |
 
 Domain work runs inside the five-second request budget. Invalid fields
 return `422 VALIDATION_ERROR`; unknown drivers return `404 NOT_FOUND`;

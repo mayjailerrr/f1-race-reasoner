@@ -169,6 +169,26 @@ CLP(FD) value here is declarative modelling and an explicit duration
 search, not a speedup. The trade-off is expressiveness and constraint
 reuse against runtime and a one-way dependency on `strategy.pl`.
 
+### 3.2 Live-aware strategy filtering (`src/strategy_live.pl`)
+
+`legal_strategy_live/3` applies the same two-compound and stint-count
+rules as `legal_strategy/2`, then filters candidates using the driver's
+completed stints:
+
+- A stint is completed when `EndLap =< CurrentLap`.
+- Completed stints are ordered by `StartLap` and their compounds must be
+  a prefix of the candidate strategy.
+- If no stint has completed by `CurrentLap`, the prefix is empty and
+  every ordinary legal strategy remains valid.
+- The candidate remains a full-race plan, so its length is not reduced
+  to the number of completed stints.
+
+For the 30-lap fixture (`medium 1-12`, `hard 13-30`), lap 20 has the
+prefix `[medium]` and lap 30 has the prefix `[medium, hard]`. The HTTP
+adapter exposes this filter as `POST /api/v1/strategy/legal-live` and
+`POST /api/v1/strategy/best-live`; both require `driver` and `lap` and
+honour the optional `scenario` parameter.
+
 ## 4. Meta-interpreter limitations (`src/explanation.pl`)
 
 `solve/2` and `solve/3` build an SLD proof tree by treating clauses

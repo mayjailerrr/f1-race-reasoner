@@ -29,8 +29,10 @@
     handle_legality_check/1,
     handle_penalty_query/1,
     handle_legal_strategies/1,
+    handle_legal_strategies_live/1,
     handle_strategy_evaluate/1,
     handle_strategy_best/1,
+    handle_strategy_best_live/1,
     handle_explain/1,
     handle_explain_legality/1,
     handle_explain_penalty/1,
@@ -62,8 +64,10 @@
     legality_check_json/3,
     penalty_query_json/3,
     legal_strategies_page_json/4,
+    legal_live_strategies_page_json/5,
     strategy_evaluate_json/2,
     strategy_best_json/2,
+    best_live_strategy_json/3,
     explain_proof_json/2
 ]).
 
@@ -273,6 +277,20 @@ handle_legal_strategies(Request) :-
                          reply_json_dict(Json) ))
                  )).
 
+handle_legal_strategies_live(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_lap_field(lap, Body, Lap),
+                         body_positive_int_field(page, Body, Page),
+                         body_positive_int_field(pageSize, Body, PageSize),
+                         legal_live_strategies_page_json(Driver, Lap, Page,
+                                                         PageSize, Json),
+                         reply_json_dict(Json) ))
+                 )).
+
 handle_strategy_evaluate(Request) :-
     api_endpoint(Request, [post],
                  ( http_read_json_dict(Request, Body),
@@ -290,6 +308,17 @@ handle_strategy_best(Request) :-
                    with_scenario(Scenario,
                        ( body_driver_field(driver, Body, Driver),
                          strategy_best_json(Driver, Json),
+                         reply_json_dict(Json) ))
+                 )).
+
+handle_strategy_best_live(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   body_scenario(Request, Body, Scenario),
+                   with_scenario(Scenario,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_lap_field(lap, Body, Lap),
+                         best_live_strategy_json(Driver, Lap, Json),
                          reply_json_dict(Json) ))
                  )).
 

@@ -104,9 +104,13 @@
                 [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/legal), handle_legal_strategies,
                 [method(post), method(options)]).
+:- http_handler(root(api/v1/strategy/'legal-live'), handle_legal_strategies_live,
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/evaluate), handle_strategy_evaluate,
                 [method(post), method(options)]).
 :- http_handler(root(api/v1/strategy/best), handle_strategy_best,
+                [method(post), method(options)]).
+:- http_handler(root(api/v1/strategy/'best-live'), handle_strategy_best_live,
                 [method(post), method(options)]).
 
 %% ---------------------------------------------------------------------

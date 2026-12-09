@@ -19,6 +19,7 @@
 :- consult('tests/rules_flags_tests.pl').
 :- consult('tests/strategy_tests.pl').
 :- consult('tests/strategy_clpfd_tests.pl').
+:- consult('tests/strategy_live_tests.pl').
 :- consult('tests/explanation_tests.pl').
 :- consult('tests/explanation_negation_reasons_tests.pl').
 :- consult('tests/explanation_cut_tests.pl').

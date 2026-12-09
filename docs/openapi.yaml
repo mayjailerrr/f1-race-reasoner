@@ -632,6 +632,34 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/v1/strategy/legal-live:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
+    post:
+      operationId: listLegalStrategiesLiveV1
+      summary: Paginated legal strategies consistent with completed live stints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalStrategiesLiveRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Paginated live-aware legal strategies
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalStrategiesLiveResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/v1/strategy/evaluate:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -679,6 +707,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BestStrategyQueryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/strategy/best-live:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
+    post:
+      operationId: bestStrategyLiveV1
+      summary: Best legal strategy consistent with completed live stints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BestStrategyLiveRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Best live-aware strategy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BestStrategyLiveResponse'
         '404':
           $ref: '#/components/responses/NotFound'
         '408':
@@ -1980,6 +2036,52 @@ components:
         totalPages:
           type: integer
 
+    LegalStrategiesLiveRequest:
+      type: object
+      required: [driver, lap, page, pageSize]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+          minimum: 1
+        page:
+          type: integer
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
+
+    LegalStrategiesLiveResponse:
+      type: object
+      required:
+        - driver
+        - lap
+        - strategies
+        - page
+        - pageSize
+        - total
+        - totalPages
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+        strategies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Strategy'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+
     StrategyEvaluateRequest:
       type: object
       required: [strategy]
@@ -2025,6 +2127,35 @@ components:
         time:
           type: number
           format: float
+
+    BestStrategyLiveRequest:
+      type: object
+      required: [driver, lap]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+          minimum: 1
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
+
+    BestStrategyLiveResponse:
+      allOf:
+        - type: object
+          required: [driver, lap]
+          properties:
+            driver:
+              $ref: '#/components/schemas/DriverName'
+            lap:
+              type: integer
+        - $ref: '#/components/schemas/Strategy'
+        - type: object
+          required: [time]
+          properties:
+            time:
+              type: number
+              format: float
 
     Team:
       type: string
