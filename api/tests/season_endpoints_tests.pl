@@ -45,10 +45,13 @@ test(calendar_2024_has_24_races) :-
 
 test(calendar_is_cached_between_requests) :-
     get_json('/api/v1/calendar/2024', 200, _),
-    jolpica_client:set_fixture_dir('api/tests/fixtures/does-not-exist'),
-    get_json('/api/v1/calendar/2024', 200, Dict),
-    get_dict(races, Dict, Races),
-    length(Races, 24).
+    setup_call_cleanup(
+        jolpica_client:set_fixture_dir('api/tests/fixtures/does-not-exist'),
+        ( get_json('/api/v1/calendar/2024', 200, Dict),
+          get_dict(races, Dict, Races),
+          length(Races, 24)
+        ),
+        jolpica_client:set_fixture_dir('api/tests/fixtures/jolpica')).
 
 test(calendar_marks_sprint_rounds) :-
     get_json('/api/v1/calendar/2024', 200, Dict),
@@ -93,6 +96,76 @@ test(missing_season_is_not_found) :-
 test(missing_round_is_not_found) :-
     assert_error('/api/v1/races/2024/99', 404, "NOT_FOUND").
 
+test(season_teams_2024_has_ten_teams_with_colors) :-
+    get_json('/api/v1/seasons/2024/teams', 200, Dict),
+    get_dict(season, Dict, 2024),
+    get_dict(teams, Dict, Teams),
+    length(Teams, 10),
+    team_by_id(Teams, "ferrari", Ferrari),
+    get_dict(name, Ferrari, "Ferrari"),
+    get_dict(nationality, Ferrari, "Italian"),
+    get_dict(colors, Ferrari, FerrariColors),
+    get_dict(primary, FerrariColors, "#E8002D"),
+    get_dict(secondary, FerrariColors, "#FFEB00"),
+    team_by_id(Teams, "red_bull", RedBull),
+    get_dict(colors, RedBull, RedBullColors),
+    get_dict(primary, RedBullColors, "#3671C6").
+
+test(season_drivers_2024_has_twenty_drivers_with_teams) :-
+    get_json('/api/v1/seasons/2024/drivers', 200, Dict),
+    get_dict(season, Dict, 2024),
+    get_dict(drivers, Dict, Drivers),
+    length(Drivers, 20),
+    driver_by_id(Drivers, "leclerc", Leclerc),
+    get_dict(name, Leclerc, "Charles Leclerc"),
+    get_dict(number, Leclerc, 16),
+    get_dict(code, Leclerc, "LEC"),
+    get_dict(nationality, Leclerc, "Monegasque"),
+    get_dict(team, Leclerc, "ferrari"),
+    driver_by_id(Drivers, "verstappen", Verstappen),
+    get_dict(number, Verstappen, 3),
+    get_dict(team, Verstappen, "red_bull"),
+    findall(Team,
+            ( member(Driver, Drivers),
+              get_dict(team, Driver, Team)
+            ),
+            Teams0),
+    sort(Teams0, Teams),
+    length(Teams, 10).
+
+test(season_drivers_use_the_opening_round_entry_list) :-
+    get_json('/api/v1/seasons/2024/drivers', 200, Dict),
+    get_dict(drivers, Dict, Drivers),
+    length(Drivers, 20),
+    \+ driver_by_id(Drivers, "bearman", _),
+    \+ driver_by_id(Drivers, "colapinto", _),
+    \+ driver_by_id(Drivers, "lawson", _),
+    \+ driver_by_id(Drivers, "doohan", _).
+
+test(missing_season_teams_is_not_found) :-
+    assert_error('/api/v1/seasons/2025/teams', 404, "NOT_FOUND").
+
+test(missing_season_drivers_is_not_found) :-
+    assert_error('/api/v1/seasons/2025/drivers', 404, "NOT_FOUND").
+
+test(invalid_season_roster_year_is_validation_error) :-
+    assert_error('/api/v1/seasons/not-a-year/teams', 422, "VALIDATION_ERROR"),
+    assert_error('/api/v1/seasons/1949/drivers', 422, "VALIDATION_ERROR").
+
+test(season_roster_is_cached_between_requests) :-
+    get_json('/api/v1/seasons/2024/teams', 200, _),
+    get_json('/api/v1/seasons/2024/drivers', 200, _),
+    setup_call_cleanup(
+        jolpica_client:set_fixture_dir('api/tests/fixtures/does-not-exist'),
+        ( get_json('/api/v1/seasons/2024/teams', 200, TeamsDict),
+          get_dict(teams, TeamsDict, Teams),
+          length(Teams, 10),
+          get_json('/api/v1/seasons/2024/drivers', 200, DriversDict),
+          get_dict(drivers, DriversDict, Drivers),
+          length(Drivers, 20)
+        ),
+        jolpica_client:set_fixture_dir('api/tests/fixtures/jolpica')).
+
 :- end_tests(season_endpoints).
 
 setup_catalogue :-
@@ -108,6 +181,16 @@ cleanup_catalogue :-
 race_by_round(Races, Round, Race) :-
     member(Race, Races),
     get_dict(round, Race, Round),
+    !.
+
+team_by_id(Teams, Team, Row) :-
+    member(Row, Teams),
+    get_dict(team, Row, Team),
+    !.
+
+driver_by_id(Drivers, Driver, Row) :-
+    member(Row, Drivers),
+    get_dict(driver, Row, Driver),
     !.
 
 assert_error(Path, Status, Code) :-

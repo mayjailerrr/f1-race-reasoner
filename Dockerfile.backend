@@ -20,6 +20,7 @@ RUN sed -i \
 
 COPY api/ ./api/
 COPY data/ ./data/
+COPY ingester/src/data/team-colors.json ./ingester/src/data/team-colors.json
 COPY live/ ./live/
 COPY src/ ./src/
 COPY tests/ ./tests/

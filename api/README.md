@@ -42,11 +42,15 @@ network.
 | Method | Path                           | Returns                                                  |
 | ------ | ------------------------------ | -------------------------------------------------------- |
 | GET    | `/api/v1/seasons`              | Available seasons, oldest first.                         |
+| GET    | `/api/v1/seasons/{year}/teams` | Season constructors with curated primary/secondary colours. |
+| GET    | `/api/v1/seasons/{year}/drivers` | Season opening-round drivers with number, code, nationality and team. |
 | GET    | `/api/v1/calendar/{year}`      | Races in the season with round, circuit, date and sprint flag. |
 | GET    | `/api/v1/races/{year}/{round}` | One race plus its session list.                          |
 
 ```bash
 curl http://localhost:8080/api/v1/seasons
+curl http://localhost:8080/api/v1/seasons/2024/teams
+curl http://localhost:8080/api/v1/seasons/2024/drivers
 curl http://localhost:8080/api/v1/calendar/2024
 curl http://localhost:8080/api/v1/races/2024/16
 ```
@@ -60,6 +64,19 @@ The calendar response is `{"season": 2024, "races": [...]}`, while the race
 detail endpoint returns the race object directly. Session names are
 `Practice 1`, `Practice 2`, `Practice 3`, `Sprint Qualifying`, `Sprint`,
 `Qualifying`, and `Race`.
+
+The roster endpoints are season-scoped and do not accept a `scenario` selector:
+
+* `/api/v1/seasons/{year}/teams` returns constructors from Jolpica-F1 plus
+  curated colours from `ingester/src/data/team-colors.json`.
+* `/api/v1/seasons/{year}/drivers` returns the opening-round entry list. For
+  2024 this is the canonical 20-driver grid; later substitutes are excluded.
+  Driver identifiers use the project normalization (`max_verstappen` becomes
+  `verstappen`, `kevin_magnussen` becomes `magnussen`).
+
+Both endpoints return `404 NOT_FOUND` for a valid season with no upstream roster
+and share the catalogue LRU cache. Teams without a colour entry return `null`
+for `colors.primary` and `colors.secondary`.
 
 ## Championship standings
 
@@ -245,6 +262,7 @@ outside the scenario, so `penalty(leclerc, 32, _)` is reported as
 | `INGESTER_DB_PATH` | `ingester/cache.db` | SQLite cache used by `scenario=live`.   |
 | `LIVE_DB_PATH`     | (unset)             | Live-specific cache override.           |
 | `JOLPICA_BASE_URL` | `https://api.jolpi.ca` | Jolpica-F1 base URL for catalogue reads. |
+| `TEAM_COLORS_PATH` | resolved from `api/season_roster.pl` | Curated `{constructorId: {primary, secondary}}` colour file. |
 | `F1_SEASONS_START` | `1950`              | First season returned by `/api/v1/seasons`. |
 | `CATALOGUE_CACHE_TTL_SECONDS` | `3600`   | Catalogue/standings cache TTL in seconds. |
 | `CATALOGUE_CACHE_MAX_ENTRIES` | `64`     | Maximum cached catalogue/standings responses. |
@@ -296,6 +314,7 @@ network.
 - `validation.pl` — typed request/path validation helpers.
 - `jolpica_client.pl` — Jolpica-F1 JSON transport with fixture injection for tests.
 - `season_catalogue.pl` — season/calendar/race views.
+- `season_roster.pl` — season teams/drivers and curated colour lookup.
 - `standings_catalogue.pl` — driver/constructor standings by season and round.
 - `podiums_catalogue.pl` — cumulative podium counts derived from season results.
 - `api_cache.pl` — shared in-memory LRU cache with TTL.

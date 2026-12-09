@@ -88,6 +88,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/SeasonsResponse'
 
+  /api/v1/seasons/{year}/teams:
+    get:
+      operationId: getSeasonTeams
+      summary: List a season's teams with curated colours
+      description: |
+        Returns the constructors that competed in the selected season and their
+        curated primary/secondary colours. Team metadata comes from Jolpica-F1;
+        the colour palette is curated in
+        `ingester/src/data/team-colors.json`. Successful responses are cached
+        in memory with the catalogue LRU for one hour.
+      parameters:
+        - $ref: '#/components/parameters/Year'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Season teams
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonTeamsResponse'
+
+  /api/v1/seasons/{year}/drivers:
+    get:
+      operationId: getSeasonDrivers
+      summary: List a season's drivers with their team
+      description: |
+        Returns the opening-round entry list for the selected season. Each row
+        includes the normalized driver identifier, display name, permanent
+        number, three-letter code, nationality, and constructor. Drivers who
+        joined later as substitutes are not included. Successful responses are
+        cached in memory with the catalogue LRU for one hour.
+      parameters:
+        - $ref: '#/components/parameters/Year'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '200':
+          description: Season drivers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonDriversResponse'
+
   /api/v1/calendar/{year}:
     get:
       operationId: getSeasonCalendar
@@ -1164,6 +1220,82 @@ components:
           items:
             type: integer
             minimum: 1950
+
+    TeamColors:
+      type: object
+      required: [primary, secondary]
+      properties:
+        primary:
+          type: [string, 'null']
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: Primary team colour, or null when the team is unmapped.
+        secondary:
+          type: [string, 'null']
+          pattern: '^#[0-9A-Fa-f]{6}$'
+          description: Secondary accent colour, or null when the team is unmapped.
+
+    SeasonTeam:
+      type: object
+      required: [team, name, nationality, colors]
+      properties:
+        team:
+          type: string
+          description: Constructor identifier, for example ferrari.
+        name:
+          type: string
+          description: Constructor display name.
+        nationality:
+          type: string
+          description: Constructor nationality reported by Jolpica-F1.
+        colors:
+          $ref: '#/components/schemas/TeamColors'
+
+    SeasonTeamsResponse:
+      type: object
+      required: [season, teams]
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonTeam'
+
+    SeasonDriver:
+      type: object
+      required: [driver, name, number, code, nationality, team]
+      properties:
+        driver:
+          type: string
+          description: Normalized project driver identifier.
+        name:
+          type: string
+          description: Full driver name.
+        number:
+          type: [integer, 'null']
+          description: Permanent number, or null when unavailable.
+        code:
+          type: [string, 'null']
+          description: Three-letter driver code, or null when unavailable.
+        nationality:
+          type: string
+          description: Driver nationality reported by Jolpica-F1.
+        team:
+          type: string
+          description: Constructor identifier.
+
+    SeasonDriversResponse:
+      type: object
+      required: [season, drivers]
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+        drivers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonDriver'
 
     CalendarRace:
       type: object

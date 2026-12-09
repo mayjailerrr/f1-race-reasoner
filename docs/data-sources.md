@@ -94,3 +94,22 @@ This section distinguishes the decision from the code that exists today:
 - **Runtime docs:** [`README.md`](../README.md) and
   [`ingester/README.md`](../ingester/README.md) point here instead of claiming
   OpenF1 is the primary source.
+
+## 7. Curated team colours
+
+Jolpica-F1 exposes constructor identifiers, names, and nationalities but not a
+team colour palette. The API therefore keeps a small curated mapping in
+[`ingester/src/data/team-colors.json`](../ingester/src/data/team-colors.json):
+
+```text
+constructorId -> { primary: "#RRGGBB", secondary: "#RRGGBB" }
+```
+
+The values are the 2024 Formula 1 broadcast team-colour palette plus the main
+livery/logo accent for each team. They are documentation data, not a live
+source, and are never fetched from OpenF1 or Jolpica-F1. The per-team source
+notes are recorded in [`docs/data-model.md`](data-model.md) §3.6.
+
+`TEAM_COLORS_PATH` can point the API at another palette file. When a season
+includes a constructor that is not mapped, the endpoint returns `null` colours
+instead of guessing.

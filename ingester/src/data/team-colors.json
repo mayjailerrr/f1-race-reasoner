@@ -1,0 +1,42 @@
+{
+  "alpine": {
+    "primary": "#FF87BC",
+    "secondary": "#0090FF"
+  },
+  "aston_martin": {
+    "primary": "#229971",
+    "secondary": "#CEDC00"
+  },
+  "ferrari": {
+    "primary": "#E8002D",
+    "secondary": "#FFEB00"
+  },
+  "haas": {
+    "primary": "#B6BABD",
+    "secondary": "#E6002B"
+  },
+  "mclaren": {
+    "primary": "#FF8000",
+    "secondary": "#47C7FC"
+  },
+  "mercedes": {
+    "primary": "#27F4D2",
+    "secondary": "#C0C0C0"
+  },
+  "rb": {
+    "primary": "#6692FF",
+    "secondary": "#E8002D"
+  },
+  "red_bull": {
+    "primary": "#3671C6",
+    "secondary": "#E8002D"
+  },
+  "sauber": {
+    "primary": "#52E252",
+    "secondary": "#000000"
+  },
+  "williams": {
+    "primary": "#64C4FF",
+    "secondary": "#041E42"
+  }
+}

@@ -151,6 +151,63 @@ These are not facts about the race but declarative constants used by the strateg
 *   `max_stints(Max)` — maximum stints per legal strategy (3).
 *   `pit_stop_loss(Seconds)` — fixed time penalty per pit stop (25 s).
 
+### 3.6 Season roster (read-only API)
+
+The season catalogue exposes two read-only API entities alongside the scenario
+facts. They are not added to `data/` and they do not participate in legality or
+strategy reasoning.
+
+* **Season team** — one constructor in a Jolpica-F1 season.
+  * `team`: Constructor identifier (`ferrari`, `red_bull`, ...).
+  * `name`: Constructor display name reported by Jolpica-F1.
+  * `nationality`: Constructor nationality reported by Jolpica-F1.
+  * `colors`: `{ primary, secondary }` curated RGB hex colours.
+* **Season driver** — one opening-round entry in a Jolpica-F1 season.
+  * `driver`: Project-normalized driver identifier (`max_verstappen` becomes
+    `verstappen`, `kevin_magnussen` becomes `magnussen`).
+  * `name`: Full driver name.
+  * `number`: Permanent number, or `null` when unavailable.
+  * `code`: Three-letter code, or `null` when unavailable.
+  * `nationality`: Driver nationality reported by Jolpica-F1.
+  * `team`: Constructor identifier from the opening round.
+
+The driver roster is deliberately the **opening-round entry list**, not every
+driver who appeared during the season. This gives the canonical
+two-drivers-per-team grid (20 drivers in 2024) and avoids treating mid-season
+substitutes as full-season entries. Teams come from
+`GET /api/v1/seasons/{year}/teams`; drivers come from
+`GET /api/v1/seasons/{year}/drivers`. Both payloads are cached in the shared
+catalogue LRU for one hour.
+
+#### Curated team colours
+
+Jolpica-F1 does not publish team colours. The mapping lives in
+`ingester/src/data/team-colors.json` and is loaded by the Prolog API at runtime.
+`TEAM_COLORS_PATH` can override the file path; otherwise the API resolves it
+relative to `api/season_roster.pl`. Teams without a mapping return `null` for
+both colours.
+
+Primary values come from the Formula 1 2024 broadcast/graphics colour palette
+published on Formula1.com. Secondary values are the teams' main livery and logo
+accents as shown on their official Formula1.com team pages. The precise source
+note for each team is recorded in the table below.
+
+| Team ID | Primary | Secondary | Source |
+| --- | --- | --- | --- |
+| `alpine` | `#FF87BC` | `#0090FF` | Formula 1 2024 broadcast team-colour palette; BWT Alpine livery pink/blue. |
+| `aston_martin` | `#229971` | `#CEDC00` | Formula 1 2024 broadcast team-colour palette; Aston Martin Aramco livery green/lime. |
+| `ferrari` | `#E8002D` | `#FFEB00` | Formula 1 2024 broadcast team-colour palette; Scuderia Ferrari red and shield yellow. |
+| `haas` | `#B6BABD` | `#E6002B` | Formula 1 2024 broadcast team-colour palette; MoneyGram Haas grey/red. |
+| `mclaren` | `#FF8000` | `#47C7FC` | Formula 1 2024 broadcast team-colour palette; McLaren papaya/blue. |
+| `mercedes` | `#27F4D2` | `#C0C0C0` | Formula 1 2024 broadcast team-colour palette; Mercedes-AMG Petronas teal/silver. |
+| `rb` | `#6692FF` | `#E8002D` | Formula 1 2024 broadcast team-colour palette; Visa Cash App RB blue/red. |
+| `red_bull` | `#3671C6` | `#E8002D` | Formula 1 2024 broadcast team-colour palette; Oracle Red Bull Racing blue/red. |
+| `sauber` | `#52E252` | `#000000` | Formula 1 2024 broadcast team-colour palette; Stake F1 Team Kick Sauber green/black. |
+| `williams` | `#64C4FF` | `#041E42` | Formula 1 2024 broadcast team-colour palette; Williams Racing blue/navy. |
+
+The palette is curated for the 2024 season. Later seasons should add or update
+entries rather than deriving colours algorithmically.
+
 ## 4. Example Data (excerpt from the dry scenario)
 
 ```prolog

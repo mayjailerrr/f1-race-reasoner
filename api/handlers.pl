@@ -11,6 +11,8 @@
     handle_seasons/1,
     handle_calendar/2,
     handle_race/3,
+    handle_season_teams/2,
+    handle_season_drivers/2,
     handle_driver_standings/1,
     handle_constructor_standings/1,
     handle_teams/1,
@@ -76,6 +78,7 @@
 :- use_module(validation).
 :- use_module(views).
 :- use_module(season_catalogue).
+:- use_module(season_roster).
 :- use_module(standings_catalogue).
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
@@ -109,6 +112,18 @@ handle_race(Year, Round, Request) :-
                  ( parse_year(Year, ValidYear),
                    parse_round(Round, ValidRound),
                    race_json(ValidYear, ValidRound, Json),
+                   reply_json_dict(Json) )).
+
+handle_season_teams(Year, Request) :-
+    api_endpoint(Request, [get],
+                 ( parse_year(Year, ValidYear),
+                   season_teams_json(ValidYear, Json),
+                   reply_json_dict(Json) )).
+
+handle_season_drivers(Year, Request) :-
+    api_endpoint(Request, [get],
+                 ( parse_year(Year, ValidYear),
+                   season_drivers_json(ValidYear, Json),
                    reply_json_dict(Json) )).
 
 handle_driver_standings(Request) :-

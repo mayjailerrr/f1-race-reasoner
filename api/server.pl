@@ -52,6 +52,10 @@
 %% Read-only v1 routes
 %% ---------------------------------------------------------------------
 
+:- http_handler(root(api/v1/seasons/Year/teams), handle_season_teams(Year),
+                [method(*)]).
+:- http_handler(root(api/v1/seasons/Year/drivers), handle_season_drivers(Year),
+                [method(*)]).
 :- http_handler(root(api/v1/seasons), handle_seasons, [method(*)]).
 :- http_handler(root(api/v1/calendar/Year), handle_calendar(Year),
                 [method(*)]).
