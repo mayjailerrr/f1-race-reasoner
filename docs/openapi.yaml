@@ -798,6 +798,32 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+  /api/v1/explain/penalty-live:
+    post:
+      operationId: explainPenaltyLiveV1
+      summary: Explain a penalty goal against live events up to the current lap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainPenaltyLiveRequest'
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '200':
+          description: Live penalty explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplainProofResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '408':
+          $ref: '#/components/responses/Timeout'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
   /api/v1/explain/strategy:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -1870,6 +1896,17 @@ components:
           description: Positive lap number; it need not exist in the scenario.
         scenario:
           $ref: '#/components/schemas/ScenarioName'
+
+    ExplainPenaltyLiveRequest:
+      type: object
+      required: [driver, lap]
+      properties:
+        driver:
+          $ref: '#/components/schemas/DriverName'
+        lap:
+          type: integer
+          minimum: 1
+          description: Must not exceed the current lap in the live replay.
 
     ExplainStrategyRequest:
       type: object

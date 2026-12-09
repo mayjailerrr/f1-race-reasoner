@@ -240,6 +240,18 @@ as data via `clause/2`. The implementation is deliberately minimal:
   `all_same_compound/1` and `all_same/2` for backwards compatibility,
   but the meta-interpreter no longer depends on those exports.
 
+### 4.1 Live penalty explanations
+
+`POST /api/v1/explain/penalty-live` reuses `explain_proof_json/2` with
+the same `penalty(Driver, Lap, _)` goal and response envelope as
+`/api/v1/explain/penalty`. The adapter forces `scenario(live)`, so the
+proof is built from the replay cache rather than `data/base_scenario.pl`.
+
+The current live lap is the maximum lap observed in the current
+session's lap records, race-control events, or stint starts. A request
+whose `lap` exceeds that value is rejected with `422 VALIDATION_ERROR`;
+the future cannot be explained.
+
 The limitations above are conscious design choices, not bugs. They
 keep the meta-interpreter small enough to fit in the report and are
 sufficient to satisfy the course's metaprogramming requirement.

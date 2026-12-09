@@ -121,6 +121,8 @@
                 [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/penalty), handle_explain_penalty,
                 [method(post), method(options)]).
+:- http_handler(root(api/v1/explain/'penalty-live'), handle_explain_penalty_live,
+                [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/strategy), handle_explain_strategy,
                 [method(post), method(options)]).
 :- http_handler(root(api/v1/explain/'best-strategy'), handle_explain_best_strategy,

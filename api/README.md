@@ -210,12 +210,16 @@ timeouts return `408 TIMEOUT`.
 
 ## Explain endpoints
 
-| Method | Path                       | Body                                                | Success payload          |
-| ------ | -------------------------- | --------------------------------------------------- | ------------------------ |
-| POST   | `/api/v1/explain/legality` | `{ "driver": "...", "lap": 3 }`                     | `{ "proofTree": {...} }` |
-| POST   | `/api/v1/explain/penalty`  | `{ "driver": "...", "lap": 7 }`                     | `{ "proofTree": {...} }` |
-| POST   | `/api/v1/explain/strategy` | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
-| POST   | `/api/v1/explain/best-strategy` | `{ "driver": "..." }`                          | `{ "proofTree": {...} }` |
+| Method | Path                            | Body                                                | Success payload          |
+| ------ | ------------------------------- | --------------------------------------------------- | ------------------------ |
+| POST   | `/api/v1/explain/legality`      | `{ "driver": "...", "lap": 3 }`                     | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/penalty`       | `{ "driver": "...", "lap": 7 }`                     | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/penalty-live`  | `{ "driver": "...", "lap": 10 }`                    | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/strategy`      | `{ "driver": "...", "strategy": ["soft", "hard"] }` | `{ "proofTree": {...} }` |
+| POST   | `/api/v1/explain/best-strategy` | `{ "driver": "..." }`                               | `{ "proofTree": {...} }` |
+
+`/api/v1/explain/penalty-live` always uses the latest live replay session
+and rejects laps beyond the current live lap with `422 VALIDATION_ERROR`.
 
 Proof trees are built with `json_codec:proof_tree_to_json/2`. Nodes have
 `goal`, `kind`, and `children`; `kind` is one of `fact`, `builtin`,

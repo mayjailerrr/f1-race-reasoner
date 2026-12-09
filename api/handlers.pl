@@ -36,6 +36,7 @@
     handle_explain/1,
     handle_explain_legality/1,
     handle_explain_penalty/1,
+    handle_explain_penalty_live/1,
     handle_explain_strategy/1,
     handle_explain_best_strategy/1,
     handle_explain_legality_v2/1,
@@ -352,6 +353,29 @@ handle_explain_penalty(Request) :-
                          explain_proof_json(penalty(Driver, Lap, _), Json),
                          reply_json_dict(Json) ))
                  )).
+
+handle_explain_penalty_live(Request) :-
+    api_endpoint(Request, [post],
+                 ( http_read_json_dict(Request, Body),
+                   with_scenario(live,
+                       ( body_driver_field(driver, Body, Driver),
+                         body_positive_int_field(lap, Body, Lap),
+                         ensure_live_lap_not_future(Lap),
+                         explain_proof_json(penalty(Driver, Lap, _), Json),
+                         reply_json_dict(Json) ))
+                 )).
+
+ensure_live_lap_not_future(Lap) :-
+    (   live_timing:current_lap(CurrentLap)
+    ->  (   Lap =< CurrentLap
+        ->  true
+        ;   format(string(Message),
+                   "Invalid field 'lap': requested lap ~w is ahead of the current live lap ~w.",
+                   [Lap, CurrentLap]),
+            api_error(validation_error, Message)
+        )
+    ;   api_error(not_found, "No live session is available.")
+    ).
 
 handle_explain_strategy(Request) :-
     api_endpoint(Request, [post],

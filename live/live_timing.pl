@@ -2,10 +2,11 @@
     current_session/1,
     timing_board/1,
     events_since/3,
-    max_event_cursor/1
+    max_event_cursor/1,
+    current_lap/1
 ]).
 
-:- use_module(library(lists), [last/2]).
+:- use_module(library(lists), [last/2, max_list/2]).
 :- use_module(live_db).
 :- use_module(live_names).
 
@@ -233,6 +234,39 @@ events_since_row(Sql, Event) :-
               scope: ScopeValue,
               sector: SectorValue,
               message: MessageValue}.
+
+current_lap(Lap) :-
+    once(with_connection(current_lap_db(Lap))).
+
+current_lap_db(Lap) :-
+    live_db:latest_session_key(SessionKey),
+    findall(Candidate, current_lap_candidate(SessionKey, Candidate), Candidates),
+    (   Candidates == []
+    ->  Lap = 0
+    ;   max_list(Candidates, Lap)
+    ).
+
+current_lap_candidate(SessionKey, Lap) :-
+    format(atom(Sql),
+           "SELECT MAX(lap_number) FROM lap WHERE session_key = ~w",
+           [SessionKey]),
+    catch(live_db:query(Sql, row(Raw)), _, fail),
+    integer(Raw),
+    Lap = Raw.
+current_lap_candidate(SessionKey, Lap) :-
+    format(atom(Sql),
+           "SELECT MAX(lap_number) FROM event WHERE session_key = ~w",
+           [SessionKey]),
+    catch(live_db:query(Sql, row(Raw)), _, fail),
+    integer(Raw),
+    Lap = Raw.
+current_lap_candidate(SessionKey, Lap) :-
+    format(atom(Sql),
+           "SELECT MAX(lap_start) FROM stint WHERE session_key = ~w",
+           [SessionKey]),
+    catch(live_db:query(Sql, row(Raw)), _, fail),
+    integer(Raw),
+    Lap = Raw.
 
 max_event_cursor(Cursor) :-
     once(with_connection(max_event_cursor_db(Cursor))).
