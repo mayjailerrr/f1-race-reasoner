@@ -137,6 +137,17 @@ adapter.
 | Live read models  | `live/live_timing.pl`                                                 | Session metadata, timing board, and cursor-based event queries                                  | `live/live_db.pl`, `live/live_names.pl`                          |
 | Tests             | `tests/`, `api/tests/`, `live/tests/`, `ingester/tests/`, `frontend/src/**/*.test.tsx`, `frontend/e2e/` | Domain, adapter, live, ingester, component, and browser verification | Layer under test                                                |
 
+Frontend team and driver presentation is API-driven. The browser no longer
+contains hardcoded team or driver maps. `frontend/src/shared/api/roster.ts`
+loads the season roster from `/api/v1/seasons/{year}/teams` and
+`/api/v1/seasons/{year}/drivers`, while
+`frontend/src/shared/f1/use-season-roster.ts` maps the API records to display
+themes and driver profiles. `frontend/src/shared/f1/team-color.ts` exposes
+`useTeamColor()`, which reads the selected season from `RaceProvider` and
+returns the primary team color from the API. Unknown IDs fall back to
+humanized labels and a neutral color; they never fall back to a local team or
+driver table.
+
 ## 4. Request flow
 
 Read-only example, `GET /api/v1/drivers/leclerc/laps`:

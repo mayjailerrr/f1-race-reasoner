@@ -1,4 +1,4 @@
-import { getTeam } from '@/shared/f1/teams'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import {
   Table,
   TableBody,
@@ -30,6 +30,8 @@ export function ConstructorStandings({
   season: number | null
   standings: ConstructorStanding[]
 }) {
+  const roster = useSeasonRoster(season)
+
   return (
     <Table aria-label="Constructor standings">
       <TableHeader>
@@ -51,7 +53,7 @@ export function ConstructorStandings({
       </TableHeader>
       <TableBody>
         {standings.map((standing) => {
-          const team = getTeam(standing.team)
+          const team = roster.teamTheme(standing.team)
 
           return (
             <TableRow key={`${standing.team ?? 'unknown'}-${standing.position}`}>
@@ -60,10 +62,11 @@ export function ConstructorStandings({
               </TableCell>
               <TableCell>
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={cn('h-9 w-1 shrink-0 rounded-full', team.primary)} aria-hidden />
-                  {team.logoUrl ? (
-                    <img src={team.logoUrl} alt="" aria-hidden className="h-5 w-auto" />
-                  ) : null}
+                  <span
+                    className="h-9 w-1 shrink-0 rounded-full"
+                    style={{ backgroundColor: team.primary }}
+                    aria-hidden
+                  />
                   <span className="truncate font-medium">{team.name}</span>
                 </div>
               </TableCell>

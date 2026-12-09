@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useRaceSearchParams } from '@/app/race-context'
 import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard, TyreBadge } from '@/shared/components/f1'
-import { driverFullName } from '@/shared/f1/drivers'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { Button, buttonVariants } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import {
@@ -109,6 +109,7 @@ function DriverDetailEmpty() {
 export function DriverDetail({ season, round, driverId, scenarioOverride }: DriverDetailProps) {
   const driverQuery = useDriver(driverId ?? undefined, season, round, scenarioOverride)
   const lapsQuery = useDriverLaps(driverId ?? undefined, season, round, scenarioOverride)
+  const roster = useSeasonRoster(season)
   const raceParams = useRaceSearchParams()
 
   if (!driverId) {
@@ -139,10 +140,11 @@ export function DriverDetail({ season, round, driverId, scenarioOverride }: Driv
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="sr-only">{driverFullName(driver.driver)}</h2>
+        <h2 className="sr-only">{roster.driverFullName(driver.driver)}</h2>
         <DriverCard
           driver={driver.driver}
           team={driver.team}
+          season={season}
           className="min-w-64 flex-1"
           trailing={
             <div className="text-right">

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { describe, expect, it } from 'vitest'
 
+import { createTestWrapper } from '@/test/utils'
 import { CircuitMap, type CircuitMapDriver } from './CircuitMap'
 
 const drivers: CircuitMapDriver[] = [
@@ -14,7 +15,9 @@ const drivers: CircuitMapDriver[] = [
 
 describe('CircuitMap', () => {
   it('renders one dot and one legend entry per driver', () => {
-    render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />)
+    render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
 
     const region = screen.getByRole('region', { name: 'Circuit map' })
     expect(within(region).getByText(/Test Circuit/)).toBeInTheDocument()
@@ -27,13 +30,17 @@ describe('CircuitMap', () => {
   })
 
   it('shows a waiting message when no driver positions are available', () => {
-    render(<CircuitMap circuitName="Another Circuit" drivers={[]} />)
+    render(<CircuitMap circuitName="Another Circuit" drivers={[]} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
 
     expect(screen.getByText(/Waiting for driver positions/)).toBeInTheDocument()
   })
 
   it('has no axe violations with driver dots', async () => {
-    const { container } = render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />)
+    const { container } = render(<CircuitMap circuitName="Test Circuit" drivers={drivers} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
 
     const results = await axe.run(container, {
       rules: {

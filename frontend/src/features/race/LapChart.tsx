@@ -10,15 +10,18 @@ import {
   YAxis,
 } from 'recharts'
 
-import { driverShortName } from '@/shared/f1/drivers'
-import { getTeam } from '@/shared/f1/teams'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import type { DriverDetail } from './hooks'
 import { buildLapChartData, buildPitStopMarkers } from './lapChartData'
 
-export function LapChart({ drivers }: { drivers: DriverDetail[] }) {
+export function LapChart({ drivers, season }: { drivers: DriverDetail[]; season?: number | null }) {
   const captionId = useId()
+  const roster = useSeasonRoster(season)
   const rows = buildLapChartData(drivers)
-  const pitStops = buildPitStopMarkers(drivers, rows)
+  const pitStops = buildPitStopMarkers(drivers, rows, {
+    teamColor: roster.teamColor,
+    driverShortName: roster.driverShortName,
+  })
   const maxPosition = Math.max(drivers.length, 1)
 
   if (drivers.length === 0) {
@@ -78,8 +81,8 @@ export function LapChart({ drivers }: { drivers: DriverDetail[] }) {
               key={driver.driver}
               type="monotone"
               dataKey={driver.driver}
-              name={driverShortName(driver.driver)}
-              stroke={getTeam(driver.team).chartColor}
+              name={roster.driverShortName(driver.driver)}
+              stroke={roster.teamColor(driver.team)}
               strokeWidth={2.5}
               dot={false}
               activeDot={{ r: 4 }}

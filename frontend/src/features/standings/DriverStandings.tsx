@@ -60,6 +60,7 @@ export function DriverStandings({
                 driver={standing.driver}
                 team={standing.team}
                 number={standing.driverNumber}
+                season={season}
                 variant="inline"
                 className="min-w-48"
               />

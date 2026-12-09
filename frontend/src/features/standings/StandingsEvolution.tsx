@@ -4,8 +4,7 @@ import { CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from 'r
 
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import { driverShortName } from '@/shared/f1/drivers'
-import { getTeam } from '@/shared/f1/teams'
+import { useSeasonRoster, type SeasonRoster } from '@/shared/f1/use-season-roster'
 import {
   fetchStandingsHistory,
   standingsKeys,
@@ -26,7 +25,11 @@ type EvolutionRow = {
   [key: string]: number | null
 }
 
-function buildSeries(seriesType: StandingsType, response: StandingsResponse | undefined) {
+function buildSeries(
+  seriesType: StandingsType,
+  response: StandingsResponse | undefined,
+  roster: SeasonRoster,
+) {
   if (!response) {
     return []
   }
@@ -47,7 +50,7 @@ function buildSeries(seriesType: StandingsType, response: StandingsResponse | un
         return [
           {
             key: standing.driver,
-            label: driverShortName(standing.driver),
+            label: roster.driverShortName(standing.driver),
             color: DRIVER_COLORS[index] ?? DRIVER_COLORS[0],
           },
         ]
@@ -66,7 +69,7 @@ function buildSeries(seriesType: StandingsType, response: StandingsResponse | un
         return []
       }
 
-      const team = getTeam(standing.team)
+      const team = roster.teamTheme(standing.team)
 
       return [{ key: standing.team, label: team.shortName, color: team.chartColor }]
     })
@@ -115,6 +118,7 @@ function EvolutionSkeleton() {
 
 export function StandingsEvolution({ season, lastRound }: { season: number; lastRound: number }) {
   const [type, setType] = useState<StandingsType>('driver')
+  const roster = useSeasonRoster(season)
   const captionId = useId()
   const [driverHistory, constructorHistory] = useQueries({
     queries: [
@@ -132,7 +136,7 @@ export function StandingsEvolution({ season, lastRound }: { season: number; last
   })
   const historyQuery = type === 'driver' ? driverHistory : constructorHistory
   const history = historyQuery.data
-  const series = buildSeries(type, history?.at(-1))
+  const series = buildSeries(type, history?.at(-1), roster)
   const rows = buildRows(history, type, series)
   const message =
     historyQuery.error instanceof Error

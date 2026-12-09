@@ -1,5 +1,3 @@
-import { driverShortName } from '@/shared/f1/drivers'
-import { getTeam } from '@/shared/f1/teams'
 import type { DriverDetail } from './hooks'
 
 export type LapChartRow = {
@@ -13,6 +11,11 @@ export type PitStopMarker = {
   position: number
   color: string
   name: string
+}
+
+export type LapChartRoster = {
+  teamColor: (teamId: string | null | undefined) => string
+  driverShortName: (driverId: string | null | undefined) => string
 }
 
 export function buildLapChartData(drivers: DriverDetail[]): LapChartRow[] {
@@ -59,10 +62,14 @@ export function buildLapChartData(drivers: DriverDetail[]): LapChartRow[] {
   return rows
 }
 
-export function buildPitStopMarkers(drivers: DriverDetail[], rows: LapChartRow[]): PitStopMarker[] {
+export function buildPitStopMarkers(
+  drivers: DriverDetail[],
+  rows: LapChartRow[],
+  roster: LapChartRoster,
+): PitStopMarker[] {
   return drivers.flatMap((driver) => {
-    const color = getTeam(driver.team).chartColor
-    const name = driverShortName(driver.driver)
+    const color = roster.teamColor(driver.team)
+    const name = roster.driverShortName(driver.driver)
 
     return driver.pitStops.flatMap((stop) => {
       const row = rows.find((entry) => entry.lap === stop.lap)

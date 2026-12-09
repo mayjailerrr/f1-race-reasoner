@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { createTestWrapper } from '@/test/utils'
 import type { DriverDetail } from './hooks'
 import { LapChart } from './LapChart'
 import { buildLapChartData } from './lapChartData'
@@ -31,7 +32,9 @@ const drivers = [
 
 describe('LapChart', () => {
   it('renders one line for each driver and marks pit stops', () => {
-    const { container } = render(<LapChart drivers={drivers} />)
+    const { container } = render(<LapChart drivers={drivers} />, {
+      wrapper: createTestWrapper(['/?season=2024']),
+    })
 
     expect(
       screen.getByRole('figure', { name: /Position by lap chart for the top five drivers/ }),

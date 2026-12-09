@@ -9,7 +9,7 @@ import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import { driverFullName } from '@/shared/f1/drivers'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 import { BestStrategyPanel } from './BestStrategyPanel'
 import { CompoundChips } from './CompoundChips'
@@ -193,6 +193,7 @@ function ComparisonPanel({
 
 function StrategyPageContent({ season, round }: { season: number; round: number }) {
   const { scenario } = useScenario()
+  const roster = useSeasonRoster(season)
   const driversQuery = useDrivers(season, round)
   const drivers = useMemo(() => driversQuery.data?.drivers ?? [], [driversQuery.data])
   const [driverId, setDriverId] = useState('')
@@ -295,7 +296,7 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
                 </option>
                 {drivers.map((driver) => (
                   <option key={driver.driver} value={driver.driver}>
-                    {driverFullName(driver.driver)}
+                    {roster.driverFullName(driver.driver)}
                   </option>
                 ))}
               </select>
@@ -305,6 +306,7 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
               <DriverCard
                 driver={selectedDriver.driver}
                 team={selectedDriver.team}
+                season={season}
                 className="mt-4"
               />
             ) : null}

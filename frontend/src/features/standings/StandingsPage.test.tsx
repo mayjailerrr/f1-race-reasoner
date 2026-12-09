@@ -48,7 +48,7 @@ describe('StandingsPage', () => {
       name: 'Constructor standings',
     })
     expect(within(constructorTable).getAllByRole('row')).toHaveLength(11)
-    expect(within(constructorTable).getByText('Red Bull Racing')).toBeInTheDocument()
+    expect(within(constructorTable).getByText('Red Bull')).toBeInTheDocument()
     expect(
       within(constructorTable).getByRole('columnheader', { name: 'Podiums' }),
     ).toBeInTheDocument()

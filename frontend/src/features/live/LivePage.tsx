@@ -63,6 +63,7 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
           <CircuitMap
             circuitName={session?.circuitShortName ?? session?.location}
             drivers={circuitDrivers}
+            season={season}
           />
           <ReplayControls />
           <TimingBoard

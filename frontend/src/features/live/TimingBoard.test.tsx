@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { createTestWrapper } from '@/test/utils'
 import { TimingBoard } from './TimingBoard'
 import type { LiveSession, LiveTimingRow } from './useLiveStream'
 
@@ -70,6 +71,7 @@ describe('TimingBoard', () => {
         error={null}
         onReconnect={vi.fn()}
       />,
+      { wrapper: createTestWrapper(['/?season=2024']) },
     )
 
     const table = screen.getByRole('table', { name: 'Timing board' })
@@ -131,6 +133,7 @@ describe('TimingBoard', () => {
         onReconnect={vi.fn()}
         paused
       />,
+      { wrapper: createTestWrapper(['/?season=2024']) },
     )
 
     expect(screen.getByTestId('timing-board-paused-overlay')).toBeInTheDocument()

@@ -89,7 +89,7 @@ export function LapChartPanel({
           </Button>
         </div>
       ) : (
-        <LapChart drivers={details} />
+        <LapChart drivers={details} season={season} />
       )}
     </section>
   )

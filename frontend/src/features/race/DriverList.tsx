@@ -6,7 +6,7 @@ import type { ApiScenario } from '@/shared/api/client'
 import { DriverCard } from '@/shared/components/f1'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
-import { driverFullName } from '@/shared/f1/drivers'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 import { formatRaceTime } from './format'
 import { useDrivers } from './hooks'
@@ -62,6 +62,7 @@ function DriverListEmpty() {
 
 export function DriverList({ season, round, selectedDriverId, scenarioOverride }: DriverListProps) {
   const driversQuery = useDrivers(season, round, scenarioOverride)
+  const roster = useSeasonRoster(season)
   const drivers = driversQuery.data?.drivers ?? []
   const raceParams = useRaceSearchParams()
 
@@ -101,7 +102,7 @@ export function DriverList({ season, round, selectedDriverId, scenarioOverride }
             const detailParams = new URLSearchParams(raceParams)
             detailParams.set('driver', driver.driver)
             const detailHref = `/?${detailParams.toString()}`
-            const name = driverFullName(driver.driver)
+            const name = roster.driverFullName(driver.driver)
 
             return (
               <li key={driver.driver}>
@@ -119,6 +120,7 @@ export function DriverList({ season, round, selectedDriverId, scenarioOverride }
                   <DriverCard
                     driver={driver.driver}
                     team={driver.team}
+                    season={season}
                     trailing={
                       <span className="font-mono text-sm tabular-nums text-muted-foreground">
                         {formatRaceTime(driver.totalTime)}

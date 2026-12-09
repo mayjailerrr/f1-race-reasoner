@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 
 import { raceDetailResponse, seasonCalendarResponse, seasonsResponse } from './catalogue-fixtures'
 import { server } from './msw-server'
+import { seasonDriversResponse, seasonTeamsResponse } from './roster-fixtures'
 
 document.documentElement.lang = 'en'
 document.title = 'F1 RaceReasoner'
@@ -47,6 +48,18 @@ beforeEach(() => {
     http.get('*/api/v1/calendar/:year', ({ params }) =>
       HttpResponse.json({
         ...seasonCalendarResponse,
+        season: Number(params.year),
+      }),
+    ),
+    http.get('*/api/v1/seasons/:year/teams', ({ params }) =>
+      HttpResponse.json({
+        ...seasonTeamsResponse,
+        season: Number(params.year),
+      }),
+    ),
+    http.get('*/api/v1/seasons/:year/drivers', ({ params }) =>
+      HttpResponse.json({
+        ...seasonDriversResponse,
         season: Number(params.year),
       }),
     ),

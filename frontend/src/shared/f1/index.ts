@@ -14,12 +14,13 @@ export {
   type CompoundId,
   type CompoundTheme,
 } from './compounds'
+export { countryFlag, nationalityCode } from './countries'
 export {
-  DRIVERS,
-  countryFlag,
   driverFullName,
   driverShortName,
-  getDriver,
+  humanize,
+  toDriverProfile,
+  toTeamTheme,
   type DriverProfile,
-} from './drivers'
-export { TEAMS, getTeam, type KnownTeam, type TeamTheme } from './teams'
+  type TeamTheme,
+} from './roster'

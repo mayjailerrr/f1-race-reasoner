@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { seasonTeams } from '@/test/roster-fixtures'
 import { COMPOUNDS } from './compounds'
-import { TEAMS } from './teams'
+import { readableTextColor, toTeamTheme } from './roster'
 
 const HEX_BY_CLASS: Record<string, string> = {
   'bg-red-600': '#dc2626',
-  'bg-blue-700': '#1d4ed8',
-  'bg-teal-400': '#2dd4bf',
-  'bg-orange-500': '#f97316',
   'bg-amber-400': '#fbbf24',
   'bg-zinc-200': '#e4e4e7',
   'bg-emerald-500': '#10b981',
@@ -45,10 +43,11 @@ function hexFor(className: string): string {
 }
 
 describe('team color contrast', () => {
-  it.each(Object.values(TEAMS))(
-    '$shortName number badge text meets 4.5:1',
+  it.each(seasonTeams.map((team) => toTeamTheme(team, team.team)))(
+    '$name number badge text meets 4.5:1',
     ({ primary, onPrimary }) => {
-      expect(contrastRatio(hexFor(onPrimary), hexFor(primary))).toBeGreaterThanOrEqual(4.5)
+      expect(readableTextColor(primary)).toBe(onPrimary)
+      expect(contrastRatio(onPrimary, primary)).toBeGreaterThanOrEqual(4.5)
     },
   )
 })

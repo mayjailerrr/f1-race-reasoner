@@ -1,8 +1,7 @@
 import { useId } from 'react'
 
 import { getCircuit, pointAtProgress } from '@/shared/f1/circuits'
-import { driverShortName, getDriver } from '@/shared/f1/drivers'
-import { getTeam } from '@/shared/f1/teams'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 
 export type CircuitMapDriver = {
@@ -16,10 +15,12 @@ export type CircuitMapDriver = {
 export type CircuitMapProps = {
   circuitName?: string | null
   drivers: CircuitMapDriver[]
+  season?: number | null
   className?: string
 }
 
-export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps) {
+export function CircuitMap({ circuitName, drivers, season, className }: CircuitMapProps) {
+  const roster = useSeasonRoster(season)
   const circuit = getCircuit(circuitName)
   const displayName = circuitName?.trim() || circuit.name
   const headingId = useId()
@@ -103,10 +104,10 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
           ) : null}
 
           {drivers.map((driver) => {
-            const profile = getDriver(driver.driver)
-            const team = getTeam(driver.team ?? profile?.team)
+            const profile = roster.driverProfile(driver.driver)
+            const team = roster.teamTheme(driver.team ?? profile?.team)
             const point = pointAtProgress(circuit.points, driver.progress)
-            const name = driverShortName(driver.driver)
+            const name = roster.driverShortName(driver.driver)
             const code = profile?.code ?? name.slice(0, 3).toUpperCase()
 
             return (
@@ -129,10 +130,8 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
                   textAnchor="middle"
                   dominantBaseline="central"
                   fontSize={7}
-                  className={cn(
-                    'pointer-events-none select-none font-mono font-bold',
-                    team.onPrimary,
-                  )}
+                  fill={team.onPrimary}
+                  className="pointer-events-none select-none font-mono font-bold"
                 >
                   {code}
                 </text>
@@ -149,8 +148,8 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
       ) : (
         <ul aria-label="Driver positions on circuit" className="flex flex-wrap gap-2">
           {drivers.map((driver) => {
-            const profile = getDriver(driver.driver)
-            const team = getTeam(driver.team ?? profile?.team)
+            const profile = roster.driverProfile(driver.driver)
+            const team = roster.teamTheme(driver.team ?? profile?.team)
 
             return (
               <li
@@ -162,7 +161,7 @@ export function CircuitMap({ circuitName, drivers, className }: CircuitMapProps)
                   style={{ backgroundColor: team.chartColor }}
                   aria-hidden
                 />
-                <span className="font-medium">{driverShortName(driver.driver)}</span>
+                <span className="font-medium">{roster.driverShortName(driver.driver)}</span>
                 {driver.position !== null && driver.position !== undefined ? (
                   <span className="font-mono text-muted-foreground">P{driver.position}</span>
                 ) : null}
