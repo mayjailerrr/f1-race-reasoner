@@ -66,6 +66,7 @@ describe('RacePage', () => {
     render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'Charles Leclerc' })).toHaveTextContent('CL')
     expect(screen.getByRole('link', { name: /Verstappen/ })).toBeInTheDocument()
     expect(screen.getByText('Ferrari')).toBeInTheDocument()
     expect(screen.getByText('Red Bull')).toBeInTheDocument()

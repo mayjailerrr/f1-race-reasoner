@@ -114,6 +114,7 @@ describe('StrategyPage', () => {
 
     await user.selectOptions(screen.getByLabelText('Driver'), 'hamilton')
 
+    expect(await screen.findByRole('img', { name: 'Lewis Hamilton' })).toHaveTextContent('LH')
     expect(
       await within(panel).findByText(formatRaceTime(strategies[1]!.totalTime)),
     ).toBeInTheDocument()

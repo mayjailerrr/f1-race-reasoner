@@ -3,6 +3,8 @@ import { AlertCircle, LoaderCircle, Scale } from 'lucide-react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useDrivers } from '@/features/race'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -22,11 +24,13 @@ const selectClassName =
 
 export function LegalityForm({ season, round, onSubmit, isSubmitting }: LegalityFormProps) {
   const driversQuery = useDrivers(season, round)
+  const roster = useSeasonRoster(season)
   const drivers = driversQuery.data?.drivers ?? []
   const {
     control,
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<LegalityFormInput, unknown, LegalityFormValues>({
     resolver: zodResolver(legalityFormSchema),
@@ -35,6 +39,7 @@ export function LegalityForm({ season, round, onSubmit, isSubmitting }: Legality
       lap: '',
     },
   })
+  const selectedDriver = watch('driver')
 
   const driverSelectDisabled =
     driversQuery.isPending || driversQuery.isError || drivers.length === 0 || isSubmitting
@@ -82,6 +87,12 @@ export function LegalityForm({ season, round, onSubmit, isSubmitting }: Legality
               </option>
             ))}
           </select>
+          {selectedDriver ? (
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 text-sm">
+              <DriverAvatar driver={selectedDriver} season={season} size="sm" />
+              <span className="font-medium">{roster.driverFullName(selectedDriver)}</span>
+            </div>
+          ) : null}
           {errors.driver ? (
             <p id="legality-driver-error" role="alert" className="text-sm text-destructive">
               {errors.driver.message}

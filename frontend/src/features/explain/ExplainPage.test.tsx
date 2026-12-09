@@ -127,6 +127,7 @@ describe('ExplainPage', () => {
 
     const tree = await within(panel).findByRole('tree', { name: 'Legality proof tree' })
     expect(within(tree).getAllByText(/fully_legal_lap/).length).toBeGreaterThan(0)
+    expect(within(panel).getAllByRole('img', { name: 'Max Verstappen' })).not.toHaveLength(0)
   })
 
   it('switches to the v2 proof tree and renders substitutions', async () => {

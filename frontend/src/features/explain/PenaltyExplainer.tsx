@@ -1,5 +1,6 @@
 import { GitBranch } from 'lucide-react'
 
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import { DriverLapExplainForm } from './DriverLapExplainForm'
 import {
   ExplanationEmpty,
@@ -21,9 +22,11 @@ import type { ProofVersion } from './proofNode'
 function ResultSummary({
   data,
   variables,
+  season,
 }: {
   data: PenaltyExplanation
   variables: ExplainDriverLapFormValues
+  season: number
 }) {
   return (
     <div className="rounded-xl border bg-card p-5 sm:p-6">
@@ -39,6 +42,7 @@ function ResultSummary({
             {data.penalty ? penaltyLabel(data.penalty) : 'Penalty not identified'}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <DriverAvatar driver={variables.driver} season={season} size="sm" />
             <span>
               {driverName(variables.driver)}, lap {variables.lap}
             </span>
@@ -106,7 +110,7 @@ export function PenaltyExplainer({
         ) : mutation.isSuccess && mutation.data ? (
           mutation.data.proofTree ? (
             <>
-              <ResultSummary data={mutation.data} variables={mutation.variables!} />
+              <ResultSummary data={mutation.data} variables={mutation.variables!} season={season} />
               <ProofTreePanel
                 key={`${version}-${mutation.variables!.driver}-${mutation.variables!.lap}`}
                 tree={mutation.data.proofTree}

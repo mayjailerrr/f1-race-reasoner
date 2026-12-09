@@ -30,6 +30,7 @@ describe('DriverCard', () => {
 
     const stripe = screen.getByTestId('driver-team-stripe')
     expect(await screen.findByText('Charles Leclerc')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'Charles Leclerc' })).toHaveTextContent('CL')
     expect(container.querySelector('[data-team="ferrari"]')).toBeInTheDocument()
     await waitFor(() => expect(stripe).toHaveAttribute('data-team-color', '#E8002D'))
     expect(stripe).toHaveStyle({ backgroundColor: 'rgb(232, 0, 45)' })

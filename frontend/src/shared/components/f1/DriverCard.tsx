@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { countryFlag } from '@/shared/f1/countries'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 
@@ -48,14 +49,7 @@ export function DriverCard({
         style={{ backgroundColor: teamTheme.primary }}
         aria-hidden
       />
-      <span
-        className={cn(
-          'relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-muted',
-          isInline ? 'size-8' : 'size-11',
-        )}
-      >
-        <span className="text-sm font-semibold">{displayName.charAt(0)}</span>
-      </span>
+      <DriverAvatar driver={driver} team={team} season={season} size={isInline ? 'sm' : 'md'} />
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">

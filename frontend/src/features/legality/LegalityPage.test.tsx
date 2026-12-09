@@ -54,6 +54,7 @@ describe('LegalityPage', () => {
     await user.click(screen.getByRole('button', { name: 'Check legality' }))
 
     expect(await screen.findByText('Not legal')).toBeInTheDocument()
+    expect(await screen.findAllByRole('img', { name: 'Charles Leclerc' })).not.toHaveLength(0)
     expect(await screen.findByText('track_limits')).toBeInTheDocument()
     expect(checkRequest).toHaveBeenCalledWith({ driver: 'leclerc', lap: 3 })
   })

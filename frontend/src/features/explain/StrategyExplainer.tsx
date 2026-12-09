@@ -1,6 +1,7 @@
 import { Info, GitBranch } from 'lucide-react'
 
 import { RULES_SECTION_4_URL } from '@/shared/config/links'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import {
   ExplanationEmpty,
   ExplanationError,
@@ -22,9 +23,11 @@ import { proofNodeBoundGoal, type ProofVersion } from './proofNode'
 function StrategySummary({
   goal,
   variables,
+  season,
 }: {
   goal: string
   variables: ExplainStrategyFormValues
+  season: number
 }) {
   return (
     <div className="rounded-xl border bg-card p-5 sm:p-6">
@@ -39,7 +42,10 @@ function StrategySummary({
           <h2 className="text-2xl font-semibold tracking-tight">
             {strategyLabel(strategyFromForm(variables))}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">{driverName(variables.driver)}</p>
+          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+            <DriverAvatar driver={variables.driver} season={season} size="sm" />
+            <span>{driverName(variables.driver)}</span>
+          </div>
           <code className="mt-2 inline-block break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
             {goal}
           </code>
@@ -121,6 +127,7 @@ export function StrategyExplainer({
               <StrategySummary
                 goal={proofNodeBoundGoal(mutation.data.proofTree)}
                 variables={mutation.variables!}
+                season={season}
               />
               <ProofTreePanel
                 key={`${version}-${mutation.variables!.driver}-${strategyFromForm(mutation.variables!).join('>')}`}

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import { getCircuit, pointAtProgress } from '@/shared/f1/circuits'
 import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
@@ -147,27 +148,18 @@ export function CircuitMap({ circuitName, drivers, season, className }: CircuitM
         </p>
       ) : (
         <ul aria-label="Driver positions on circuit" className="flex flex-wrap gap-2">
-          {drivers.map((driver) => {
-            const profile = roster.driverProfile(driver.driver)
-            const team = roster.teamTheme(driver.team ?? profile?.team)
-
-            return (
-              <li
-                key={`${driver.driver}-${driver.number ?? ''}-legend`}
-                className="flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs"
-              >
-                <span
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: team.chartColor }}
-                  aria-hidden
-                />
-                <span className="font-medium">{roster.driverShortName(driver.driver)}</span>
-                {driver.position !== null && driver.position !== undefined ? (
-                  <span className="font-mono text-muted-foreground">P{driver.position}</span>
-                ) : null}
-              </li>
-            )
-          })}
+          {drivers.map((driver) => (
+            <li
+              key={`${driver.driver}-${driver.number ?? ''}-legend`}
+              className="flex items-center gap-1.5 rounded-full border bg-background py-1 pr-2.5 pl-1 text-xs"
+            >
+              <DriverAvatar driver={driver.driver} team={driver.team} season={season} size="sm" />
+              <span className="font-medium">{roster.driverShortName(driver.driver)}</span>
+              {driver.position !== null && driver.position !== undefined ? (
+                <span className="font-mono text-muted-foreground">P{driver.position}</span>
+              ) : null}
+            </li>
+          ))}
         </ul>
       )}
     </section>

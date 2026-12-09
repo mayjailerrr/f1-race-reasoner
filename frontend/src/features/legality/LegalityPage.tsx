@@ -3,6 +3,7 @@ import { RefreshCw, Scale, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { LegalityForm } from './LegalityForm'
@@ -66,9 +67,11 @@ function ResultError({ message, onRetry }: { message: string; onRetry: (() => vo
 function ResultSuccess({
   response,
   variables,
+  season,
 }: {
   response: LegalityResponse
   variables: LegalityFormValues
+  season: number
 }) {
   const isLegal = response.legal
 
@@ -101,9 +104,12 @@ function ResultSuccess({
           >
             {isLegal ? 'Legal' : 'Not legal'}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {driverName(variables.driver)}, lap {variables.lap}
-          </p>
+          <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+            <DriverAvatar driver={variables.driver} season={season} size="sm" />
+            <span>
+              {driverName(variables.driver)}, lap {variables.lap}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -163,7 +169,11 @@ function LegalityPageContent({ season, round }: { season: number; round: number 
               onRetry={retry}
             />
           ) : mutation.isSuccess && mutation.data ? (
-            <ResultSuccess response={mutation.data} variables={mutation.variables!} />
+            <ResultSuccess
+              response={mutation.data}
+              variables={mutation.variables!}
+              season={season}
+            />
           ) : (
             <ResultEmpty />
           )}

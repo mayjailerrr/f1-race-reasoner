@@ -4,6 +4,8 @@ import { forwardRef } from 'react'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 
 import { useDrivers } from '@/features/race'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { cn } from '@/shared/lib/utils'
@@ -60,10 +62,12 @@ export function StrategyExplainForm({
   isSubmitting: boolean
 }) {
   const driversQuery = useDrivers(season, round)
+  const roster = useSeasonRoster(season)
   const drivers = driversQuery.data?.drivers ?? []
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<ExplainStrategyFormInput, unknown, ExplainStrategyFormValues>({
     resolver: zodResolver(explainStrategyFormSchema),
@@ -74,6 +78,7 @@ export function StrategyExplainForm({
       stint3: '',
     },
   })
+  const selectedDriver = watch('driver')
 
   const selectDisabled =
     driversQuery.isPending || driversQuery.isError || drivers.length === 0 || isSubmitting
@@ -123,6 +128,12 @@ export function StrategyExplainForm({
               </option>
             ))}
           </select>
+          {selectedDriver ? (
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 text-sm">
+              <DriverAvatar driver={selectedDriver} season={season} size="sm" />
+              <span className="font-medium">{roster.driverFullName(selectedDriver)}</span>
+            </div>
+          ) : null}
           {errors.driver ? (
             <p id="strategy-explain-driver-error" role="alert" className="text-sm text-destructive">
               {errors.driver.message}

@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useDrivers } from '@/features/race'
+import { DriverAvatar } from '@/shared/f1/DriverAvatar'
+import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -42,6 +44,7 @@ export function DriverLapExplainForm({
   isSubmitting: boolean
 }) {
   const driversQuery = useDrivers(season, round)
+  const roster = useSeasonRoster(season)
   const drivers = driversQuery.data?.drivers ?? []
   const headingId = `${idPrefix}-heading`
   const driverId = `${idPrefix}-driver`
@@ -50,6 +53,7 @@ export function DriverLapExplainForm({
     control,
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<ExplainDriverLapFormInput, unknown, ExplainDriverLapFormValues>({
     resolver: zodResolver(explainDriverLapFormSchema),
@@ -58,6 +62,7 @@ export function DriverLapExplainForm({
       lap: '',
     },
   })
+  const selectedDriver = watch('driver')
 
   const selectDisabled =
     driversQuery.isPending || driversQuery.isError || drivers.length === 0 || isSubmitting
@@ -102,6 +107,12 @@ export function DriverLapExplainForm({
               </option>
             ))}
           </select>
+          {selectedDriver ? (
+            <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1.5 text-sm">
+              <DriverAvatar driver={selectedDriver} season={season} size="sm" />
+              <span className="font-medium">{roster.driverFullName(selectedDriver)}</span>
+            </div>
+          ) : null}
           {errors.driver ? (
             <p id={`${driverId}-error`} role="alert" className="text-sm text-destructive">
               {errors.driver.message}

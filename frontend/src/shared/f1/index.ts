@@ -15,6 +15,7 @@ export {
   type CompoundTheme,
 } from './compounds'
 export { countryFlag, nationalityCode } from './countries'
+export { DriverAvatar, type DriverAvatarProps, type DriverAvatarSize } from './DriverAvatar'
 export {
   driverFullName,
   driverShortName,
