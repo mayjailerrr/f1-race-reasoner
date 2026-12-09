@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { z } from 'zod'
 
 import {
@@ -8,7 +9,13 @@ import {
   type ProofTreeNode,
 } from '@/features/explain/proofNode'
 import { ApiError, fetchJson } from '@/shared/api/client'
-import { sessionSchema, type LivePenalty, type LiveSession } from './useLiveStream'
+import {
+  sessionSchema,
+  timingRowSchema,
+  type LivePenalty,
+  type LiveSession,
+  type LiveTimingRow,
+} from './useLiveStream'
 
 const livePenaltyExplanationSchema = z.union([
   proofNodeV2Schema,
@@ -44,6 +51,54 @@ export function useCurrentLiveSession(season: number, round: number) {
     retry: false,
     staleTime: 10_000,
   })
+}
+
+const liveTimingSchema = z.object({
+  session: sessionSchema,
+  timing: z.array(timingRowSchema),
+})
+
+const EMPTY_TIMING: LiveTimingRow[] = []
+
+async function fetchLiveTiming(season: number, round: number) {
+  return liveTimingSchema.parse(await fetchJson<unknown>('/api/v1/live/timing', { season, round }))
+}
+
+export function currentLapFromTiming(rows: LiveTimingRow[]): number | null {
+  let currentLap = 0
+
+  for (const row of rows) {
+    currentLap = Math.max(currentLap, row.laps ?? 0, row.lastLap ?? 0)
+  }
+
+  return currentLap > 0 ? currentLap : null
+}
+
+export function useLiveSession(season: number, round: number) {
+  const sessionQuery = useCurrentLiveSession(season, round)
+  const session = sessionQuery.data ?? null
+  const timingQuery = useQuery({
+    queryKey: ['live', 'timing', season, round],
+    queryFn: () => fetchLiveTiming(season, round),
+    enabled: Boolean(session),
+    retry: false,
+    staleTime: 1_000,
+    refetchInterval: 3_000,
+  })
+  const timing = timingQuery.data?.timing
+  const currentLap = useMemo(() => currentLapFromTiming(timing ?? EMPTY_TIMING), [timing])
+  const isLive =
+    Boolean(session) && !(timingQuery.error instanceof ApiError && timingQuery.error.status === 404)
+
+  return {
+    session,
+    sessionQuery,
+    timing: timing ?? EMPTY_TIMING,
+    timingQuery,
+    currentLap,
+    isLive,
+    isResolved: !sessionQuery.isPending,
+  }
 }
 
 async function fetchLivePenaltyExplanation(

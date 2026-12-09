@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { CompoundChips } from './CompoundChips'
 import { formatRaceTime } from './format'
-import { useBestStrategy } from './hooks'
+import { useBestStrategy, useBestStrategyLive } from './hooks'
 
 function BestStrategyLoading() {
   return (
@@ -25,12 +25,24 @@ export function BestStrategyPanel({
   driver,
   season,
   round,
+  live = false,
+  liveLap = null,
+  enabled = true,
 }: {
   driver: string
   season: number
   round: number
+  live?: boolean
+  liveLap?: number | null
+  enabled?: boolean
 }) {
-  const query = useBestStrategy(driver, season, round)
+  const offlineQuery = useBestStrategy(driver, season, round, {
+    enabled: enabled && !live,
+  })
+  const liveQuery = useBestStrategyLive(driver, liveLap, season, round, {
+    enabled: enabled && live,
+  })
+  const query = live ? liveQuery : offlineQuery
   const error = query.isError
     ? query.error instanceof Error
       ? query.error

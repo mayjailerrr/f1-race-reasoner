@@ -1,4 +1,5 @@
 export { LivePage } from './LivePage'
 export { SessionHeader } from './SessionHeader'
 export { TimingBoard } from './TimingBoard'
+export { useCurrentLiveSession, useLiveSession } from './hooks'
 export { useLiveStream } from './useLiveStream'

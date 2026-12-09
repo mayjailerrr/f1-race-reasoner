@@ -48,10 +48,14 @@ const strategies = buildStrategies()
 
 const strategyPath = '/strategy?season=2024&round=16'
 let strategyRequestUrl = ''
+let liveStrategyRequestUrl = ''
+let liveStrategyBody: { driver: string; lap: number; page: number; pageSize: number } | null = null
 
 describe('StrategyPage', () => {
   beforeEach(() => {
     strategyRequestUrl = ''
+    liveStrategyRequestUrl = ''
+    liveStrategyBody = null
     server.use(
       http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })),
       http.post('*/api/v1/strategy/legal', async ({ request }) => {
@@ -167,5 +171,103 @@ describe('StrategyPage', () => {
       await screen.findByRole('img', { name: 'Strategy comparison chart' }),
     ).toBeInTheDocument()
     expect(screen.getByText('2 / 5')).toBeInTheDocument()
+  })
+
+  it('uses the current lap, live strategies, and completed stints during a live session', async () => {
+    const liveSession = {
+      sessionKey: 20240901,
+      meetingKey: 20240901,
+      year: 2024,
+      sessionName: 'Race',
+      sessionType: 'Race',
+      countryName: 'Italy',
+      location: 'Monza',
+      circuitShortName: 'Monza',
+      dateStart: '2024-09-01T13:00:00+00:00',
+      dateEnd: '2024-09-01T15:00:00+00:00',
+      isCancelled: false,
+      source: 'replay',
+      updatedAt: '2024-09-01T13:05:00+00:00',
+    }
+    const liveStrategies: Strategy[] = [
+      { strategy: ['medium', 'hard'], pitStops: 1, totalTime: 890 },
+      { strategy: ['medium', 'soft'], pitStops: 1, totalTime: 892 },
+    ]
+
+    server.use(
+      http.get('*/api/v1/live/sessions/current', () => HttpResponse.json(liveSession)),
+      http.get('*/api/v1/live/timing', () =>
+        HttpResponse.json({
+          session: liveSession,
+          timing: [
+            {
+              position: 1,
+              driver: 'leclerc',
+              driverNumber: 16,
+              team: 'ferrari',
+              laps: 20,
+              lastLap: 20,
+              lastLapTime: 90.2,
+              bestLapTime: 89.8,
+              compound: 'hard',
+              tyreAge: 8,
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/v1/drivers/leclerc', () =>
+        HttpResponse.json({
+          ...drivers[0],
+          laps: [],
+          stints: [
+            { compound: 'medium', startLap: 1, endLap: 12 },
+            { compound: 'hard', startLap: 13, endLap: 20 },
+          ],
+          pitStops: [],
+        }),
+      ),
+      http.post('*/api/v1/strategy/legal-live', async ({ request }) => {
+        liveStrategyRequestUrl = request.url
+        const body = (await request.json()) as {
+          driver: string
+          lap: number
+          page: number
+          pageSize: number
+        }
+        liveStrategyBody = body
+        return HttpResponse.json({
+          strategies: liveStrategies,
+          page: body.page,
+          pageSize: body.pageSize,
+          total: liveStrategies.length,
+          totalPages: 1,
+        })
+      }),
+      http.post('*/api/v1/strategy/best-live', () =>
+        HttpResponse.json({
+          strategy: liveStrategies[0]!.strategy,
+          time: liveStrategies[0]!.totalTime,
+        }),
+      ),
+    )
+
+    render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
+
+    expect(await screen.findByText('LIVE · Lap 20')).toBeInTheDocument()
+    expect(await screen.findAllByRole('button', { name: /^Select / })).toHaveLength(2)
+
+    const stints = await screen.findByRole('region', { name: 'Stints already done' })
+    expect(within(stints).getByText('Medium')).toBeInTheDocument()
+    expect(within(stints).getByText('L1–L12')).toBeInTheDocument()
+    expect(within(stints).getByText('Hard')).toBeInTheDocument()
+    expect(within(stints).getByText('L13–L20')).toBeInTheDocument()
+
+    expect(liveStrategyRequestUrl).toContain('scenario=live')
+    expect(liveStrategyBody).toMatchObject({ driver: 'leclerc', lap: 20 })
+    expect(
+      await within(screen.getByRole('region', { name: 'Best legal strategy' })).findByText(
+        formatRaceTime(liveStrategies[0]!.totalTime),
+      ),
+    ).toBeInTheDocument()
   })
 })

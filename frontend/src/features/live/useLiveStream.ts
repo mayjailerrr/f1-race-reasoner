@@ -19,7 +19,7 @@ export const sessionSchema = z.object({
   updatedAt: z.string().nullable(),
 })
 
-const timingRowSchema = z.object({
+export const timingRowSchema = z.object({
   position: z.number().int().nullable(),
   driver: z.string().nullable(),
   driverNumber: z.number().int(),

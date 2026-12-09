@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
-import { fetchJson } from '@/shared/api/client'
+import { fetchJson, type ApiScenario } from '@/shared/api/client'
 import type { Scenario } from '@/shared/scenario'
 
 const compoundSchema = z.enum(['soft', 'medium', 'hard'])
@@ -37,6 +37,10 @@ export type LegalStrategiesResponse = z.infer<typeof legalStrategiesResponseSche
 export type StrategyEvaluation = z.infer<typeof evaluationSchema>
 export type BestStrategy = z.infer<typeof bestStrategySchema>
 
+type QueryToggle = {
+  enabled?: boolean
+}
+
 export const strategyKeys = {
   all: (season: number, round: number, scenario: Scenario) =>
     ['strategies', season, round, scenario] as const,
@@ -50,6 +54,16 @@ export const strategyKeys = {
   ) => ['strategies', season, round, scenario, 'legal', driver, page, pageSize] as const,
   best: (driver: string, season: number, round: number, scenario: Scenario) =>
     ['strategies', season, round, scenario, 'best', driver] as const,
+  liveLegal: (
+    driver: string,
+    lap: number,
+    page: number,
+    pageSize: number,
+    season: number,
+    round: number,
+  ) => ['strategies', season, round, 'live', 'legal-live', driver, lap, page, pageSize] as const,
+  liveBest: (driver: string, lap: number, season: number, round: number) =>
+    ['strategies', season, round, 'live', 'best-live', driver, lap] as const,
 }
 
 export function useLegalStrategies(
@@ -58,6 +72,7 @@ export function useLegalStrategies(
   pageSize: number,
   season: number,
   round: number,
+  options: QueryToggle = {},
 ) {
   const { scenario } = useScenario()
 
@@ -73,13 +88,40 @@ export function useLegalStrategies(
           round,
         }),
       ),
-    enabled: Boolean(driver),
+    enabled: Boolean(driver) && (options.enabled ?? true),
     placeholderData: keepPreviousData,
   })
 }
 
-export function useEvaluateStrategy(season: number, round: number) {
+export function useLegalStrategiesLive(
+  driver: string,
+  lap: number | null,
+  page: number,
+  pageSize: number,
+  season: number,
+  round: number,
+  options: QueryToggle = {},
+) {
+  return useQuery({
+    queryKey: strategyKeys.liveLegal(driver, lap ?? 0, page, pageSize, season, round),
+    queryFn: async () =>
+      legalStrategiesResponseSchema.parse(
+        await fetchJson<unknown>('/api/v1/strategy/legal-live', {
+          method: 'POST',
+          body: JSON.stringify({ driver, lap, page, pageSize }),
+          scenario: 'live',
+          season,
+          round,
+        }),
+      ),
+    enabled: Boolean(driver) && lap !== null && (options.enabled ?? true),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useEvaluateStrategy(season: number, round: number, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useMutation({
     mutationFn: async (strategy: Compound[]) =>
@@ -87,7 +129,7 @@ export function useEvaluateStrategy(season: number, round: number) {
         await fetchJson<unknown>('/api/v1/strategy/evaluate', {
           method: 'POST',
           body: JSON.stringify({ strategy }),
-          scenario,
+          scenario: activeScenario,
           season,
           round,
         }),
@@ -95,7 +137,12 @@ export function useEvaluateStrategy(season: number, round: number) {
   })
 }
 
-export function useBestStrategy(driver: string, season: number, round: number) {
+export function useBestStrategy(
+  driver: string,
+  season: number,
+  round: number,
+  options: QueryToggle = {},
+) {
   const { scenario } = useScenario()
 
   return useQuery({
@@ -110,6 +157,29 @@ export function useBestStrategy(driver: string, season: number, round: number) {
           round,
         }),
       ),
-    enabled: Boolean(driver),
+    enabled: Boolean(driver) && (options.enabled ?? true),
+  })
+}
+
+export function useBestStrategyLive(
+  driver: string,
+  lap: number | null,
+  season: number,
+  round: number,
+  options: QueryToggle = {},
+) {
+  return useQuery({
+    queryKey: strategyKeys.liveBest(driver, lap ?? 0, season, round),
+    queryFn: async () =>
+      bestStrategySchema.parse(
+        await fetchJson<unknown>('/api/v1/strategy/best-live', {
+          method: 'POST',
+          body: JSON.stringify({ driver, lap }),
+          scenario: 'live',
+          season,
+          round,
+        }),
+      ),
+    enabled: Boolean(driver) && lap !== null && (options.enabled ?? true),
   })
 }

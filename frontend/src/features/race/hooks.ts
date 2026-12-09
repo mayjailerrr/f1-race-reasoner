@@ -94,6 +94,7 @@ export function useDriver(
   season: number,
   round: number,
   scenarioOverride?: ApiScenario,
+  options: { enabled?: boolean } = {},
 ) {
   const { scenario } = useScenario()
   const activeScenario = scenarioOverride ?? scenario
@@ -101,7 +102,7 @@ export function useDriver(
   return useQuery({
     queryKey: driverKeys.detail(driverId ?? '', season, round, activeScenario),
     queryFn: () => fetchDriverDetail(driverId ?? '', season, round, activeScenario),
-    enabled: Boolean(driverId),
+    enabled: Boolean(driverId) && (options.enabled ?? true),
   })
 }
 

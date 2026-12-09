@@ -1,10 +1,22 @@
-import { AlertCircle, Check, Plus, RefreshCw, Timer, TrendingUp, X } from 'lucide-react'
+import {
+  AlertCircle,
+  Check,
+  Layers,
+  Plus,
+  Radio,
+  RefreshCw,
+  Timer,
+  TrendingUp,
+  X,
+} from 'lucide-react'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 
 import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
-import { useDrivers } from '@/features/race'
-import { DriverCard } from '@/shared/components/f1'
+import { useLiveSession } from '@/features/live/hooks'
+import { useDriver, useDrivers, type Stint } from '@/features/race'
+import { formatStintRange } from '@/features/race/format'
+import { DriverCard, TyreBadge } from '@/shared/components/f1'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
@@ -16,7 +28,12 @@ import { CompoundChips } from './CompoundChips'
 import { StrategyComparisonChart, type ComparisonStrategy } from './StrategyComparisonChart'
 import { StrategyTable } from './StrategyTable'
 import { formatRaceTime, strategyKey, strategyLabel } from './format'
-import { useEvaluateStrategy, useLegalStrategies, type Strategy } from './hooks'
+import {
+  useEvaluateStrategy,
+  useLegalStrategies,
+  useLegalStrategiesLive,
+  type Strategy,
+} from './hooks'
 
 const PAGE_SIZE = 20
 const MAX_COMPARISON = 5
@@ -191,8 +208,69 @@ function ComparisonPanel({
   )
 }
 
+function CompletedStintsPanel({
+  stints,
+  isLoading,
+  error,
+}: {
+  stints: Stint[]
+  isLoading: boolean
+  error: Error | null
+}) {
+  return (
+    <section
+      aria-label="Stints already done"
+      aria-busy={isLoading}
+      className="rounded-xl border bg-card p-5 sm:p-6"
+    >
+      <div className="flex items-center gap-2">
+        <Layers className="size-4 text-red-600" aria-hidden />
+        <h2 className="font-semibold tracking-tight">Stints already done</h2>
+        {!isLoading && !error ? (
+          <span className="ml-auto font-mono text-xs text-muted-foreground">{stints.length}</span>
+        ) : null}
+      </div>
+
+      {isLoading ? (
+        <div className="mt-4 flex flex-col gap-2" aria-busy="true">
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-3/4" />
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+          <p className="text-sm text-muted-foreground">{error.message}</p>
+        </div>
+      ) : stints.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">No stints are complete yet.</p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-2">
+          {stints.map((stint) => (
+            <li
+              key={`${stint.compound}-${stint.startLap}`}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2"
+            >
+              <TyreBadge compound={stint.compound} showName />
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {formatStintRange(stint.startLap, stint.endLap)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 function StrategyPageContent({ season, round }: { season: number; round: number }) {
   const { scenario } = useScenario()
+  const liveSession = useLiveSession(season, round)
+  const liveMode = liveSession.isLive
+  const liveLap = liveMode ? liveSession.currentLap : null
+  const liveResolved = liveSession.isResolved
   const roster = useSeasonRoster(season)
   const driversQuery = useDrivers(season, round)
   const drivers = useMemo(() => driversQuery.data?.drivers ?? [], [driversQuery.data])
@@ -200,8 +278,31 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Strategy | null>(null)
   const [comparison, setComparison] = useState<ComparisonStrategy[]>([])
-  const evaluate = useEvaluateStrategy(season, round)
-  const strategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE, season, round)
+  const evaluate = useEvaluateStrategy(season, round, liveMode ? 'live' : undefined)
+  const offlineStrategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE, season, round, {
+    enabled: liveResolved && !liveMode,
+  })
+  const liveStrategiesQuery = useLegalStrategiesLive(
+    driverId,
+    liveLap,
+    page,
+    PAGE_SIZE,
+    season,
+    round,
+    { enabled: liveMode },
+  )
+  const strategiesQuery = liveMode ? liveStrategiesQuery : offlineStrategiesQuery
+  const driverDetailQuery = useDriver(driverId || undefined, season, round, 'live', {
+    enabled: liveMode,
+  })
+  const completedStints = useMemo(
+    () =>
+      liveLap === null
+        ? []
+        : (driverDetailQuery.data?.stints ?? []).filter((stint) => stint.endLap <= liveLap),
+    [driverDetailQuery.data, liveLap],
+  )
+  const stintsError = driverDetailQuery.error instanceof Error ? driverDetailQuery.error : null
 
   useEffect(() => {
     if (!driverId && drivers.length > 0) {
@@ -271,13 +372,28 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
           <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             Strategy
           </h1>
-          <ScenarioBadge scenario={scenario} />
+          {liveMode ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-600/30 bg-red-600/10 px-2.5 py-1 text-xs font-medium text-red-700 dark:text-red-400">
+              <Radio className="size-3.5" aria-hidden />
+              LIVE · Lap {liveLap ?? '—'}
+            </span>
+          ) : (
+            <ScenarioBadge scenario={scenario} />
+          )}
         </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Browse the legal pit stop strategies for a driver, evaluate one, and compare the projected
           total race times side by side.
         </p>
       </header>
+
+      {liveMode ? (
+        <CompletedStintsPanel
+          stints={completedStints}
+          isLoading={driverDetailQuery.isPending}
+          error={stintsError}
+        />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
         <div className="flex flex-col gap-6">
@@ -335,13 +451,25 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
             ) : null}
           </div>
 
-          <BestStrategyPanel driver={driverId} season={season} round={round} />
+          <BestStrategyPanel
+            driver={driverId}
+            season={season}
+            round={round}
+            live={liveMode}
+            liveLap={liveLap}
+            enabled={liveResolved}
+          />
 
           <StrategyTable
             strategies={strategiesQuery.data?.strategies ?? []}
             selectedKey={selectedKey}
             onSelect={handleSelect}
-            isLoading={driversQuery.isPending || strategiesQuery.isFetching}
+            isLoading={
+              driversQuery.isPending ||
+              strategiesQuery.isPending ||
+              strategiesQuery.isFetching ||
+              !liveResolved
+            }
             error={strategiesError}
             onRetry={() => void strategiesQuery.refetch()}
             page={page}
