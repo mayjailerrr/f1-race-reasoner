@@ -168,9 +168,12 @@ The fixture format and recording recipe are documented in
     *   `BaseTime`: Number (base lap time in seconds).
     *   `DegradationPerLap`: Number (time lost per lap due to tire wear).
     *   *Note:* Intermediate is curated at about 103% of the dry medium pace and
-        wet at about 110%. Wet-weather compounds use
-        `data/tyre_pace.pl`; dry compounds keep the scenario's legacy pace on
-        dry laps.
+        wet at about 110% when they suit the track. Off-family compounds are
+        legal but carry a large lap-time penalty: slicks lose roughly 6-8
+        seconds per lap on a damp track and 10+ seconds per lap in standing
+        water, while wet-weather tyres overheat on a dry track. Wet-weather
+        compounds use `data/tyre_pace.pl`; dry compounds keep the scenario's
+        legacy pace on dry laps.
 *   `stint(Driver, Compound, StartLap, EndLap)`
     *   `Driver`: Atom.
     *   `Compound`: Atom.

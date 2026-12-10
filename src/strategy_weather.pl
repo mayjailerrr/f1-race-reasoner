@@ -3,17 +3,19 @@
 %% =====================================================================
 %% Full-race strategy evaluation with per-lap weather. The legacy
 %% strategy.pl remains the dry-baseline MVP path; this module adds the
-%% optional compound_pace/4 view and the regulations.pl compound rules.
+%% optional compound_pace/4 view and the advisory compatibility rules in
+%% regulations.pl.
 %%
 %% A strategy is still a list of compounds with the same even lap split
 %% as strategy.pl. The lap argument of the public predicates selects the
-%% weather used to decide whether the compound running on that lap is
-%% legal.
+%% weather used to compute lap times. Compound choice is never illegal:
+%% running the wrong family is slow, and the best strategy simply avoids
+%% it because the pace model charges the time loss.
 %% =====================================================================
 
 :- module(strategy_weather, [
     compound_pace_at/5,
-    compound_legal_at/3,
+    compound_mismatch_at/3,
     strategy_lap_compound/3,
     legal_strategy_weather/4,
     strategy_time_weather/4,
@@ -33,14 +35,15 @@ compound_pace_at(Scenario, Compound, Lap, Base, Deg) :-
     scenario_data(Scenario, Module),
     call(Module:compound_pace(Compound, Lap, Base, Deg)).
 
-%% compound_legal_at(+Scenario, +Compound, +Lap) is semidet.
+%% compound_mismatch_at(+Scenario, +Compound, +Lap) is semidet.
 %
-%  Succeeds when Compound may run at Lap according to the weather at
-%  that lap and the compound rules in regulations.pl.
+%  Succeeds when Compound is legal at Lap but does not suit the weather,
+%  so it pays a large lap-time penalty. The reason is available through
+%  regulations:compound_weather_mismatch/3.
 %
-compound_legal_at(Scenario, Compound, Lap) :-
+compound_mismatch_at(Scenario, Compound, Lap) :-
     scenario_weather(Scenario, Lap, Condition),
-    regulations:compound_allowed(Compound, Condition).
+    regulations:compound_weather_mismatch(Compound, Condition, _).
 
 %% strategy_lap_compound(+Strategy, +Lap, -Compound) is semidet.
 %
@@ -53,8 +56,9 @@ strategy_lap_compound(Strategy, Lap, Compound) :-
 %% legal_strategy_weather(+Scenario, +Driver, +Lap, -Strategy) is nondet.
 %
 %  Strategy is a two- or three-stint compound sequence that satisfies
-%  the two-compound rule and whose compound on Lap is legal for the
-%  weather on that lap.
+%  the two-compound rule. Weather does not restrict compound choice:
+%  any family is legal, but strategy_time_weather/4 charges the
+%  off-family pace loss so best_strategy_weather/5 avoids it naturally.
 %
 legal_strategy_weather(Scenario, Driver, Lap, Strategy) :-
     integer(Lap),
@@ -66,9 +70,7 @@ legal_strategy_weather(Scenario, Driver, Lap, Strategy) :-
     between(2, Max, NumStints),
     length(Strategy, NumStints),
     generate_weather_stints(Scenario, Strategy),
-    \+ all_same_compound(Strategy),
-    strategy_lap_compound(Strategy, Lap, Compound),
-    compound_legal_at(Scenario, Compound, Lap).
+    \+ all_same_compound(Strategy).
 
 %% strategy_time_weather(+Scenario, +Strategy, +PitStops, -TotalTime) is semidet.
 %

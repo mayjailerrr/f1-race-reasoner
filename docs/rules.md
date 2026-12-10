@@ -23,7 +23,6 @@ negation of any applicable illegal action.
 | Track limits exceeded | `exceeded_track_limits/2` | `event(Lap, track_limits, Driver, _)` | `five_second_penalty` |
 | Unsafe release | `unsafe_release/2` | `event(Lap, unsafe_release, Driver, _)` | `ten_second_penalty` |
 | Overtake under SC/VSC | `illegal_overtake/3` | `event(Lap, overtake, Driver, overtook(Victim))` and `lap_status(Lap, S)` with `S ∈ {sc, vsc}` | `drive_through` |
-| Wrong tyre family | `tyre_compound_violation/4` | `stint(Driver, Compound, Start, End)`, `Start =< Lap =< End`, weather at `Lap`, and `regulations:compound_illegal/3` | legality only |
 
 Derived rules:
 
@@ -34,10 +33,14 @@ Derived rules:
   `illegal_overtake/3`.
 - `fully_legal_lap(Driver, Lap)` succeeds iff no `illegal_action/3`
   applies. It is the umbrella legality check.
-- `tyre_compound_violation/4` checks the driver's current compound against the
-  weather installed in `base_scenario`; `tyre_compound_violation/5` is the
-  module-aware form used for direct scenario tests. The rule reasons are
-  `dry_compound_on_wet_track` and `wet_compound_on_dry_track`.
+
+Tyres are a performance choice, not a legality rule. Any allocated compound
+may run in any weather; using the wrong family costs a large amount of lap
+time (see `data/tyre_pace.pl`) but never a penalty. `rules_legality` exposes
+`tyre_compound_mismatch/4` and `tyre_compound_mismatch/5` as advisory checks,
+and `regulations:compound_weather_mismatch/3` reports the stable reasons
+`dry_compound_on_wet_track` and `wet_compound_on_dry_track`. A mismatch is
+deliberately **not** part of `illegal_action/3`.
 
 ### 1.2 DRS (`src/rules_drs.pl`)
 
@@ -183,19 +186,25 @@ argument is a lap number and `weather/2` selects the condition for that lap
 `data/tyre_pace.pl` adds `intermediate` and `wet` at about 103% and 110% of the
 dry medium pace.
 
-`src/regulations.pl` classifies the compounds and owns the configurable rule:
+`src/regulations.pl` classifies the compounds and owns the advisory
+compatibility rule. Tyre choice is never illegal: any allocated compound may
+run in any weather. The rule only identifies the mismatch that costs time:
 
-- Dry-weather compounds are illegal on `intermediate` and `wet` laps.
-- Wet-weather compounds (`intermediate`, `wet`) are illegal on `dry` laps.
-- `mixed` laps accept both families.
+- Dry-weather compounds lose about 6-8 s/lap on `intermediate` laps and
+  10+ s/lap on `wet` laps.
+- Wet-weather compounds (`intermediate`, `wet`) overheat and lose time on
+  `dry` laps.
+- `mixed` laps suit both families.
 
 `src/strategy_weather.pl` exposes `legal_strategy_weather/4`,
-`strategy_time_weather/4`, and `best_strategy_weather/5`. The lap argument
-selects the weather used to legalize the compound running on that lap. On the
-mixed scenario, `[soft, hard]` is legal at lap 1 and illegal at lap 8, and the
-best lap-8 strategy must put a wet-weather compound on lap 8. Dry, wet, and
-sprint scenarios have no weather timeline, so their weather-aware times reduce
-to the legacy formula and their best strategies match the legacy result.
+`strategy_time_weather/4`, `best_strategy_weather/5`, and
+`compound_mismatch_at/3`. Weather no longer filters legal strategies; instead
+the pace model charges the off-family time loss, so the best strategy avoids
+the mismatch naturally. On the mixed scenario, `[soft, hard]` is legal at both
+lap 1 and lap 8, but it is much slower at lap 8 and the best lap-8 strategy
+puts a wet-weather compound on lap 8. Dry, wet, and sprint scenarios have no
+weather timeline, so their weather-aware times reduce to the legacy formula
+and their best strategies match the legacy result.
 
 ### 3.3 Live-aware strategy filtering (`src/strategy_live.pl`)
 

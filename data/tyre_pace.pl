@@ -4,6 +4,12 @@
 %% Shared compound classification and weather-dependent pace values.
 %% Scenario modules expose compound_pace/4 on top of this catalog; the
 %% legacy compound_pace/3 remains the dry-baseline compatibility view.
+%%
+%% Tyre choice is not a legality question in Formula 1: a driver may run
+%% any allocated compound in any condition. Running the wrong tyre family
+%% is simply very slow, so this catalog encodes the time cost instead of
+%% a penalty. Dry compounds lose grip on a damp or wet track, and
+%% wet-weather compounds overheat and wear on a dry track.
 %% =====================================================================
 
 :- module(tyre_pace, [
@@ -58,31 +64,37 @@ weather_condition_at(Module, Lap, Condition) :-
 condition_pace(Module, dry, Compound, Base, Deg) :-
     (   dry_compound(Compound)
     ->  call(Module:compound_pace(Compound, Base, Deg))
-    ;   weather_pace(wet, Compound, Base, Deg)
+    ;   weather_pace(dry, Compound, Base, Deg)
     ).
-condition_pace(Module, mixed, Compound, Base, Deg) :-
-    condition_pace(Module, dry, Compound, Base, Deg).
+condition_pace(_Module, mixed, Compound, Base, Deg) :-
+    weather_pace(intermediate, Compound, Base, Deg).
 condition_pace(_Module, Condition, Compound, Base, Deg) :-
     Condition \== dry,
     Condition \== mixed,
     weather_pace(Condition, Compound, Base, Deg).
 
 %% ---------------------------------------------------------------------
-%% Non-dry pace values
+%% Weather pace values
 %% weather_pace(Condition, Compound, BaseTime, DegradationPerLap)
 %%
-%% Intermediate is curated at about 103% of the dry medium pace and wet
-%% at about 110%. Dry compounds are included so a caller can still
-%% compute a time for an illegal compound/weather combination.
+%% Intermediate tyres are curated at about 103% of the dry medium pace
+%% and full wets at about 110% when they are in their element. Off-family
+%% compounds carry a large lap-time penalty: roughly 6-8 seconds per lap
+%% for slicks on a damp track and 10+ seconds per lap on a wet track.
+%% Wet-weather tyres on a dry track overheat and lose around 5-13 seconds
+%% per lap depending on the compound.
 %% ---------------------------------------------------------------------
-weather_pace(intermediate, soft, 92.7, 1.0).
-weather_pace(intermediate, medium, 94.2, 0.5).
-weather_pace(intermediate, hard, 95.3, 0.25).
-weather_pace(intermediate, intermediate, 94.5, 0.9).
-weather_pace(intermediate, wet, 100.5, 1.1).
+weather_pace(dry, intermediate, 96.8, 1.3).
+weather_pace(dry, wet, 104.0, 1.6).
 
-weather_pace(wet, soft, 99.0, 1.2).
-weather_pace(wet, medium, 100.7, 0.6).
-weather_pace(wet, hard, 101.8, 0.3).
-weather_pace(wet, intermediate, 94.5, 0.9).
+weather_pace(intermediate, soft, 100.8, 1.4).
+weather_pace(intermediate, medium, 101.9, 0.8).
+weather_pace(intermediate, hard, 102.8, 0.6).
+weather_pace(intermediate, intermediate, 94.5, 0.9).
+weather_pace(intermediate, wet, 96.5, 0.8).
+
+weather_pace(wet, soft, 110.0, 1.6).
+weather_pace(wet, medium, 111.2, 1.1).
+weather_pace(wet, hard, 112.0, 0.7).
+weather_pace(wet, intermediate, 102.5, 1.0).
 weather_pace(wet, wet, 100.5, 1.1).

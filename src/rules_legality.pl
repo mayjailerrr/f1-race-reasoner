@@ -11,8 +11,8 @@
     unsafe_release/2,
     illegal_overtake/3,
     allowed_overtake/3,
-    tyre_compound_violation/4,
-    tyre_compound_violation/5,
+    tyre_compound_mismatch/4,
+    tyre_compound_mismatch/5,
     illegal_action/3,
     fully_legal_lap/2
 ]).
@@ -65,26 +65,26 @@ illegal_overtake(Driver, OvertakenDriver, Lap) :-
 allowed_overtake(Driver, OvertakenDriver, Lap) :-
     \+ illegal_overtake(Driver, OvertakenDriver, Lap).
 
-%% tyre_compound_violation(+Driver, +Lap, -Compound, -Reason) is semidet.
+%% tyre_compound_mismatch(+Driver, +Lap, -Compound, -Reason) is semidet.
 %
-%  Succeeds when the compound Driver is running on Lap is illegal for
-%  the weather installed in base_scenario. Scenarios without weather/2
-%  default to dry, so existing dry and wet scenarios are unchanged.
+%  Succeeds when the compound Driver is running on Lap does not suit the
+%  weather installed in base_scenario. This is advisory only: the tyre is
+%  legal and costs lap time, it is not an illegal action.
 %
-tyre_compound_violation(Driver, Lap, Compound, Reason) :-
-    tyre_compound_violation(base_scenario, Driver, Lap, Compound, Reason).
+tyre_compound_mismatch(Driver, Lap, Compound, Reason) :-
+    tyre_compound_mismatch(base_scenario, Driver, Lap, Compound, Reason).
 
-%% tyre_compound_violation(+Module, +Driver, +Lap, -Compound, -Reason) is semidet.
+%% tyre_compound_mismatch(+Module, +Driver, +Lap, -Compound, -Reason) is semidet.
 %
 %  Module-aware variant used by tests and by callers that read a
 %  scenario module directly instead of installing it in base_scenario.
 %
-tyre_compound_violation(Module, Driver, Lap, Compound, Reason) :-
+tyre_compound_mismatch(Module, Driver, Lap, Compound, Reason) :-
     call(Module:stint(Driver, Compound, StartLap, EndLap)),
     Lap >= StartLap,
     Lap =< EndLap,
     weather_condition_at(Module, Lap, Condition),
-    regulations:compound_illegal(Compound, Condition, Reason).
+    regulations:compound_weather_mismatch(Compound, Condition, Reason).
 
 weather_condition_at(Module, Lap, Condition) :-
     (   current_predicate(Module:weather/2),
@@ -110,8 +110,9 @@ illegal_action(Driver, Lap, vsc_delta_violation(Delta)) :-
     vsc_delta_violation(Driver, Lap, Delta).
 illegal_action(Driver, Lap, blue_flag_violation(Leader)) :-
     blue_flag_violation(Driver, Lap, Leader).
-illegal_action(Driver, Lap, tyre_compound(Compound, Reason)) :-
-    tyre_compound_violation(Driver, Lap, Compound, Reason).
+% Tyre/weather mismatch is deliberately absent: any allocated compound is
+% legal in any condition. The cost is lap time, not a penalty, and
+% tyre_compound_mismatch/4 exposes the advisory classification.
 
 %% fully_legal_lap(+Driver, +Lap) is semidet.
 %

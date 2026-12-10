@@ -134,7 +134,7 @@ F1-RaceReasoner/
 │   ├── rules_vsc.pl            # VSC delta compliance
 │   ├── rules_flags.pl          # Blue-flag compliance
 │   ├── rules_penalties.pl      # Penalty assignment with cut
-│   ├── regulations.pl          # Configurable compound/weather legality
+│   ├── regulations.pl          # Compound catalog and weather suitability advice
 │   ├── strategy.pl             # Strategy generation and evaluation
 │   ├── strategy_weather.pl     # Weather-aware strategy evaluation
 │   ├── strategy_clpfd.pl       # CLP(FD) durations, time table, and optimizer
