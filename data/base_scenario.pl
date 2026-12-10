@@ -8,12 +8,15 @@
     team/1,
     driver/2,
     compound_pace/3,
+    compound_pace/4,
     track_status/2,
     lap_time/3,
     stint/4,
     pit_stop/3,
     event/4
 ]).
+
+:- use_module(tyre_pace).
 
 %% ---------------------------------------------------------------------
 %% Teams and Drivers
@@ -36,6 +39,16 @@ driver(piastri, mclaren).
 compound_pace(soft, 90.0, 0.8).
 compound_pace(medium, 91.5, 0.4).
 compound_pace(hard, 92.5, 0.2).
+
+%% compound_pace(+Compound, +Lap, -BaseTime, -Degradation) is semidet.
+%
+%  Weather-aware pace. Lap selects the weather through weather/2; when
+%  the scenario has no weather timeline (the default here), the lap is
+%  dry. Under dry conditions this delegates to the legacy
+%  compound_pace/3 facts, so the dry baseline is unchanged.
+%
+compound_pace(Compound, Lap, Base, Deg) :-
+    tyre_pace:weather_aware_pace(base_scenario, Compound, Lap, Base, Deg).
 
 %% ---------------------------------------------------------------------
 %% Track Status

@@ -92,9 +92,12 @@ snapshot_scenario(Name) :-
 
 snapshot_predicate(Name, Module, Pred, Arity) :-
     functor(Template, Pred, Arity),
-    findall(Template, call(Module:Template), Facts),
-    forall(member(Fact, Facts),
-           assertz(scenario_fact(Name, Fact))).
+    (   current_predicate(Module:Pred/Arity)
+    ->  findall(Template, call(Module:Template), Facts),
+        forall(member(Fact, Facts),
+               assertz(scenario_fact(Name, Fact)))
+    ;   true
+    ).
 
 scenario_last_lap(Module, LastLap) :-
     findall(Lap, Module:lap_time(_, Lap, _), Laps),
@@ -142,6 +145,7 @@ scenario_fact_predicates(
       driver/2,
       compound_pace/3,
       track_status/2,
+      weather/2,
       lap_time/3,
       stint/4,
       pit_stop/3,

@@ -104,6 +104,7 @@ The adapter reads these ingester tables and columns:
 | `event/4` | `event.lap_number`, `event.category`, `event.flag`, `event.sector`, `event.message` |
 | `track_status/2` | `event.message` containing `SAFETY CAR` or `VIRTUAL SAFETY CAR` |
 | `compound_pace/3` | Baseline dry pace table; the cache stores compound identity, not pace |
+| `compound_pace/4` | Same baseline pace; the cache has no weather timeline, so `Lap` is ignored |
 | `live_championship:calendar/1` | `session` rows where `session_type = 'Race'`, grouped by the latest `year` |
 | `live_championship:standings/2` | Final `position` row per driver in every race of the latest `year` |
 
@@ -163,7 +164,8 @@ Expected count: 19 tests. The fixture uses a temporary working directory because
 - Calendar and standings expose only the latest cached race season.
 - Standings use final classified positions and the standard top-ten points scale;
   sprint points and fastest-lap points are not applied.
-- `compound_pace/3` is baseline dry pace, not cache-derived.
+- `compound_pace/3` is baseline dry pace, not cache-derived, and
+  `compound_pace/4` ignores the lap for the same reason.
 - `pit_stop/3` duration is always `0.0`.
 - Overtake details are `overtook(unknown)`; no position-delta inference yet.
 - The adapter is read-only and has no real-time logic.

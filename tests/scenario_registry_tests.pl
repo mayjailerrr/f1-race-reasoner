@@ -143,6 +143,7 @@ scenario_contract(
     [ team/1,
       driver/2,
       compound_pace/3,
+      compound_pace/4,
       track_status/2,
       lap_time/3,
       stint/4,

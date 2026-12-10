@@ -23,6 +23,7 @@ negation of any applicable illegal action.
 | Track limits exceeded | `exceeded_track_limits/2` | `event(Lap, track_limits, Driver, _)` | `five_second_penalty` |
 | Unsafe release | `unsafe_release/2` | `event(Lap, unsafe_release, Driver, _)` | `ten_second_penalty` |
 | Overtake under SC/VSC | `illegal_overtake/3` | `event(Lap, overtake, Driver, overtook(Victim))` and `lap_status(Lap, S)` with `S ∈ {sc, vsc}` | `drive_through` |
+| Wrong tyre family | `tyre_compound_violation/4` | `stint(Driver, Compound, Start, End)`, `Start =< Lap =< End`, weather at `Lap`, and `regulations:compound_illegal/3` | legality only |
 
 Derived rules:
 
@@ -33,6 +34,10 @@ Derived rules:
   `illegal_overtake/3`.
 - `fully_legal_lap(Driver, Lap)` succeeds iff no `illegal_action/3`
   applies. It is the umbrella legality check.
+- `tyre_compound_violation/4` checks the driver's current compound against the
+  weather installed in `base_scenario`; `tyre_compound_violation/5` is the
+  module-aware form used for direct scenario tests. The rule reasons are
+  `dry_compound_on_wet_track` and `wet_compound_on_dry_track`.
 
 ### 1.2 DRS (`src/rules_drs.pl`)
 
@@ -169,7 +174,30 @@ CLP(FD) value here is declarative modelling and an explicit duration
 search, not a speedup. The trade-off is expressiveness and constraint
 reuse against runtime and a one-way dependency on `strategy.pl`.
 
-### 3.2 Live-aware strategy filtering (`src/strategy_live.pl`)
+### 3.2 Weather-aware compounds (`data/tyre_pace.pl`, `src/regulations.pl`, `src/strategy_weather.pl`)
+
+The MVP strategy path still uses `compound_pace/3` and keeps the dry-baseline
+results. The weather extension adds `compound_pace/4`, where the second
+argument is a lap number and `weather/2` selects the condition for that lap
+(`dry` when a scenario has no timeline). The shared catalog in
+`data/tyre_pace.pl` adds `intermediate` and `wet` at about 103% and 110% of the
+dry medium pace.
+
+`src/regulations.pl` classifies the compounds and owns the configurable rule:
+
+- Dry-weather compounds are illegal on `intermediate` and `wet` laps.
+- Wet-weather compounds (`intermediate`, `wet`) are illegal on `dry` laps.
+- `mixed` laps accept both families.
+
+`src/strategy_weather.pl` exposes `legal_strategy_weather/4`,
+`strategy_time_weather/4`, and `best_strategy_weather/5`. The lap argument
+selects the weather used to legalize the compound running on that lap. On the
+mixed scenario, `[soft, hard]` is legal at lap 1 and illegal at lap 8, and the
+best lap-8 strategy must put a wet-weather compound on lap 8. Dry, wet, and
+sprint scenarios have no weather timeline, so their weather-aware times reduce
+to the legacy formula and their best strategies match the legacy result.
+
+### 3.3 Live-aware strategy filtering (`src/strategy_live.pl`)
 
 `legal_strategy_live/3` applies the same two-compound and stint-count
 rules as `legal_strategy/2`, then filters candidates using the driver's

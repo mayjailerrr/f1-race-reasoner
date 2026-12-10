@@ -92,6 +92,7 @@ F1-RaceReasoner/
 │   ├── wet_scenario.pl         # Wet scenario facts
 │   ├── sprint_scenario.pl      # Sprint scenario facts
 │   ├── mixed_scenario.pl       # Dry race with a weather timeline
+│   ├── tyre_pace.pl            # Compound catalog and wet/intermediate pace
 │   └── scenario_registry.pl    # Scenario contract and name registry
 ├── demos/
 │   ├── demo.pl                 # Guided 5-section CLI demo
@@ -133,7 +134,9 @@ F1-RaceReasoner/
 │   ├── rules_vsc.pl            # VSC delta compliance
 │   ├── rules_flags.pl          # Blue-flag compliance
 │   ├── rules_penalties.pl      # Penalty assignment with cut
+│   ├── regulations.pl          # Configurable compound/weather legality
 │   ├── strategy.pl             # Strategy generation and evaluation
+│   ├── strategy_weather.pl     # Weather-aware strategy evaluation
 │   ├── strategy_clpfd.pl       # CLP(FD) durations, time table, and optimizer
 │   ├── explanation.pl          # Meta-interpreter and SLD proof trees
 │   └── pretty_print.pl         # Readable proof-tree formatting

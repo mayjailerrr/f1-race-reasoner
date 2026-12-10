@@ -11,12 +11,15 @@
     unsafe_release/2,
     illegal_overtake/3,
     allowed_overtake/3,
+    tyre_compound_violation/4,
+    tyre_compound_violation/5,
     illegal_action/3,
     fully_legal_lap/2
 ]).
 
 :- use_module('../data/base_scenario').
 :- use_module('../src/facts').
+:- use_module('../src/regulations').
 :- use_module('../src/rules_drs').
 :- use_module('../src/rules_flags').
 :- use_module('../src/rules_vsc').
@@ -62,6 +65,34 @@ illegal_overtake(Driver, OvertakenDriver, Lap) :-
 allowed_overtake(Driver, OvertakenDriver, Lap) :-
     \+ illegal_overtake(Driver, OvertakenDriver, Lap).
 
+%% tyre_compound_violation(+Driver, +Lap, -Compound, -Reason) is semidet.
+%
+%  Succeeds when the compound Driver is running on Lap is illegal for
+%  the weather installed in base_scenario. Scenarios without weather/2
+%  default to dry, so existing dry and wet scenarios are unchanged.
+%
+tyre_compound_violation(Driver, Lap, Compound, Reason) :-
+    tyre_compound_violation(base_scenario, Driver, Lap, Compound, Reason).
+
+%% tyre_compound_violation(+Module, +Driver, +Lap, -Compound, -Reason) is semidet.
+%
+%  Module-aware variant used by tests and by callers that read a
+%  scenario module directly instead of installing it in base_scenario.
+%
+tyre_compound_violation(Module, Driver, Lap, Compound, Reason) :-
+    call(Module:stint(Driver, Compound, StartLap, EndLap)),
+    Lap >= StartLap,
+    Lap =< EndLap,
+    weather_condition_at(Module, Lap, Condition),
+    regulations:compound_illegal(Compound, Condition, Reason).
+
+weather_condition_at(Module, Lap, Condition) :-
+    (   current_predicate(Module:weather/2),
+        call(Module:weather(Lap, Condition))
+    ->  true
+    ;   Condition = dry
+    ).
+
 %% illegal_action(+Driver, +Lap, -Reason) is nondet.
 %
 %  Overall legality check. Yields each illegal action committed by Driver
@@ -79,6 +110,8 @@ illegal_action(Driver, Lap, vsc_delta_violation(Delta)) :-
     vsc_delta_violation(Driver, Lap, Delta).
 illegal_action(Driver, Lap, blue_flag_violation(Leader)) :-
     blue_flag_violation(Driver, Lap, Leader).
+illegal_action(Driver, Lap, tyre_compound(Compound, Reason)) :-
+    tyre_compound_violation(Driver, Lap, Compound, Reason).
 
 %% fully_legal_lap(+Driver, +Lap) is semidet.
 %

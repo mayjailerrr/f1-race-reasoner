@@ -9,12 +9,15 @@
     team/1,
     driver/2,
     compound_pace/3,
+    compound_pace/4,
     track_status/2,
     lap_time/3,
     stint/4,
     pit_stop/3,
     event/4
 ]).
+
+:- use_module(tyre_pace).
 
 %% ---------------------------------------------------------------------
 %% Teams and Drivers (same roster as dry)
@@ -36,6 +39,15 @@ driver(piastri, mclaren).
 compound_pace(soft, 91.0, 1.2).
 compound_pace(medium, 92.5, 0.8).
 compound_pace(hard, 93.5, 0.5).
+
+%% compound_pace(+Compound, +Lap, -BaseTime, -Degradation) is semidet.
+%
+%  Weather-aware view over the wet scenario's legacy pace facts. This
+%  module has no weather/2 timeline, so laps default to dry and the
+%  legacy values above are preserved.
+%
+compound_pace(Compound, Lap, Base, Deg) :-
+    tyre_pace:weather_aware_pace(wet_scenario, Compound, Lap, Base, Deg).
 
 %% ---------------------------------------------------------------------
 %% Track Status: more SC and VSC periods than dry

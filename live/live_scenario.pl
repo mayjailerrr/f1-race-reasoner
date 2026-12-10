@@ -10,6 +10,7 @@
     team/1,
     driver/2,
     compound_pace/3,
+    compound_pace/4,
     track_status/2,
     lap_time/3,
     stint/4,
@@ -27,6 +28,11 @@ driver(Driver, Team) :-
     live_facts:driver(Driver, Team).
 
 compound_pace(Compound, BaseTime, Degradation) :-
+    live_facts:compound_pace(Compound, BaseTime, Degradation).
+
+%% compound_pace/4 is the weather-aware contract view. The cache has no
+%% weather timeline, so the lap is ignored and the baseline values apply.
+compound_pace(Compound, _Lap, BaseTime, Degradation) :-
     live_facts:compound_pace(Compound, BaseTime, Degradation).
 
 track_status(Lap, Status) :-

@@ -7,8 +7,12 @@
 %% live_scenario module while keeping distinct API names.
 %%
 %% Every scenario module must supply:
-%%   team/1, driver/2, compound_pace/3, track_status/2,
-%%   lap_time/3, stint/4, pit_stop/3, event/4
+%%   team/1, driver/2, compound_pace/3, compound_pace/4,
+%%   track_status/2, lap_time/3, stint/4, pit_stop/3, event/4
+%%
+%% compound_pace/3 is the legacy dry-baseline view. compound_pace/4 is
+%% the weather-aware view: compound_pace(Compound, Lap, BaseTime,
+%% Degradation), where Lap selects the weather at that lap.
 %%
 %% A module may additionally supply the optional predicate:
 %%   weather/2  (Lap, Condition)

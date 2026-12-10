@@ -26,11 +26,17 @@ arities and the semantics described in §3:
 * `team/1`
 * `driver/2`
 * `compound_pace/3`
+* `compound_pace/4`
 * `track_status/2`
 * `lap_time/3`
 * `stint/4`
 * `pit_stop/3`
 * `event/4`
+
+`compound_pace/3` is the legacy dry-baseline view kept for the MVP strategy
+module. `compound_pace/4` is the weather-aware view:
+`compound_pace(Compound, Lap, BaseTime, Degradation)`, where `Lap` selects the
+weather at that lap through `weather/2` (or `dry` when no timeline exists).
 
 A scenario module may also supply the optional predicate `weather/2`, with the
 signature `weather(Lap, Condition)`. `Condition` must be one of `dry`, `wet`,
@@ -58,6 +64,11 @@ under Safety Car on lap 7, a DRS use under Safety Car on lap 8, an ignored blue
 flag on lap 9, a positive VSC delta on lap 10, a compliant VSC delta on lap 10,
 and a legal overtake on lap 12. Its legality, penalty, and strategy behaviour is
 the reference against which the other scenarios are compared.
+
+The compound catalog also includes `intermediate` and `wet`, curated at about
+103% and 110% of the dry medium pace. Because the dry scenario has no
+`weather/2` timeline, `compound_pace/4` resolves every lap as dry and the
+legacy `compound_pace/3` values remain the dry baseline.
 
 ### 2.2 Wet
 
@@ -94,18 +105,21 @@ it goes through the scenario context.
 lap times, stints, pit stops, and events as the dry race, and adds the optional
 `weather/2` timeline. Laps 1-7 are `dry`, laps 8-12 are `wet`, and laps 13-15
 are `dry` again, so the race starts dry, becomes wet on lap 8, and dries out on
-lap 13. It is the reference scenario for the weather contract. Scenarios that do
-not declare `weather/2` remain dry on every lap through the registry default.
+lap 13. Its `compound_pace/4` therefore returns dry-compound pace on laps 1-7
+and 13-15 and wet-weather pace on laps 8-12. It is the reference scenario for the
+weather contract. Scenarios that do not declare `weather/2` remain dry on every
+lap through the registry default.
 
 ### 2.5 Live
 
 `live/live_scenario.pl` is a read-only adapter over the SQLite cache written by
 `ingester/`. It selects the latest session by `date_start` and exposes the same
-eight contract predicates as the static scenarios. The cache does not store
+contract predicates as the static scenarios. The cache does not store
 domain event keys or pit-stop durations, so `live_events.pl` maps race-control
 messages to the event vocabulary, `pit_stop/3` is inferred from consecutive
 stints with duration `0.0`, and `compound_pace/3` uses the baseline dry pace
-table. The adapter is not a live OpenF1 feed and does not modify `src/` or
+table. `compound_pace/4` ignores the lap because the cache has no weather
+timeline. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 
 ### 2.6 Replay
@@ -144,10 +158,19 @@ The fixture format and recording recipe are documented in
     *   `TimeSeconds`: Number (e.g., `92.5`).
 
 ### 3.3 Tires and Stints
-*   `compound_pace(Compound, BaseTime, DegradationPerLap)`
+*   `compound_pace(Compound, BaseTime, DegradationPerLap)` — legacy dry baseline
     *   `Compound`: Atom (`soft`, `medium`, `hard`).
     *   `BaseTime`: Number (base lap time in seconds).
     *   `DegradationPerLap`: Number (time lost per lap due to tire wear).
+*   `compound_pace(Compound, Lap, BaseTime, DegradationPerLap)` — weather-aware
+    *   `Compound`: Atom (`soft`, `medium`, `hard`, `intermediate`, `wet`).
+    *   `Lap`: Integer; selects the weather through `weather/2`, default `dry`.
+    *   `BaseTime`: Number (base lap time in seconds).
+    *   `DegradationPerLap`: Number (time lost per lap due to tire wear).
+    *   *Note:* Intermediate is curated at about 103% of the dry medium pace and
+        wet at about 110%. Wet-weather compounds use
+        `data/tyre_pace.pl`; dry compounds keep the scenario's legacy pace on
+        dry laps.
 *   `stint(Driver, Compound, StartLap, EndLap)`
     *   `Driver`: Atom.
     *   `Compound`: Atom.
@@ -251,6 +274,10 @@ track_status(10, vsc).
 compound_pace(soft,   90.0, 0.8).
 compound_pace(medium, 91.5, 0.4).
 compound_pace(hard,   92.5, 0.2).
+
+% Weather-aware pace (dry base scenario: every lap resolves to dry)
+compound_pace(intermediate, 1, 94.5, 0.9).
+compound_pace(wet,          1, 100.5, 1.1).
 
 % Stints (Leclerc starts on soft, switches to hard on lap 6)
 stint(leclerc, soft, 1, 5).
