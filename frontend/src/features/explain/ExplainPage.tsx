@@ -1,8 +1,9 @@
-import { GitBranch } from 'lucide-react'
+import { GitBranch, Radio } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 
 import { useRace } from '@/app/race-context'
 import { useScenario } from '@/app/use-scenario'
+import { useLiveSession } from '@/features/live/hooks'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
@@ -19,6 +20,9 @@ function versionFromSearchParams(searchParams: URLSearchParams): ProofVersion {
 function ExplainPageContent({ season, round }: { season: number; round: number }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { scenario } = useScenario()
+  const liveSession = useLiveSession(season, round)
+  const live = liveSession.isLive
+  const liveLap = live ? liveSession.currentLap : null
   const version = versionFromSearchParams(searchParams)
 
   function setVersion(nextVersion: ProofVersion) {
@@ -43,7 +47,14 @@ function ExplainPageContent({ season, round }: { season: number; round: number }
           <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             Explain
           </h1>
-          <ScenarioBadge scenario={scenario} />
+          {live ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-600/30 bg-red-600/10 px-2.5 py-1 text-xs font-medium text-red-700 dark:text-red-400">
+              <Radio className="size-3.5" aria-hidden />
+              LIVE · Lap {liveLap ?? '—'}
+            </span>
+          ) : (
+            <ScenarioBadge scenario={scenario} />
+          )}
         </div>
         <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Inspect the SLD proof tree behind legality checks, penalty decisions, and legal pit stop
@@ -94,10 +105,22 @@ function ExplainPageContent({ season, round }: { season: number; round: number }
         </TabsList>
 
         <TabsContent value="legality">
-          <LegalityExplainer version={version} season={season} round={round} />
+          <LegalityExplainer
+            version={version}
+            season={season}
+            round={round}
+            live={live}
+            liveLap={liveLap}
+          />
         </TabsContent>
         <TabsContent value="penalty">
-          <PenaltyExplainer version={version} season={season} round={round} />
+          <PenaltyExplainer
+            version={version}
+            season={season}
+            round={round}
+            live={live}
+            liveLap={liveLap}
+          />
         </TabsContent>
         <TabsContent value="strategy">
           <StrategyExplainer version={version} season={season} round={round} />

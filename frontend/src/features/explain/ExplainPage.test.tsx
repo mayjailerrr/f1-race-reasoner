@@ -56,6 +56,56 @@ const penaltyProof = {
   ],
 }
 
+const livePenaltyProof = {
+  goal: 'penalty(hamilton,12,five_second_penalty)',
+  kind: 'rule',
+  children: [
+    {
+      goal: 'illegal_action(hamilton,12,track_limits)',
+      kind: 'fact',
+      children: [],
+    },
+  ],
+}
+
+const liveSession = {
+  sessionKey: 20240901,
+  meetingKey: 20240901,
+  year: 2024,
+  sessionName: 'Italian Grand Prix',
+  sessionType: 'Race',
+  countryName: 'Italy',
+  location: 'Monza',
+  circuitShortName: 'Monza',
+  dateStart: '2024-09-01T13:00:00+00:00',
+  dateEnd: null,
+  isCancelled: false,
+  source: 'replay',
+  updatedAt: '2024-09-01T13:05:00+00:00',
+}
+
+const liveTiming = {
+  position: 1,
+  driver: 'hamilton',
+  driverNumber: 44,
+  team: 'mercedes',
+  laps: 12,
+  lastLap: 12,
+  lastLapTime: 90.2,
+  bestLapTime: 89.8,
+  compound: 'hard',
+  tyreAge: 5,
+}
+
+function mockLiveSession() {
+  server.use(
+    http.get('*/api/v1/live/sessions/current', () => HttpResponse.json(liveSession)),
+    http.get('*/api/v1/live/timing', () =>
+      HttpResponse.json({ session: liveSession, timing: [liveTiming] }),
+    ),
+  )
+}
+
 const strategyProof = {
   goal: 'legal_strategy(leclerc,[soft,hard])',
   kind: 'rule',
@@ -258,6 +308,79 @@ describe('ExplainPage', () => {
     expect(await within(panel).findByText('Proof not explainable')).toBeInTheDocument()
     expect(within(panel).getByText('reason: not_explainable')).toBeInTheDocument()
     expect(within(panel).queryByRole('tree')).not.toBeInTheDocument()
+  })
+
+  it('uses the live session, current lap, and penalty-live endpoint', async () => {
+    const user = userEvent.setup()
+    let liveRequestUrl = ''
+    let liveRequestBody: { driver: string; lap: number } | null = null
+
+    mockLiveSession()
+    server.use(
+      http.post('*/api/v1/explain/penalty-live', async ({ request }) => {
+        liveRequestUrl = request.url
+        liveRequestBody = (await request.json()) as { driver: string; lap: number }
+        return HttpResponse.json({ proofTree: livePenaltyProof })
+      }),
+    )
+
+    renderPage()
+
+    expect(await screen.findByText('LIVE · Lap 12')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Penalty' }))
+    const panel = await screen.findByRole('tabpanel')
+    const lapInput = within(panel).getByLabelText('Lap')
+    expect(lapInput).toBeDisabled()
+    expect(lapInput).toHaveValue(12)
+
+    await selectDriver(panel, user, 'hamilton')
+    await user.click(within(panel).getByRole('button', { name: 'Explain penalty' }))
+
+    expect(await within(panel).findByText('Five-second penalty')).toBeInTheDocument()
+    expect(liveRequestUrl).toContain('scenario=live')
+    expect(liveRequestBody).toMatchObject({ driver: 'hamilton', lap: 12 })
+    const tree = await within(panel).findByRole('tree', { name: 'Penalty proof tree' })
+    expect(
+      within(tree).getAllByText(/penalty\(hamilton,12,five_second_penalty\)/).length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('uses the live scenario for the legality explanations', async () => {
+    const user = userEvent.setup()
+    let legalityRequestUrl = ''
+    let legalityRequestBody: { driver: string; lap: number } | null = null
+
+    mockLiveSession()
+    server.use(
+      http.post('*/api/v1/explain/legality', async ({ request }) => {
+        legalityRequestUrl = request.url
+        legalityRequestBody = (await request.json()) as { driver: string; lap: number }
+        return HttpResponse.json({ proofTree: legalityProof })
+      }),
+    )
+
+    renderPage()
+
+    expect(await screen.findByText('LIVE · Lap 12')).toBeInTheDocument()
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByLabelText('Lap')).toBeDisabled()
+
+    await selectDriver(panel, user, 'verstappen')
+    await user.click(within(panel).getByRole('button', { name: 'Explain legality' }))
+
+    await within(panel).findByRole('tree', { name: 'Legality proof tree' })
+    expect(legalityRequestUrl).toContain('scenario=live')
+    expect(legalityRequestBody).toMatchObject({ driver: 'verstappen', lap: 12 })
+  })
+
+  it('keeps the lap input editable when no live session is running', async () => {
+    renderPage()
+
+    const panel = screen.getByRole('tabpanel')
+    await screen.findByRole('option', { name: 'Verstappen' })
+    expect(within(panel).getByRole('button', { name: 'Explain legality' })).toBeEnabled()
+    expect(within(panel).getByLabelText('Lap')).toBeEnabled()
+    expect(screen.queryByText(/LIVE · Lap/)).not.toBeInTheDocument()
   })
 
   it('exports the proof tree as a non-empty Markdown Blob', async () => {

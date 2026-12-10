@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, LoaderCircle } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useDrivers } from '@/features/race'
@@ -31,6 +31,8 @@ export function DriverLapExplainForm({
   submitIcon,
   onSubmit,
   isSubmitting,
+  live = false,
+  liveLap = null,
 }: {
   season: number
   round: number
@@ -42,6 +44,8 @@ export function DriverLapExplainForm({
   submitIcon: ReactNode
   onSubmit: (values: ExplainDriverLapFormValues) => void
   isSubmitting: boolean
+  live?: boolean
+  liveLap?: number | null
 }) {
   const driversQuery = useDrivers(season, round)
   const roster = useSeasonRoster(season)
@@ -54,6 +58,7 @@ export function DriverLapExplainForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<ExplainDriverLapFormInput, unknown, ExplainDriverLapFormValues>({
     resolver: zodResolver(explainDriverLapFormSchema),
@@ -64,10 +69,20 @@ export function DriverLapExplainForm({
   })
   const selectedDriver = watch('driver')
 
+  useEffect(() => {
+    if (live && liveLap !== null) {
+      setValue('lap', liveLap)
+    }
+  }, [live, liveLap, setValue])
+
   const selectDisabled =
     driversQuery.isPending || driversQuery.isError || drivers.length === 0 || isSubmitting
   const submitDisabled =
-    isSubmitting || driversQuery.isPending || driversQuery.isError || drivers.length === 0
+    isSubmitting ||
+    driversQuery.isPending ||
+    driversQuery.isError ||
+    drivers.length === 0 ||
+    (live && liveLap === null)
 
   return (
     <section aria-labelledby={headingId} className="rounded-xl border bg-card p-5 sm:p-6">
@@ -85,7 +100,9 @@ export function DriverLapExplainForm({
 
       <form
         className="mt-6 flex flex-col gap-5"
-        onSubmit={handleSubmit((values) => onSubmit(values))}
+        onSubmit={handleSubmit((values) =>
+          onSubmit(live && liveLap !== null ? { ...values, lap: liveLap } : values),
+        )}
         noValidate
       >
         <div className="flex flex-col gap-2">
@@ -161,9 +178,18 @@ export function DriverLapExplainForm({
                 step={1}
                 placeholder="7"
                 name={field.name}
-                value={field.value === undefined || field.value === null ? '' : String(field.value)}
+                value={
+                  live
+                    ? liveLap === null
+                      ? ''
+                      : String(liveLap)
+                    : field.value === undefined || field.value === null
+                      ? ''
+                      : String(field.value)
+                }
                 onChange={(event) => field.onChange(event.target.value)}
                 onBlur={field.onBlur}
+                disabled={live}
                 aria-invalid={Boolean(errors.lap)}
                 aria-describedby={errors.lap ? `${lapId}-error` : `${lapId}-hint`}
               />
@@ -175,7 +201,9 @@ export function DriverLapExplainForm({
             </p>
           ) : (
             <p id={`${lapId}-hint`} className="text-xs text-muted-foreground">
-              Any positive lap number. Laps outside the scenario return no proof.
+              {live
+                ? 'The current live lap is used automatically.'
+                : 'Any positive lap number. Laps outside the scenario return no proof.'}
             </p>
           )}
         </div>

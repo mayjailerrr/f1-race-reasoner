@@ -3,8 +3,7 @@ import { useEffect, useRef } from 'react'
 import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
-import { fetchJson } from '@/shared/api/client'
-import type { Scenario } from '@/shared/scenario'
+import { fetchJson, type ApiScenario } from '@/shared/api/client'
 import { penaltyCodeFromGoal } from './format'
 import {
   explainReasonSchema,
@@ -85,7 +84,7 @@ export function strategyFromForm(values: ExplainStrategyFormValues): Compound[] 
 async function requestExplanation(
   path: string,
   body: unknown,
-  scenario: Scenario,
+  scenario: ApiScenario,
   season: number,
   round: number,
 ): Promise<Explanation> {
@@ -108,7 +107,7 @@ async function requestExplanation(
 async function requestExplanationV2(
   path: string,
   body: unknown,
-  scenario: Scenario,
+  scenario: ApiScenario,
   season: number,
   round: number,
 ): Promise<Explanation> {
@@ -135,12 +134,22 @@ async function requestExplanationV2(
   }
 }
 
-export function useExplainLegality(season: number, round: number) {
+function withPenaltyCode(explanation: Explanation): PenaltyExplanation {
+  return {
+    ...explanation,
+    penalty: explanation.proofTree
+      ? penaltyCodeFromGoal(proofNodeBoundGoal(explanation.proofTree))
+      : null,
+  }
+}
+
+export function useExplainLegality(season: number, round: number, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanation('/api/v1/explain/legality', input, scenario, season, round),
+      requestExplanation('/api/v1/explain/legality', input, activeScenario, season, round),
   })
 }
 
@@ -148,22 +157,25 @@ export function useExplainPenalty(season: number, round: number) {
   const { scenario } = useScenario()
 
   return useMutation({
-    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanation(
-        '/api/v1/explain/penalty',
-        input,
-        scenario,
-        season,
-        round,
-      )
+    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> =>
+      withPenaltyCode(
+        await requestExplanation('/api/v1/explain/penalty', input, scenario, season, round),
+      ),
+  })
+}
 
-      return {
-        ...explanation,
-        penalty: explanation.proofTree
-          ? penaltyCodeFromGoal(proofNodeBoundGoal(explanation.proofTree))
-          : null,
-      }
-    },
+export function useExplainPenaltyLive(season: number, round: number, currentLap: number | null) {
+  return useMutation({
+    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> =>
+      withPenaltyCode(
+        await requestExplanation(
+          '/api/v1/explain/penalty-live',
+          { driver: input.driver, lap: currentLap ?? input.lap },
+          'live',
+          season,
+          round,
+        ),
+      ),
   })
 }
 
@@ -208,35 +220,35 @@ export function useVersionedMutation<TData, TError, TVariables, TContext>(
   return mutation
 }
 
-export function useExplainLegalityV2(season: number, round: number) {
+export function useExplainLegalityV2(
+  season: number,
+  round: number,
+  scenarioOverride?: ApiScenario,
+) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useMutation({
     mutationFn: (input: ExplainDriverLapFormValues) =>
-      requestExplanationV2('/api/v1/explain/v2/legality', input, scenario, season, round),
+      requestExplanationV2('/api/v1/explain/v2/legality', input, activeScenario, season, round),
   })
 }
 
-export function useExplainPenaltyV2(season: number, round: number) {
+export function useExplainPenaltyV2(season: number, round: number, scenarioOverride?: ApiScenario) {
   const { scenario } = useScenario()
+  const activeScenario = scenarioOverride ?? scenario
 
   return useMutation({
-    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> => {
-      const explanation = await requestExplanationV2(
-        '/api/v1/explain/v2/penalty',
-        input,
-        scenario,
-        season,
-        round,
-      )
-
-      return {
-        ...explanation,
-        penalty: explanation.proofTree
-          ? penaltyCodeFromGoal(proofNodeBoundGoal(explanation.proofTree))
-          : null,
-      }
-    },
+    mutationFn: async (input: ExplainDriverLapFormValues): Promise<PenaltyExplanation> =>
+      withPenaltyCode(
+        await requestExplanationV2(
+          '/api/v1/explain/v2/penalty',
+          input,
+          activeScenario,
+          season,
+          round,
+        ),
+      ),
   })
 }
 

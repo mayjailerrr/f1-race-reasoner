@@ -57,13 +57,18 @@ export function LegalityExplainer({
   version = 'v1',
   season,
   round,
+  live = false,
+  liveLap = null,
 }: {
   version?: ProofVersion
   season: number
   round: number
+  live?: boolean
+  liveLap?: number | null
 }) {
-  const v1Mutation = useExplainLegality(season, round)
-  const v2Mutation = useExplainLegalityV2(season, round)
+  const scenarioOverride = live ? 'live' : undefined
+  const v1Mutation = useExplainLegality(season, round, scenarioOverride)
+  const v2Mutation = useExplainLegalityV2(season, round, scenarioOverride)
   const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
@@ -74,12 +79,18 @@ export function LegalityExplainer({
         round={round}
         idPrefix="legality-explain"
         heading="Explain a legality check"
-        description="Choose a driver and lap to trace fully_legal_lap/2 through the Prolog proof tree."
+        description={
+          live
+            ? 'Choose a driver to trace fully_legal_lap/2 at the current live lap.'
+            : 'Choose a driver and lap to trace fully_legal_lap/2 through the Prolog proof tree.'
+        }
         submitLabel="Explain legality"
         headingIcon={<Scale className="size-4" aria-hidden />}
         submitIcon={<Scale aria-hidden />}
         onSubmit={mutation.mutate}
         isSubmitting={mutation.isPending}
+        live={live}
+        liveLap={liveLap}
       />
 
       <section

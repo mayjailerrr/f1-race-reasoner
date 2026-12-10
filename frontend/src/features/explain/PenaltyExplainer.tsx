@@ -12,6 +12,7 @@ import { ProofTreePanel } from './ProofTreePanel'
 import { driverName, penaltyLabel } from './format'
 import {
   useExplainPenalty,
+  useExplainPenaltyLive,
   useExplainPenaltyV2,
   useVersionedMutation,
   type ExplainDriverLapFormValues,
@@ -62,13 +63,21 @@ export function PenaltyExplainer({
   version = 'v1',
   season,
   round,
+  live = false,
+  liveLap = null,
 }: {
   version?: ProofVersion
   season: number
   round: number
+  live?: boolean
+  liveLap?: number | null
 }) {
-  const v1Mutation = useExplainPenalty(season, round)
-  const v2Mutation = useExplainPenaltyV2(season, round)
+  const v1Offline = useExplainPenalty(season, round)
+  const v1Live = useExplainPenaltyLive(season, round, liveLap)
+  const v2Offline = useExplainPenaltyV2(season, round)
+  const v2Live = useExplainPenaltyV2(season, round, 'live')
+  const v1Mutation = live ? v1Live : v1Offline
+  const v2Mutation = live ? v2Live : v2Offline
   const mutation = useVersionedMutation(version, v1Mutation, v2Mutation)
   const retry = mutation.variables ? () => mutation.mutate(mutation.variables!) : undefined
 
@@ -79,12 +88,18 @@ export function PenaltyExplainer({
         round={round}
         idPrefix="penalty-explain"
         heading="Explain a penalty"
-        description="Choose a driver and lap to trace the penalty decision through the Prolog proof tree."
+        description={
+          live
+            ? 'Choose a driver to trace the penalty decision at the current live lap.'
+            : 'Choose a driver and lap to trace the penalty decision through the Prolog proof tree.'
+        }
         submitLabel="Explain penalty"
         headingIcon={<GitBranch className="size-4" aria-hidden />}
         submitIcon={<GitBranch aria-hidden />}
         onSubmit={mutation.mutate}
         isSubmitting={mutation.isPending}
+        live={live}
+        liveLap={liveLap}
       />
 
       <section
