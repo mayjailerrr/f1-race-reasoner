@@ -91,6 +91,7 @@ F1-RaceReasoner/
 │   ├── base_scenario.pl        # Dry scenario facts
 │   ├── wet_scenario.pl         # Wet scenario facts
 │   ├── sprint_scenario.pl      # Sprint scenario facts
+│   ├── mixed_scenario.pl       # Dry race with a weather timeline
 │   └── scenario_registry.pl    # Scenario contract and name registry
 ├── demos/
 │   ├── demo.pl                 # Guided 5-section CLI demo

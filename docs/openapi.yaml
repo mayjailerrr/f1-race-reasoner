@@ -13,7 +13,7 @@ info:
     below.
 
     Every fact-reading endpoint accepts an optional `scenario` selector.
-    GET requests use the `?scenario=dry|wet|sprint|live|replay_2024_monza|replay_2024_spa`
+    GET requests use the `?scenario=dry|wet|sprint|mixed|live|replay_2024_monza|replay_2024_spa`
     query parameter; POST requests accept a `scenario` field in the JSON body
     (or the same query parameter). The default is `dry`, which preserves the
     existing behaviour. Unknown scenario names return `422 VALIDATION_ERROR`.
@@ -1283,7 +1283,7 @@ components:
 
     ScenarioName:
       type: string
-      enum: [dry, wet, sprint, live, replay_2024_monza, replay_2024_spa]
+      enum: [dry, wet, sprint, mixed, live, replay_2024_monza, replay_2024_spa]
       default: dry
 
     Health:

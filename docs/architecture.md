@@ -157,8 +157,8 @@ Read-only example, `GET /api/v1/drivers/leclerc/laps`:
 3. `api/handlers.pl` validates the driver and scenario through
    `api/validation.pl`.
 4. `api/scenario_context.pl` installs the selected scenario for the request.
-   `dry`, `wet`, and `sprint` use static facts; `live` and the replay scenarios
-   read the ingester cache.
+   `dry`, `wet`, `sprint`, and `mixed` use static facts; `live` and the replay
+   scenarios read the ingester cache.
 5. `api/views.pl` calls `src/facts.pl` / the installed scenario facts.
 6. `api/json_codec.pl` converts the result to the documented JSON shape.
 7. `api/handlers.pl` replies with JSON; failures use the envelope from

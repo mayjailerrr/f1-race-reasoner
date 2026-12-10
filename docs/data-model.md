@@ -13,8 +13,8 @@ directly.
 A scenario is a named set of race facts. The registry exports:
 
 * `scenario(?Name)` — enumerates registered scenario names. The registry
-  currently exposes `dry`, `wet`, `sprint`, `live`, `replay_2024_monza`, and
-  `replay_2024_spa`.
+  currently exposes `dry`, `wet`, `sprint`, `mixed`, `live`,
+  `replay_2024_monza`, and `replay_2024_spa`.
 * `scenario_name(+Module, ?Name)` — maps the module that owns the facts to the
   API scenario name. For example, `scenario_name(base_scenario, dry)`.
 * `scenario_data(+Name, -Module)` — returns the module that owns the facts. For
@@ -32,12 +32,21 @@ arities and the semantics described in §3:
 * `pit_stop/3`
 * `event/4`
 
+A scenario module may also supply the optional predicate `weather/2`, with the
+signature `weather(Lap, Condition)`. `Condition` must be one of `dry`, `wet`,
+`intermediate`, or `mixed`. The predicate is optional: when a module does not
+define it, the scenario is dry on every lap, matching the behaviour before the
+weather timeline existed. `scenario_weather(+Name, +Lap, -Condition)` in the
+registry applies that default for callers, and `weather_condition(?Condition)`
+enumerates the allowed conditions.
+
 The registry does not copy, rewrite, or validate the facts; it only names the
 module that owns them. `data/base_scenario.pl` remains the `dry` scenario and is
-loaded by the registry. The wet and sprint modules are loaded independently and
-must satisfy the same contract. The live module reads the ingester SQLite cache
-instead of static facts. The replay scenarios also map to `live_scenario`; they
-differ only by API name and share the current replay cache.
+loaded by the registry. The wet, sprint, and mixed modules are loaded
+independently and must satisfy the same contract. The live module reads the
+ingester SQLite cache instead of static facts. The replay scenarios also map to
+`live_scenario`; they differ only by API name and share the current replay
+cache.
 
 ### 2.1 Dry (baseline)
 
@@ -79,7 +88,16 @@ one `drive_through`. The scenario data stops at lap 10. The API's
 `strategy:race_laps/1`; direct CLI use still sees the dry 15-lap default unless
 it goes through the scenario context.
 
-### 2.4 Live
+### 2.4 Mixed
+
+`data/mixed_scenario.pl` uses the same teams, drivers, compounds, track status,
+lap times, stints, pit stops, and events as the dry race, and adds the optional
+`weather/2` timeline. Laps 1-7 are `dry`, laps 8-12 are `wet`, and laps 13-15
+are `dry` again, so the race starts dry, becomes wet on lap 8, and dries out on
+lap 13. It is the reference scenario for the weather contract. Scenarios that do
+not declare `weather/2` remain dry on every lap through the registry default.
+
+### 2.5 Live
 
 `live/live_scenario.pl` is a read-only adapter over the SQLite cache written by
 `ingester/`. It selects the latest session by `date_start` and exposes the same
@@ -90,7 +108,7 @@ stints with duration `0.0`, and `compound_pace/3` uses the baseline dry pace
 table. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 
-### 2.5 Replay
+### 2.6 Replay
 
 `replay_2024_monza` and `replay_2024_spa` are registered names that map to
 `live_scenario`. A replay runner writes the cache from a JSON fixture on a timed
@@ -114,6 +132,12 @@ The fixture format and recording recipe are documented in
     *   `Lap`: Integer (1..15).
     *   `Status`: Atom (`green`, `sc`, `vsc`). 
     *   *Note:* If a lap is not explicitly defined, it is assumed to be `green`. Only SC/VSC laps need to be declared.
+*   `weather(Lap, Condition)` — optional
+    *   `Lap`: Integer (1..15).
+    *   `Condition`: Atom (`dry`, `wet`, `intermediate`, `mixed`).
+    *   *Note:* Scenarios that omit `weather/2` are dry on every lap. The
+        registry exposes `scenario_weather(+Name, +Lap, -Condition)` to apply
+        that default.
 *   `lap_time(Driver, Lap, TimeSeconds)`
     *   `Driver`: Atom.
     *   `Lap`: Integer.
