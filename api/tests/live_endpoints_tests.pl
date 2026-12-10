@@ -91,6 +91,41 @@ test(timing_board_is_ordered_by_position) :-
     get_dict(position, Last, 3),
     get_dict(driver, Last, "sainz").
 
+test(timing_board_defaults_weather_dry) :-
+    get_json('/api/v1/live/timing', 200, Dict),
+    get_dict(weather, Dict, Weather),
+    get_dict(lap, Weather, 0),
+    get_dict(condition, Weather, "dry").
+
+test(timing_board_reports_rain) :-
+    call_cleanup(
+        (   live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, message) VALUES ('rain1', 9001, NULL, 2, 'Weather', 'Track', 'RAIN STARTING')",
+                _),
+            get_json('/api/v1/live/timing', 200, Dict),
+            get_dict(weather, Dict, Weather),
+            get_dict(lap, Weather, 2),
+            get_dict(condition, Weather, "wet")
+        ),
+        live_db:query("DELETE FROM event WHERE event_key = 'rain1'", _)).
+
+test(timing_board_reports_drying_track) :-
+    call_cleanup(
+        (   live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, message) VALUES ('rain2', 9001, NULL, 2, 'Weather', 'Track', 'RAIN STARTING')",
+                _),
+            live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, message) VALUES ('dry2', 9001, NULL, 3, 'Weather', 'Track', 'TRACK SURFACE: DRY')",
+                _),
+            get_json('/api/v1/live/timing', 200, Dict),
+            get_dict(weather, Dict, Weather),
+            get_dict(lap, Weather, 3),
+            get_dict(condition, Weather, "dry")
+        ),
+        (   live_db:query("DELETE FROM event WHERE event_key = 'rain2'", _),
+            live_db:query("DELETE FROM event WHERE event_key = 'dry2'", _)
+        )).
+
 test(events_since_cursor) :-
     get_json('/api/v1/live/events?since=0', 200, Dict),
     get_dict(cursor, Dict, Cursor),

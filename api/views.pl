@@ -14,6 +14,7 @@
     compounds_json/1,
     events_json/1,
     track_status_json/1,
+    weather_json/2,
     lap_json/2,
     driver_lap_json/3,
     strategies_json/2,
@@ -31,6 +32,7 @@
 
 :- use_module(library(lists)).
 :- use_module('../data/base_scenario').
+:- use_module('../data/scenario_registry').
 :- use_module('../src/facts').
 :- use_module('../src/rules_legality').
 :- use_module('../src/rules_penalties').
@@ -91,10 +93,28 @@ driver_laps_json(Driver, Json) :-
             lap_time(Driver, Lap, Time),
             LapPairs),
     keysort(LapPairs, SortedLaps),
-    findall(_{lap: Lap, time: Time},
-            member(Lap-Time, SortedLaps),
+    findall(LapJson,
+            ( member(Lap-Time, SortedLaps),
+              lap_time_json(Lap, Time, LapJson)
+            ),
             Laps),
     Json = _{driver: Driver, laps: Laps}.
+
+%% lap_time_json(+Lap, +Time, -Json) is det.
+%
+%  The weather field is added only when the installed scenario declares a
+%  condition for that lap. Scenarios without a weather timeline keep the
+%  original lap payload.
+%
+lap_time_json(Lap, Time, Json) :-
+    (   lap_weather(Lap, Condition)
+    ->  Json = _{lap: Lap, time: Time, weather: Condition}
+    ;   Json = _{lap: Lap, time: Time}
+    ).
+
+lap_weather(Lap, Condition) :-
+    current_predicate(base_scenario:weather/2),
+    call(base_scenario:weather(Lap, Condition)).
 
 compounds_json(_{compounds: Compounds}) :-
     findall(_{compound: Compound,
@@ -117,6 +137,26 @@ track_status_json(_{trackStatus: Statuses}) :-
     findall(_{lap: Lap, status: Status},
             member(Lap-Status, SortedPairs),
             Statuses).
+
+%% weather_json(+Scenario, -Json) is det.
+%
+%  Full lap-by-lap weather timeline for Scenario. Scenarios without an
+%  explicit weather/2 timeline resolve to dry on every lap.
+%
+weather_json(Scenario, Json) :-
+    race_laps(TotalLaps),
+    findall(_{lap: Lap, condition: Condition},
+            (   between(1, TotalLaps, Lap),
+                scenario_weather_or_dry(Scenario, Lap, Condition)
+            ),
+            Timeline),
+    Json = _{scenario: Scenario, weather: Timeline}.
+
+scenario_weather_or_dry(Scenario, Lap, Condition) :-
+    (   scenario_weather(Scenario, Lap, Known)
+    ->  Condition = Known
+    ;   Condition = dry
+    ).
 
 lap_json(Lap, Json) :-
     valid_lap(Lap),

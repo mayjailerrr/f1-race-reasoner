@@ -28,9 +28,15 @@ curl http://localhost:8080/api/v1/health
 | GET    | `/api/v1/drivers/{driver}/laps` | Ordered lap times for one driver.                      |
 | GET    | `/api/v1/events`                | All race events.                                       |
 | GET    | `/api/v1/track-status`          | Explicitly declared SC/VSC laps only.                  |
+| GET    | `/api/v1/weather`               | Lap-by-lap weather timeline for the scenario.          |
 | GET    | `/api/v1/compounds`             | Compounds with base time and degradation.              |
 
 Unknown driver ids return `404` with `error.code == "NOT_FOUND"`.
+
+Lap payloads include a `weather` field when the selected scenario declares a
+condition for that lap. Scenarios without a weather timeline keep the original
+`{lap, time}` shape. `/api/v1/weather` returns the full timeline, defaulting every
+lap to `dry` when the scenario has no `weather/2` facts.
 
 ## Season catalogue
 
@@ -150,7 +156,9 @@ race sessions in round order. `/api/v1/live/standings` defaults to `type=driver`
 and accepts `driver` or `constructor`; any other value returns
 `422 VALIDATION_ERROR`. Standings are computed from the final classified
 position of each driver in every cached race, using the standard 25-18-15-12-10-8-6-4-2-1 points scale.
-`/api/v1/live/timing` returns the session plus the ordered timing board.
+`/api/v1/live/timing` returns the session, the current weather, and the ordered
+timing board. The weather comes from the latest weather-related race-control
+message and defaults to `{"lap":0,"condition":"dry"}` when none has been seen.
 The `since` cursor is the `cursor` value returned by the previous events
 response. It is an opaque non-negative integer; clients should not derive it
 from timestamps. An empty page returns the same cursor.
@@ -187,6 +195,7 @@ see [../live/README.md](../live/README.md) and [../docs/replay.md](../docs/repla
 
 ```bash
 curl 'http://localhost:8080/api/v1/track-status?scenario=wet'
+curl 'http://localhost:8080/api/v1/weather?scenario=mixed'
 curl -X POST http://localhost:8080/api/v1/penalty \
   -H 'Content-Type: application/json' \
   -d '{"driver":"hamilton","lap":3,"scenario":"wet"}'

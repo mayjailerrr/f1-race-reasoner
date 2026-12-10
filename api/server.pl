@@ -73,6 +73,7 @@
                 [method(*)]).
 :- http_handler(root(api/v1/events), handle_events, [method(*)]).
 :- http_handler(root(api/v1/'track-status'), handle_track_status, [method(*)]).
+:- http_handler(root(api/v1/weather), handle_weather, [method(*)]).
 :- http_handler(root(api/v1/compounds), handle_compounds, [method(*)]).
 
 %% ---------------------------------------------------------------------

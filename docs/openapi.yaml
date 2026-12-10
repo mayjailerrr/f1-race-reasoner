@@ -356,6 +356,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackStatusResponse'
 
+  /api/v1/weather:
+    parameters:
+      - $ref: '#/components/parameters/Scenario'
+    get:
+      operationId: getWeatherV1
+      summary: Lap-by-lap weather timeline
+      responses:
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '4XX':
+          $ref: '#/components/responses/ClientError'
+        '200':
+          description: Weather timeline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherResponse'
+
   /api/v1/compounds:
     parameters:
       - $ref: '#/components/parameters/Scenario'
@@ -1279,7 +1297,11 @@ components:
 
     CompoundName:
       type: string
-      enum: [soft, medium, hard]
+      enum: [soft, medium, hard, intermediate, wet, unknown]
+
+    WeatherCondition:
+      type: string
+      enum: [dry, intermediate, wet, mixed]
 
     ScenarioName:
       type: string
@@ -2225,6 +2247,8 @@ components:
         time:
           type: number
           format: float
+        weather:
+          $ref: '#/components/schemas/WeatherCondition'
 
     DriverLapsResponse:
       type: object
@@ -2264,6 +2288,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TrackStatusEntry'
+
+    WeatherEntry:
+      type: object
+      required: [lap, condition]
+      properties:
+        lap:
+          type: integer
+        condition:
+          $ref: '#/components/schemas/WeatherCondition'
+
+    WeatherResponse:
+      type: object
+      required: [scenario, weather]
+      properties:
+        scenario:
+          $ref: '#/components/schemas/ScenarioName'
+        weather:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeatherEntry'
 
     CompoundsResponse:
       type: object
@@ -2476,14 +2520,26 @@ components:
 
     LiveTimingResponse:
       type: object
-      required: [session, timing]
+      required: [session, weather, timing]
       properties:
         session:
           $ref: '#/components/schemas/LiveSession'
+        weather:
+          $ref: '#/components/schemas/LiveWeather'
         timing:
           type: array
           items:
             $ref: '#/components/schemas/LiveTimingRow'
+
+    LiveWeather:
+      type: object
+      required: [lap, condition]
+      properties:
+        lap:
+          type: integer
+          description: Lap of the latest weather-related race-control message; 0 when none has been seen.
+        condition:
+          $ref: '#/components/schemas/WeatherCondition'
 
     LiveEvent:
       type: object

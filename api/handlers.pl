@@ -25,6 +25,7 @@
     handle_compounds/1,
     handle_events/1,
     handle_track_status/1,
+    handle_weather/1,
     handle_lap/2,
     handle_legality_check/1,
     handle_penalty_query/1,
@@ -58,6 +59,7 @@
     compounds_json/1,
     events_json/1,
     track_status_json/1,
+    weather_json/2,
     lap_json/2,
     driver_lap_json/3,
     strategies_json/2,
@@ -87,6 +89,7 @@
 :- use_module(standings_catalogue).
 :- use_module(scenario_context).
 :- use_module('../live/live_timing').
+:- use_module('../live/live_events', []).
 :- use_module('../live/live_championship').
 :- use_module(live_control).
 :- use_module(live_stream).
@@ -232,6 +235,14 @@ handle_track_status(Request) :-
                  ( request_scenario(Request, Scenario),
                    with_scenario(Scenario,
                        ( track_status_json(Json),
+                         reply_json_dict(Json) ))
+                 )).
+
+handle_weather(Request) :-
+    api_endpoint(Request, [get],
+                 ( request_scenario(Request, Scenario),
+                   with_scenario(Scenario,
+                       ( weather_json(Scenario, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -463,7 +474,10 @@ handle_live_timing(Request) :-
     api_endpoint(Request, [get],
                  (   (   live_timing:current_session(Session)
                      ->  live_timing:timing_board(Timing),
+                         live_events:current_weather(WeatherLap, Weather),
                          reply_json_dict(_{session: Session,
+                                           weather: _{lap: WeatherLap,
+                                                      condition: Weather},
                                            timing: Timing})
                      ;   api_error(not_found,
                                   "No live session is available.")

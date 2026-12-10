@@ -115,6 +115,53 @@ test(sprint_driver_laps_ten) :-
     get_dict(lap, Last, 10),
     get_dict(time, Last, 93.0).
 
+test(mixed_driver_laps_include_weather) :-
+    get_json_path('/api/v1/drivers/leclerc/laps?scenario=mixed', 200, Dict),
+    get_dict(laps, Dict, Laps),
+    length(Laps, 15),
+    nth0(0, Laps, First),
+    get_dict(lap, First, 1),
+    get_dict(weather, First, "dry"),
+    nth0(7, Laps, Eighth),
+    get_dict(lap, Eighth, 8),
+    get_dict(weather, Eighth, "wet"),
+    nth0(12, Laps, Thirteenth),
+    get_dict(lap, Thirteenth, 13),
+    get_dict(weather, Thirteenth, "dry").
+
+test(dry_driver_laps_omit_weather) :-
+    get_json_path('/api/v1/drivers/leclerc/laps?scenario=dry', 200, Dict),
+    get_dict(laps, Dict, [First|_]),
+    \+ get_dict(weather, First, _).
+
+test(weather_timeline_mixed) :-
+    get_json_path('/api/v1/weather?scenario=mixed', 200, Dict),
+    get_dict(scenario, Dict, "mixed"),
+    get_dict(weather, Dict, Timeline),
+    length(Timeline, 15),
+    nth0(0, Timeline, First),
+    get_dict(lap, First, 1),
+    get_dict(condition, First, "dry"),
+    nth0(7, Timeline, Eighth),
+    get_dict(lap, Eighth, 8),
+    get_dict(condition, Eighth, "wet"),
+    nth0(12, Timeline, Thirteenth),
+    get_dict(lap, Thirteenth, 13),
+    get_dict(condition, Thirteenth, "dry").
+
+test(weather_timeline_defaults_dry) :-
+    get_json_path('/api/v1/weather', 200, Dict),
+    get_dict(scenario, Dict, "dry"),
+    get_dict(weather, Dict, Timeline),
+    length(Timeline, 15),
+    forall(member(Entry, Timeline),
+           get_dict(condition, Entry, "dry")).
+
+test(weather_unknown_scenario_422) :-
+    get_json_path('/api/v1/weather?scenario=unknown', 422, Dict),
+    get_dict(error, Dict, Error),
+    get_dict(code, Error, "VALIDATION_ERROR").
+
 test(sprint_strategy_uses_ten_laps) :-
     post_json('/api/v1/strategy/evaluate',
               _{strategy: ["soft", "hard"]},

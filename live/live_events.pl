@@ -8,9 +8,11 @@
 
 :- module(live_events, [
     event/4,
-    track_status/2
+    track_status/2,
+    current_weather/2
 ]).
 
+:- use_module(library(lists), [member/2]).
 :- use_module(live_db).
 :- use_module(live_names).
 
@@ -75,6 +77,48 @@ turn_details(Sector, Details) :-
     !,
     format(atom(Details), 'turn_~w', [Sector]).
 turn_details(_, unknown).
+
+%% current_weather(-Lap, -Condition) is det.
+%
+%  Latest weather-related race-control message in the session. The
+%  message vocabulary is intentionally conservative; when no weather
+%  message exists the session defaults to dry.
+%
+current_weather(Lap, Condition) :-
+    with_connection(current_weather_db(Lap, Condition)).
+
+current_weather_db(Lap, Condition) :-
+    live_db:latest_session_key(SessionKey),
+    format(atom(Sql),
+           "SELECT lap_number, message FROM event WHERE session_key = ~w AND lap_number IS NOT NULL AND message IS NOT NULL ORDER BY lap_number DESC, rowid DESC",
+           [SessionKey]),
+    (   live_db:query(Sql, row(Lap0, Message)),
+        weather_condition(Message, Condition0)
+    ->  Lap = Lap0,
+        Condition = Condition0
+    ;   Lap = 0,
+        Condition = dry
+    ).
+
+weather_condition(Message, dry) :-
+    message_contains_any(Message,
+                         ['TRACK SURFACE: DRY', 'TRACK DRY', 'TRACK IS DRY',
+                          'DRYING']),
+    !.
+weather_condition(Message, wet) :-
+    message_contains_any(Message,
+                         ['TRACK SURFACE: WET', 'TRACK WET', 'WET TRACK',
+                          'TRACK IS WET', 'RAIN']),
+    !.
+weather_condition(Message, intermediate) :-
+    message_contains_any(Message,
+                         ['TRACK SURFACE: DAMP', 'TRACK DAMP', 'DAMP',
+                          'INTERMEDIATE']).
+
+message_contains_any(Message, Needles) :-
+    member(Needle, Needles),
+    message_contains(Message, Needle),
+    !.
 
 message_contains(Value, Needle) :-
     live_names:text_atom(Value, Atom),
