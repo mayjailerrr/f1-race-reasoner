@@ -1,4 +1,4 @@
-import { CloudRain, Sun, Zap } from 'lucide-react'
+import { CloudRain, CloudSun, Sun, Zap } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { SCENARIO_LABELS, type Scenario } from '@/shared/scenario'
@@ -15,6 +15,10 @@ const SCENARIO_META = {
   sprint: {
     Icon: Zap,
     iconClassName: 'text-fuchsia-600 dark:text-fuchsia-400',
+  },
+  mixed: {
+    Icon: CloudSun,
+    iconClassName: 'text-teal-600 dark:text-teal-400',
   },
 } satisfies Record<Scenario, { Icon: typeof Sun; iconClassName: string }>
 

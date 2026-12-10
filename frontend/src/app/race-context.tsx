@@ -72,7 +72,12 @@ function readStoredRace(): StoredRace {
 
 function initialSelection(searchParams: URLSearchParams): RaceSelection {
   const stored = readStoredRace()
-  const scenario = isScenario(stored.scenario) ? stored.scenario : DEFAULT_SCENARIO
+  const urlScenario = searchParams.get('scenario')
+  const scenario = isScenario(urlScenario)
+    ? urlScenario
+    : isScenario(stored.scenario)
+      ? stored.scenario
+      : DEFAULT_SCENARIO
   const urlSeason = parsePositiveInt(searchParams.get('season'))
   const urlRound = parsePositiveInt(searchParams.get('round'))
 
@@ -151,10 +156,27 @@ export function RaceProvider({ children }: PropsWithChildren) {
   }, [searchParams])
 
   useEffect(() => {
+    const urlScenario = searchParams.get('scenario')
+
+    if (!isScenario(urlScenario)) {
+      return
+    }
+
+    setSelection((current) =>
+      current.scenario === urlScenario ? current : { ...current, scenario: urlScenario },
+    )
+  }, [searchParams])
+
+  useEffect(() => {
     const urlSeason = parsePositiveInt(searchParams.get('season'))
     const urlRound = parsePositiveInt(searchParams.get('round'))
 
-    if (urlSeason === selection.season && urlRound === selection.round) {
+    if (
+      urlSeason === selection.season &&
+      urlRound === selection.round &&
+      searchParams.get('scenario') ===
+        (selection.scenario === DEFAULT_SCENARIO ? null : selection.scenario)
+    ) {
       return
     }
 
@@ -174,11 +196,17 @@ export function RaceProvider({ children }: PropsWithChildren) {
           next.set('round', String(selection.round))
         }
 
+        if (selection.scenario === DEFAULT_SCENARIO) {
+          next.delete('scenario')
+        } else {
+          next.set('scenario', selection.scenario)
+        }
+
         return next
       },
       { replace: true },
     )
-  }, [searchParams, selection.round, selection.season, setSearchParams])
+  }, [searchParams, selection.round, selection.scenario, selection.season, setSearchParams])
 
   useEffect(() => {
     persistSelection(selection)

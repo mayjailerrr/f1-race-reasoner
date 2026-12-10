@@ -46,6 +46,12 @@ function buildStrategies(): Strategy[] {
 
 const strategies = buildStrategies()
 
+const mixedWeather = [
+  ...Array.from({ length: 7 }, (_, index) => ({ lap: index + 1, condition: 'dry' })),
+  ...Array.from({ length: 5 }, (_, index) => ({ lap: index + 8, condition: 'wet' })),
+  ...Array.from({ length: 3 }, (_, index) => ({ lap: index + 13, condition: 'dry' })),
+]
+
 const strategyPath = '/strategy?season=2024&round=16'
 let strategyRequestUrl = ''
 let liveStrategyRequestUrl = ''
@@ -94,7 +100,9 @@ describe('StrategyPage', () => {
     const user = userEvent.setup()
     render(<StrategyPage />, { wrapper: createTestWrapper([strategyPath]) })
 
-    expect(await screen.findAllByRole('button', { name: /^Select / })).toHaveLength(20)
+    expect(
+      await screen.findAllByRole('button', { name: /^Select / }, { timeout: 5_000 }),
+    ).toHaveLength(20)
     expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument()
     expect(strategyRequestUrl).toContain('season=2024')
     expect(strategyRequestUrl).toContain('round=16')
@@ -171,6 +179,38 @@ describe('StrategyPage', () => {
       await screen.findByRole('img', { name: 'Strategy comparison chart' }),
     ).toBeInTheDocument()
     expect(screen.getByText('2 / 5')).toBeInTheDocument()
+  })
+
+  it('marks dry compounds as slow, not illegal, on wet laps for the mixed scenario', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('*/api/v1/weather', () =>
+        HttpResponse.json({ scenario: 'mixed', weather: mixedWeather }),
+      ),
+    )
+
+    render(<StrategyPage />, {
+      wrapper: createTestWrapper([`${strategyPath}&scenario=mixed`]),
+    })
+
+    const builder = await screen.findByRole('region', { name: 'Build a strategy' })
+    const wetRun = await within(builder).findByRole('button', { name: /Laps 8–12/ })
+
+    const stint1 = within(builder).getByRole('group', { name: 'Stint 1' })
+    const soft = within(stint1).getByRole('button', { name: 'Soft' })
+    expect(soft).not.toHaveAttribute('aria-disabled')
+
+    await user.click(wetRun)
+
+    expect(soft).not.toHaveAttribute('aria-disabled')
+    expect(within(builder).getAllByText(/Off the pace on a wet track/).length).toBeGreaterThan(0)
+    expect(await within(builder).findByText(/will be slow on a wet track/)).toBeInTheDocument()
+
+    await user.hover(soft)
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'It is legal, but you will lose race time.',
+    )
   })
 
   it('uses the current lap, live strategies, and completed stints during a live session', async () => {

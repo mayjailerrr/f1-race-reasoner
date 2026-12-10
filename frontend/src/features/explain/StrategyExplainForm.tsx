@@ -1,54 +1,27 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, GitBranch, LoaderCircle } from 'lucide-react'
-import { forwardRef } from 'react'
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
+import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 
+import { useScenario } from '@/app/use-scenario'
 import { useDrivers } from '@/features/race'
+import { useWeatherTimeline } from '@/shared/api/weather'
+import { Input } from '@/shared/components/ui/input'
 import { DriverAvatar } from '@/shared/f1/DriverAvatar'
 import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
+import { CompoundPicker, WeatherBadge, WeatherTimeline, conditionAtLap } from '@/shared/f1'
 import { cn } from '@/shared/lib/utils'
 import { driverName } from './format'
 import {
   explainStrategyFormSchema,
-  type Compound,
   type ExplainStrategyFormInput,
   type ExplainStrategyFormValues,
 } from './hooks'
 
 const selectClassName =
   'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
-
-const COMPOUNDS: Array<{ value: Compound; label: string }> = [
-  { value: 'soft', label: 'Soft' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'hard', label: 'Hard' },
-]
-
-const CompoundSelect = forwardRef<
-  HTMLSelectElement,
-  {
-    id: string
-    label: string
-    optional?: boolean
-    disabled: boolean
-  } & UseFormRegisterReturn
->(function CompoundSelect({ id, label, optional = false, disabled, ...props }, ref) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <select ref={ref} id={id} className={cn(selectClassName)} disabled={disabled} {...props}>
-        {optional ? <option value="">No third stint</option> : null}
-        {COMPOUNDS.map((compound) => (
-          <option key={compound.value} value={compound.value}>
-            {compound.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-})
 
 export function StrategyExplainForm({
   season,
@@ -64,7 +37,14 @@ export function StrategyExplainForm({
   const driversQuery = useDrivers(season, round)
   const roster = useSeasonRoster(season)
   const drivers = driversQuery.data?.drivers ?? []
+  const { scenario } = useScenario()
+  const weatherQuery = useWeatherTimeline(scenario)
+  const weatherEntries = weatherQuery.data?.weather ?? []
+  const [weatherLap, setWeatherLap] = useState(1)
+  const condition = conditionAtLap(weatherEntries, weatherLap)
+  const totalLaps = weatherEntries.reduce((max, entry) => Math.max(max, entry.lap), 0) || 15
   const {
+    control,
     register,
     handleSubmit,
     watch,
@@ -79,6 +59,17 @@ export function StrategyExplainForm({
     },
   })
   const selectedDriver = watch('driver')
+
+  function handleWeatherLapChange(value: string) {
+    const parsed = Number(value)
+
+    if (!Number.isInteger(parsed) || parsed < 1) {
+      setWeatherLap(1)
+      return
+    }
+
+    setWeatherLap(Math.min(parsed, Math.max(totalLaps, 1)))
+  }
 
   const selectDisabled =
     driversQuery.isPending || driversQuery.isError || drivers.length === 0 || isSubmitting
@@ -168,27 +159,77 @@ export function StrategyExplainForm({
           ) : null}
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex w-28 flex-col gap-2">
+              <Label htmlFor="strategy-weather-lap">Conditions at lap</Label>
+              <Input
+                id="strategy-weather-lap"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={Math.max(totalLaps, 1)}
+                step={1}
+                value={String(weatherLap)}
+                onChange={(event) => handleWeatherLapChange(event.target.value)}
+              />
+            </div>
+            <WeatherBadge condition={condition} />
+            <p className="text-xs text-muted-foreground">
+              Off-family compounds are legal but lose time; warnings show the cost.
+            </p>
+          </div>
+          <WeatherTimeline
+            entries={weatherEntries}
+            totalLaps={totalLaps}
+            activeLap={weatherLap}
+            onSelectLap={setWeatherLap}
+            label="Weather timeline for the strategy"
+          />
+        </div>
+
+        <fieldset className="flex flex-col gap-3">
           <legend className="text-sm font-medium">Stints</legend>
           <div className="grid gap-3 sm:grid-cols-3">
-            <CompoundSelect
-              id="strategy-stint-1"
-              label="Stint 1"
-              disabled={selectDisabled}
-              {...register('stint1')}
+            <Controller
+              control={control}
+              name="stint1"
+              render={({ field }) => (
+                <CompoundPicker
+                  id="strategy-stint-1"
+                  label="Stint 1"
+                  value={field.value}
+                  condition={condition}
+                  onChange={field.onChange}
+                />
+              )}
             />
-            <CompoundSelect
-              id="strategy-stint-2"
-              label="Stint 2"
-              disabled={selectDisabled}
-              {...register('stint2')}
+            <Controller
+              control={control}
+              name="stint2"
+              render={({ field }) => (
+                <CompoundPicker
+                  id="strategy-stint-2"
+                  label="Stint 2"
+                  value={field.value}
+                  condition={condition}
+                  onChange={field.onChange}
+                />
+              )}
             />
-            <CompoundSelect
-              id="strategy-stint-3"
-              label="Stint 3"
-              optional
-              disabled={selectDisabled}
-              {...register('stint3')}
+            <Controller
+              control={control}
+              name="stint3"
+              render={({ field }) => (
+                <CompoundPicker
+                  id="strategy-stint-3"
+                  label="Stint 3 (optional)"
+                  value={field.value ?? ''}
+                  condition={condition}
+                  onChange={field.onChange}
+                  allowEmpty
+                />
+              )}
             />
           </div>
           {strategyError ? (

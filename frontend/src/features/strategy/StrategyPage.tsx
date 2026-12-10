@@ -16,6 +16,7 @@ import { useScenario } from '@/app/use-scenario'
 import { useLiveSession } from '@/features/live/hooks'
 import { useDriver, useDrivers, type Stint } from '@/features/race'
 import { formatStintRange } from '@/features/race/format'
+import { useWeatherTimeline } from '@/shared/api/weather'
 import { DriverCard, TyreBadge } from '@/shared/components/f1'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
 import { Button } from '@/shared/components/ui/button'
@@ -25,6 +26,7 @@ import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 import { BestStrategyPanel } from './BestStrategyPanel'
 import { CompoundChips } from './CompoundChips'
+import { StrategyBuilder } from './StrategyBuilder'
 import { StrategyComparisonChart, type ComparisonStrategy } from './StrategyComparisonChart'
 import { StrategyTable } from './StrategyTable'
 import { formatRaceTime, strategyKey, strategyLabel } from './format'
@@ -278,6 +280,9 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Strategy | null>(null)
   const [comparison, setComparison] = useState<ComparisonStrategy[]>([])
+  const weatherQuery = useWeatherTimeline(scenario, { enabled: !liveMode })
+  const weatherEntries = weatherQuery.data?.weather ?? []
+  const weatherLaps = weatherEntries.reduce((max, entry) => Math.max(max, entry.lap), 0)
   const evaluate = useEvaluateStrategy(season, round, liveMode ? 'live' : undefined)
   const offlineStrategiesQuery = useLegalStrategies(driverId, page, PAGE_SIZE, season, round, {
     enabled: liveResolved && !liveMode,
@@ -459,6 +464,14 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
             liveLap={liveLap}
             enabled={liveResolved}
           />
+
+          {!liveMode ? (
+            <StrategyBuilder
+              timeline={weatherEntries}
+              totalLaps={weatherLaps || 15}
+              isLoading={weatherQuery.isPending}
+            />
+          ) : null}
 
           <StrategyTable
             strategies={strategiesQuery.data?.strategies ?? []}

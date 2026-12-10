@@ -25,7 +25,7 @@ export const explainDriverLapFormSchema = z.object({
 
 export const explainPenaltyFormSchema = explainDriverLapFormSchema
 
-const compoundSchema = z.enum(['soft', 'medium', 'hard'])
+const compoundSchema = z.enum(['soft', 'medium', 'hard', 'intermediate', 'wet'])
 
 export const explainStrategyFormSchema = z
   .object({

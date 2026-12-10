@@ -5,7 +5,7 @@ import { useScenario } from '@/app/use-scenario'
 import { fetchJson, type ApiScenario } from '@/shared/api/client'
 import type { Scenario } from '@/shared/scenario'
 
-const compoundSchema = z.enum(['soft', 'medium', 'hard'])
+const compoundSchema = z.enum(['soft', 'medium', 'hard', 'intermediate', 'wet'])
 
 const strategySchema = z.object({
   strategy: z.array(compoundSchema).min(1).max(3),

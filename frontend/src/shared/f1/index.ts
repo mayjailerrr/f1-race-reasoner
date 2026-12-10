@@ -20,7 +20,24 @@ export {
   type CompoundId,
   type CompoundTheme,
 } from './compounds'
+export { CompoundPicker } from './CompoundPicker'
 export { countryFlag, nationalityCode } from './countries'
+export { WeatherBadge } from './WeatherBadge'
+export { WeatherTimeline } from './WeatherTimeline'
+export {
+  ALL_COMPOUNDS,
+  WEATHER_DESCRIPTIONS,
+  WEATHER_LABELS,
+  compoundOffFamilyLoss,
+  compoundWeatherWarning,
+  conditionAtLap,
+  groupWeatherRuns,
+  normalizeWeatherCondition,
+  weatherConditionFromMessage,
+  type WeatherCondition,
+  type WeatherRun,
+  type WeatherTimelineEntry,
+} from './weather'
 export { DriverAvatar, type DriverAvatarProps, type DriverAvatarSize } from './DriverAvatar'
 export {
   driverFullName,

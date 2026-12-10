@@ -19,6 +19,12 @@ const strategies = [
   { strategy: ['medium', 'hard'], pitStops: 1, totalTime: 1473.5 },
 ]
 
+const mixedWeather = [
+  ...Array.from({ length: 7 }, (_, index) => ({ lap: index + 1, condition: 'dry' })),
+  ...Array.from({ length: 5 }, (_, index) => ({ lap: index + 8, condition: 'wet' })),
+  ...Array.from({ length: 3 }, (_, index) => ({ lap: index + 13, condition: 'dry' })),
+]
+
 const legalityProof = {
   goal: 'fully_legal_lap(leclerc,1)',
   kind: 'rule',
@@ -113,6 +119,16 @@ const pages = [
     ready: () => screen.findByRole('button', { name: 'Select Soft → Medium' }),
   },
   {
+    name: 'race mixed weather',
+    path: '/race?season=2024&round=16&scenario=mixed',
+    ready: () => screen.findByText('Laps 8–12'),
+  },
+  {
+    name: 'strategy mixed weather',
+    path: '/strategy?season=2024&round=16&scenario=mixed',
+    ready: () => screen.findByRole('button', { name: /Laps 8–12/ }),
+  },
+  {
     name: 'explain',
     path: '/explain?season=2024&round=16',
     ready: () => screen.findByRole('option', { name: 'Leclerc' }),
@@ -154,6 +170,19 @@ describe('page accessibility', { timeout: 15_000 }, () => {
       ),
       http.get('*/api/v1/calendar/2024', () => HttpResponse.json(seasonCalendarResponse)),
       http.get('*/api/v1/standings/drivers', () => HttpResponse.json(driverStandingsResponse)),
+      http.get('*/api/v1/weather', ({ request }) => {
+        const scenario = new URL(request.url).searchParams.get('scenario') ?? 'dry'
+        const condition = scenario === 'wet' ? 'wet' : 'dry'
+        const weather =
+          scenario === 'mixed'
+            ? mixedWeather
+            : Array.from({ length: 15 }, (_, index) => ({
+                lap: index + 1,
+                condition,
+              }))
+
+        return HttpResponse.json({ scenario, weather })
+      }),
     )
   })
 

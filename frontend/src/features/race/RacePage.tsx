@@ -3,10 +3,64 @@ import { useSearchParams } from 'react-router-dom'
 
 import { useRace } from '@/app/race-context'
 import { useCurrentLiveSession } from '@/features/live/hooks'
+import type { ApiScenario } from '@/shared/api/client'
+import { useWeatherTimeline } from '@/shared/api/weather'
 import { ScenarioBadge } from '@/shared/components/scenario-badge'
+import { Skeleton } from '@/shared/components/ui/skeleton'
+import { WeatherBadge, WeatherTimeline, conditionAtLap } from '@/shared/f1'
 import { DriverDetail } from './DriverDetail'
 import { DriverList } from './DriverList'
 import { LapChartPanel } from './LapChartPanel'
+
+function RaceWeatherPanel({ scenario }: { scenario: ApiScenario }) {
+  const weatherQuery = useWeatherTimeline(scenario)
+  const entries = weatherQuery.data?.weather ?? []
+  const totalLaps = entries.reduce((max, entry) => Math.max(max, entry.lap), 0)
+
+  if (weatherQuery.isPending) {
+    return (
+      <section
+        aria-label="Weather timeline"
+        aria-busy="true"
+        className="rounded-xl border bg-card p-5 sm:p-6"
+      >
+        <h2 className="font-semibold tracking-tight">Weather timeline</h2>
+        <div className="mt-4 flex gap-2">
+          <Skeleton className="h-14 flex-1" />
+          <Skeleton className="h-14 flex-1" />
+          <Skeleton className="h-14 flex-1" />
+        </div>
+      </section>
+    )
+  }
+
+  if (entries.length === 0) {
+    return null
+  }
+
+  return (
+    <section
+      aria-labelledby="race-weather-heading"
+      className="rounded-xl border bg-card p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="race-weather-heading" className="font-semibold tracking-tight">
+            Weather timeline
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Track conditions by lap for the selected scenario.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-mono">Lap 1</span>
+          <WeatherBadge condition={conditionAtLap(entries, 1)} size="sm" />
+        </div>
+      </div>
+      <WeatherTimeline entries={entries} totalLaps={totalLaps} className="mt-4" />
+    </section>
+  )
+}
 
 function RacePageContent({ season, round }: { season: number; round: number }) {
   const [searchParams] = useSearchParams()
@@ -15,6 +69,7 @@ function RacePageContent({ season, round }: { season: number; round: number }) {
   const liveSessionQuery = useCurrentLiveSession(season, round)
   const replaySession = liveSessionQuery.data?.source === 'replay' ? liveSessionQuery.data : null
   const scenarioOverride = replaySession ? 'live' : undefined
+  const activeScenario = scenarioOverride ?? scenario
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
@@ -47,6 +102,7 @@ function RacePageContent({ season, round }: { season: number; round: number }) {
         </p>
       </header>
 
+      <RaceWeatherPanel scenario={activeScenario} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
         <DriverList
           season={season}

@@ -64,6 +64,18 @@ beforeEach(() => {
       }),
     ),
     http.get('*/api/v1/races/:year/:round', () => HttpResponse.json(raceDetailResponse)),
+    http.get('*/api/v1/weather', ({ request }) => {
+      const scenario = new URL(request.url).searchParams.get('scenario') ?? 'dry'
+      const condition = scenario === 'wet' ? 'wet' : 'dry'
+
+      return HttpResponse.json({
+        scenario,
+        weather: Array.from({ length: 15 }, (_, index) => ({
+          lap: index + 1,
+          condition,
+        })),
+      })
+    }),
     http.get('*/api/v1/live/sessions/current', () =>
       HttpResponse.json(
         {

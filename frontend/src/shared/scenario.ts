@@ -1,4 +1,4 @@
-export const SCENARIOS = ['dry', 'wet', 'sprint'] as const
+export const SCENARIOS = ['dry', 'wet', 'sprint', 'mixed'] as const
 
 export type Scenario = (typeof SCENARIOS)[number]
 
@@ -10,6 +10,7 @@ export const SCENARIO_LABELS: Record<Scenario, string> = {
   dry: 'Dry',
   wet: 'Wet',
   sprint: 'Sprint',
+  mixed: 'Mixed',
 }
 
 export const SCENARIO_OPTIONS: ReadonlyArray<{ value: Scenario; label: string }> = SCENARIOS.map(

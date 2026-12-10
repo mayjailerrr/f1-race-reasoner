@@ -3,20 +3,73 @@ import { useMemo } from 'react'
 
 import { useRace } from '@/app/race-context'
 import { CircuitMap } from '@/shared/components/f1'
+import {
+  WeatherBadge,
+  WeatherTimeline,
+  conditionAtLap,
+  type WeatherCondition,
+  type WeatherTimelineEntry,
+} from '@/shared/f1'
 import { RaceControlPanel } from './RaceControlPanel'
 import { ReplayControls } from './ReplayControls'
 import { SessionHeader } from './SessionHeader'
 import { TimingBoard } from './TimingBoard'
-import { useReplayControl } from './hooks'
+import { useLiveSession, useReplayControl } from './hooks'
 import { sortTimingRows, useLiveStream } from './useLiveStream'
+import { buildLiveWeatherTimeline } from './weather'
+
+function LiveWeatherPanel({
+  entries,
+  currentLap,
+  currentCondition,
+}: {
+  entries: ReadonlyArray<WeatherTimelineEntry>
+  currentLap: number | null
+  currentCondition: WeatherCondition | null
+}) {
+  const condition = currentCondition ?? conditionAtLap(entries, currentLap ?? 1)
+
+  return (
+    <section
+      aria-labelledby="live-weather-heading"
+      className="rounded-xl border bg-card p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="live-weather-heading" className="font-semibold tracking-tight">
+            Track weather
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Live condition plus every weather change reported on race control.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-mono">Lap {currentLap ?? '—'}</span>
+          <WeatherBadge condition={condition} size="sm" />
+        </div>
+      </div>
+      <WeatherTimeline
+        entries={entries}
+        totalLaps={currentLap ?? undefined}
+        activeLap={currentLap}
+        className="mt-4"
+      />
+    </section>
+  )
+}
 
 function LivePageContent({ season, round }: { season: number; round: number }) {
   const { connection, session, timing, events, penalties, error, reconnect } = useLiveStream(
     season,
     round,
   )
+  const liveInfo = useLiveSession(season, round)
   const replayControl = useReplayControl()
   const replayPaused = replayControl.data?.state === 'paused'
+  const weatherTimeline = useMemo(
+    () => buildLiveWeatherTimeline(events, liveInfo.weather, liveInfo.currentLap),
+    [events, liveInfo.currentLap, liveInfo.weather],
+  )
   const circuitDrivers = useMemo(() => {
     const sortedRows = sortTimingRows(timing)
 
@@ -56,6 +109,12 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
         connection={connection}
         error={error}
         onReconnect={reconnect}
+      />
+
+      <LiveWeatherPanel
+        entries={weatherTimeline}
+        currentLap={liveInfo.currentLap}
+        currentCondition={liveInfo.weather?.condition ?? null}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start">

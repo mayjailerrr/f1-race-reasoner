@@ -118,6 +118,12 @@ const strategyProof = {
   ],
 }
 
+const mixedWeather = [
+  ...Array.from({ length: 7 }, (_, index) => ({ lap: index + 1, condition: 'dry' })),
+  ...Array.from({ length: 5 }, (_, index) => ({ lap: index + 8, condition: 'wet' })),
+  ...Array.from({ length: 3 }, (_, index) => ({ lap: index + 13, condition: 'dry' })),
+]
+
 function renderPage(initialPath = '/explain') {
   const path = `${initialPath}${initialPath.includes('?') ? '&' : '?'}season=2024&round=16`
   return render(<ExplainPage />, { wrapper: createTestWrapper([path]) })
@@ -289,6 +295,33 @@ describe('ExplainPage', () => {
     const tree = await within(panel).findByRole('tree', { name: 'Strategy proof tree' })
     expect(within(tree).getAllByText(/legal_strategy\(leclerc/).length).toBeGreaterThan(0)
     expect(within(panel).getByText(/strategy_time\/3/)).toBeInTheDocument()
+  })
+
+  it('warns about dry compounds on wet laps in the strategy explainer', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get('*/api/v1/weather', () =>
+        HttpResponse.json({ scenario: 'mixed', weather: mixedWeather }),
+      ),
+    )
+    renderPage('/explain?scenario=mixed')
+
+    await user.click(screen.getByRole('tab', { name: 'Strategy' }))
+    const panel = await screen.findByRole('tabpanel')
+    const lapInput = within(panel).getByLabelText('Conditions at lap')
+
+    await user.tripleClick(lapInput)
+    await user.keyboard('8')
+
+    const stint1 = within(panel).getByRole('group', { name: 'Stint 1' })
+    const soft = within(stint1).getByRole('button', { name: 'Soft' })
+    expect(soft).not.toHaveAttribute('aria-disabled')
+
+    await user.hover(soft)
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Soft is about 10 s/lap slower on a wet track.',
+    )
   })
 
   it('shows the not-explainable reason for opaque strategy helpers', async () => {

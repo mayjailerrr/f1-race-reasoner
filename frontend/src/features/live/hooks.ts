@@ -9,6 +9,7 @@ import {
   type ProofTreeNode,
 } from '@/features/explain/proofNode'
 import { ApiError, fetchJson } from '@/shared/api/client'
+import { normalizeWeatherCondition } from '@/shared/f1/weather'
 import {
   sessionSchema,
   timingRowSchema,
@@ -53,10 +54,18 @@ export function useCurrentLiveSession(season: number, round: number) {
   })
 }
 
+const liveWeatherSchema = z.object({
+  lap: z.number().int().nonnegative(),
+  condition: z.string().transform(normalizeWeatherCondition),
+})
+
 const liveTimingSchema = z.object({
   session: sessionSchema,
+  weather: liveWeatherSchema.optional(),
   timing: z.array(timingRowSchema),
 })
+
+export type LiveWeather = z.infer<typeof liveWeatherSchema>
 
 const EMPTY_TIMING: LiveTimingRow[] = []
 
@@ -95,6 +104,7 @@ export function useLiveSession(season: number, round: number) {
     sessionQuery,
     timing: timing ?? EMPTY_TIMING,
     timingQuery,
+    weather: timingQuery.data?.weather ?? null,
     currentLap,
     isLive,
     isResolved: !sessionQuery.isPending,

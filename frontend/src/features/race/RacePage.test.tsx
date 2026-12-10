@@ -36,6 +36,12 @@ const replayDrivers = [
   { driver: 'piastri', team: 'mclaren', totalTime: 544 },
 ]
 
+const mixedWeather = [
+  ...Array.from({ length: 7 }, (_, index) => ({ lap: index + 1, condition: 'dry' })),
+  ...Array.from({ length: 5 }, (_, index) => ({ lap: index + 8, condition: 'wet' })),
+  ...Array.from({ length: 3 }, (_, index) => ({ lap: index + 13, condition: 'dry' })),
+]
+
 function replayDriverDetail(driver: string, team: string, totalTime: number) {
   return {
     driver,
@@ -96,6 +102,24 @@ describe('RacePage', () => {
     expect(await screen.findByText('Sprint scenario')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: /Sprint Driver/ })).toBeInTheDocument()
     expect(requestedScenarios).toContain('sprint')
+  })
+
+  it('shows the mixed weather timeline with the change at lap 8', async () => {
+    server.use(
+      http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })),
+      http.get('*/api/v1/weather', () =>
+        HttpResponse.json({ scenario: 'mixed', weather: mixedWeather }),
+      ),
+    )
+
+    render(<RacePage />, {
+      wrapper: createTestWrapper(['/?season=2024&round=16&scenario=mixed']),
+    })
+
+    expect(await screen.findByText('Mixed scenario')).toBeInTheDocument()
+    expect(await screen.findByText('Laps 8–12')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Weather timeline' })).toBeInTheDocument()
+    expect(screen.getAllByText('Wet').length).toBeGreaterThan(0)
   })
 
   it('shows a skeleton while loading', async () => {

@@ -2,6 +2,8 @@ const COMPOUND_LABELS: Record<string, string> = {
   soft: 'Soft',
   medium: 'Medium',
   hard: 'Hard',
+  intermediate: 'Intermediate',
+  wet: 'Wet',
 }
 
 const PENALTY_LABELS: Record<string, string> = {
