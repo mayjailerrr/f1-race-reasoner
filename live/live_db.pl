@@ -19,6 +19,14 @@
 :- catch(use_module(library(prosqlite)), _, true).
 
 :- dynamic connection/1.
+:- thread_local db_section/0.
+
+%  prosqlite keeps one connection per file for the whole process, and an
+%  HTTP worker thread can otherwise drive that handle while another thread
+%  is inside it, which crashes the C layer. Every open/query/close cycle is
+%  therefore serialised; nested calls in the same thread reuse the cycle
+%  already in progress through db_section/0.
+:- mutex_create(live_db_mutex).
 
 :- meta_predicate with_connection(0).
 
@@ -38,9 +46,9 @@ db_path(Path) :-
 
 %% connect(+Path) is det.
 %
-%  Open Path as the shared live connection. An existing connection is
-%  closed first. The extension is not rewritten, so cache.db stays
-%  cache.db. The connection is intentionally not closed by this predicate.
+%  Open Path as the live connection. An existing connection is closed
+%  first. The extension is not rewritten, so cache.db stays cache.db.
+%  The connection is intentionally not closed by this predicate.
 %
 connect(Path) :-
     disconnect,
@@ -50,7 +58,7 @@ connect(Path) :-
 
 %% disconnect is det.
 %
-%  Close the shared connection if one is open. Safe to call repeatedly.
+%  Close the live connection if one is open. Safe to call repeatedly.
 %
 disconnect :-
     (   connection(_)
@@ -61,11 +69,26 @@ disconnect :-
 
 %% with_connection(:Goal) is semidet.
 %
-%  Run Goal with the shared connection open. If no connection exists,
-%  open the configured cache and close it again after Goal. A missing
-%  file fails instead of creating an empty database.
+%  Run Goal with the live connection open. If none exists, open the
+%  configured cache and close it again after Goal. A missing file fails
+%  instead of creating an empty database. Nested calls reuse the
+%  connection opened by the outermost call in the same thread. The goal
+%  keeps the lock across backtracking, so nondeterministic queries remain
+%  complete.
 %
 with_connection(Goal) :-
+    (   db_section
+    ->  call(Goal)
+    ;   setup_call_cleanup(
+            ( mutex_lock(live_db_mutex), assertz(db_section) ),
+            with_connection_locked(Goal),
+            ( retractall(db_section), mutex_unlock(live_db_mutex) )
+        )
+    ).
+
+%% The connection check happens inside the lock, so it cannot race with
+%% another thread that is closing the same shared handle.
+with_connection_locked(Goal) :-
     (   connection(_)
     ->  call(Goal)
     ;   open_configured_connection,

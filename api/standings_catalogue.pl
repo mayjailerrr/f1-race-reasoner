@@ -12,6 +12,7 @@
 ]).
 
 :- use_module(library(apply)).
+:- use_module(library(lists), [numlist/3]).
 :- use_module(library(thread)).
 :- use_module(errors).
 :- use_module(season_catalogue).
@@ -124,16 +125,17 @@ drivers_from_list(List, Year, Round, DriverPodiums, Json) :-
     ;   api_error(internal_error,
                   "Jolpica-F1 returned an incomplete driver standings response.")
     ),
-    maplist(driver_standing(DriverPodiums), Entries, Standings),
+    length(Entries, EntryCount),
+    numlist(1, EntryCount, FallbackPositions),
+    maplist(driver_standing(DriverPodiums), Entries, FallbackPositions, Standings),
     Json = _{ season: Year,
               round: Round,
               type: driver,
               standings: Standings
             }.
 
-driver_standing(DriverPodiums, Raw, Standing) :-
-    upstream_field(position, Raw, RawPosition),
-    int_value(RawPosition, Position),
+driver_standing(DriverPodiums, Raw, FallbackPosition, Standing) :-
+    position_value(Raw, FallbackPosition, Position),
     upstream_field(points, Raw, RawPoints),
     number_value(RawPoints, Points),
     upstream_field(wins, Raw, RawWins),
@@ -186,16 +188,17 @@ constructors_from_list(List, Year, Round, ConstructorPodiums, Json) :-
             "Jolpica-F1 returned an incomplete constructor standings response."
         )
     ),
-    maplist(constructor_standing(ConstructorPodiums), Entries, Standings),
+    length(Entries, EntryCount),
+    numlist(1, EntryCount, FallbackPositions),
+    maplist(constructor_standing(ConstructorPodiums), Entries, FallbackPositions, Standings),
     Json = _{ season: Year,
               round: Round,
               type: constructor,
               standings: Standings
             }.
 
-constructor_standing(ConstructorPodiums, Raw, Standing) :-
-    upstream_field(position, Raw, RawPosition),
-    int_value(RawPosition, Position),
+constructor_standing(ConstructorPodiums, Raw, FallbackPosition, Standing) :-
+    position_value(Raw, FallbackPosition, Position),
     upstream_field(points, Raw, RawPoints),
     number_value(RawPoints, Points),
     upstream_field(wins, Raw, RawWins),
@@ -226,6 +229,18 @@ podium_count(Podiums, Key, Count) :-
 %% ---------------------------------------------------------------------
 %% Upstream value helpers
 %% ---------------------------------------------------------------------
+
+%% position_value(+Raw, +FallbackPosition, -Position) is det.
+%
+%  Ergast omits 'position' (and reports positionText "-") for drivers
+%  that are still unranked, which happens early in a season when several
+%  drivers share zero points. The response contract always carries an
+%  integer position, so such entries take their place in the list order.
+position_value(Raw, FallbackPosition, Position) :-
+    (   get_dict(position, Raw, RawPosition)
+    ->  int_value(RawPosition, Position)
+    ;   Position = FallbackPosition
+    ).
 
 upstream_field(Key, Dict, Value) :-
     (   get_dict(Key, Dict, Value)

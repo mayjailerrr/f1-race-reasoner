@@ -9,6 +9,7 @@ services:
       PORT: 8080
       FRONTEND_ORIGIN: ${REPLAY_FRONTEND_ORIGIN:-http://localhost:13000}
       INGESTER_DB_PATH: /data/replay.db
+      JOLPICA_FIXTURE_DIR: ${JOLPICA_FIXTURE_DIR-/app/api/fixtures/jolpica}
     ports:
       - "${REPLAY_BACKEND_PORT:-18080}:8080"
     volumes:
@@ -57,6 +58,7 @@ services:
       INGESTER_LOG_LEVEL: ${INGESTER_LOG_LEVEL:-INFO}
     volumes:
       - replay-data:/data
+      - ./ingester/replay/fixtures:/app/replay/fixtures:ro
     depends_on:
       backend:
         condition: service_healthy

@@ -304,7 +304,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 16,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -314,7 +314,7 @@
       "meeting_key": 2024016,
       "lap_start": 17,
       "lap_end": 38,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -324,7 +324,7 @@
       "meeting_key": 2024016,
       "lap_start": 39,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -334,7 +334,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 15,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -344,7 +344,7 @@
       "meeting_key": 2024016,
       "lap_start": 16,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -354,7 +354,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 14,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -364,7 +364,7 @@
       "meeting_key": 2024016,
       "lap_start": 15,
       "lap_end": 32,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -374,7 +374,7 @@
       "meeting_key": 2024016,
       "lap_start": 33,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -384,7 +384,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 19,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -394,7 +394,7 @@
       "meeting_key": 2024016,
       "lap_start": 20,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -404,7 +404,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 15,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -414,7 +414,7 @@
       "meeting_key": 2024016,
       "lap_start": 16,
       "lap_end": 37,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -424,7 +424,7 @@
       "meeting_key": 2024016,
       "lap_start": 38,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -434,7 +434,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 22,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -444,7 +444,7 @@
       "meeting_key": 2024016,
       "lap_start": 23,
       "lap_end": 41,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -454,7 +454,7 @@
       "meeting_key": 2024016,
       "lap_start": 42,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -464,7 +464,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 11,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -474,7 +474,7 @@
       "meeting_key": 2024016,
       "lap_start": 12,
       "lap_end": 33,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -484,7 +484,7 @@
       "meeting_key": 2024016,
       "lap_start": 34,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -494,7 +494,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 23,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -504,7 +504,7 @@
       "meeting_key": 2024016,
       "lap_start": 24,
       "lap_end": 35,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -514,7 +514,7 @@
       "meeting_key": 2024016,
       "lap_start": 36,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -524,7 +524,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 17,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -534,7 +534,7 @@
       "meeting_key": 2024016,
       "lap_start": 18,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -544,7 +544,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 12,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -554,7 +554,7 @@
       "meeting_key": 2024016,
       "lap_start": 13,
       "lap_end": 35,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -564,7 +564,7 @@
       "meeting_key": 2024016,
       "lap_start": 36,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -574,7 +574,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 11,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -584,7 +584,7 @@
       "meeting_key": 2024016,
       "lap_start": 12,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -594,7 +594,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 14,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -604,7 +604,7 @@
       "meeting_key": 2024016,
       "lap_start": 15,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -614,7 +614,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 10,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -624,7 +624,7 @@
       "meeting_key": 2024016,
       "lap_start": 11,
       "lap_end": 30,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -634,7 +634,7 @@
       "meeting_key": 2024016,
       "lap_start": 31,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -644,7 +644,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 7,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -654,7 +654,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 31,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -664,7 +664,7 @@
       "meeting_key": 2024016,
       "lap_start": 32,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -674,7 +674,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 5,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -684,7 +684,7 @@
       "meeting_key": 2024016,
       "lap_start": 6,
       "lap_end": 32,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -694,7 +694,7 @@
       "meeting_key": 2024016,
       "lap_start": 33,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -704,7 +704,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 19,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -714,7 +714,7 @@
       "meeting_key": 2024016,
       "lap_start": 20,
       "lap_end": 36,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -724,7 +724,7 @@
       "meeting_key": 2024016,
       "lap_start": 37,
       "lap_end": 50,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -734,7 +734,7 @@
       "meeting_key": 2024016,
       "lap_start": 51,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -744,7 +744,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 16,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -754,7 +754,7 @@
       "meeting_key": 2024016,
       "lap_start": 17,
       "lap_end": 53,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -764,7 +764,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 33,
-      "compound": "unknown",
+      "compound": "MEDIUM",
       "tyre_age_at_start": 0
     },
     {
@@ -774,7 +774,7 @@
       "meeting_key": 2024016,
       "lap_start": 34,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     },
     {
@@ -784,7 +784,7 @@
       "meeting_key": 2024016,
       "lap_start": 1,
       "lap_end": 15,
-      "compound": "unknown",
+      "compound": "SOFT",
       "tyre_age_at_start": 0
     },
     {
@@ -794,7 +794,7 @@
       "meeting_key": 2024016,
       "lap_start": 16,
       "lap_end": 52,
-      "compound": "unknown",
+      "compound": "HARD",
       "tyre_age_at_start": 0
     }
   ],
