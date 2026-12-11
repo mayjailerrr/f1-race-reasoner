@@ -67,6 +67,7 @@
     legality_check_json/3,
     penalty_query_json/3,
     legal_strategies_page_json/4,
+    legal_strategies_page_json/5,
     legal_live_strategies_page_json/5,
     strategy_evaluate_json/2,
     strategy_best_json/2,
@@ -81,6 +82,7 @@
 :- use_module(library(settings)).
 :- use_module('../src/explanation').
 :- use_module('../src/pretty_print').
+:- use_module('../src/strategy_weather', []).
 :- use_module(json_codec).
 :- use_module(validation).
 :- use_module(views).
@@ -285,7 +287,8 @@ handle_legal_strategies(Request) :-
                        ( body_driver_field(driver, Body, Driver),
                          body_positive_int_field(page, Body, Page),
                          body_positive_int_field(pageSize, Body, PageSize),
-                         legal_strategies_page_json(Driver, Page, PageSize, Json),
+                         legal_strategies_page_json(Scenario, Driver, Page,
+                                                   PageSize, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -309,7 +312,7 @@ handle_strategy_evaluate(Request) :-
                    body_scenario(Request, Body, Scenario),
                    with_scenario(Scenario,
                        ( body_strategy(Body, Strategy),
-                         strategy_evaluate_json(Strategy, Json),
+                         strategy_evaluate_json(Scenario, Strategy, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -319,7 +322,7 @@ handle_strategy_best(Request) :-
                    body_scenario(Request, Body, Scenario),
                    with_scenario(Scenario,
                        ( body_driver_field(driver, Body, Driver),
-                         strategy_best_json(Driver, Json),
+                         strategy_best_json(Scenario, Driver, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -395,7 +398,8 @@ handle_explain_strategy(Request) :-
                    with_scenario(Scenario,
                        ( body_driver_field(driver, Body, Driver),
                          body_strategy(Body, Strategy),
-                         explain_proof_json(legal_strategy(Driver, Strategy), Json),
+                         strategy_explain_goal(Scenario, Driver, Strategy, Goal),
+                         explain_proof_json(Goal, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -438,7 +442,8 @@ handle_explain_strategy_v2(Request) :-
                    with_scenario(Scenario,
                        ( body_driver_field(driver, Body, Driver),
                          body_strategy(Body, Strategy),
-                         explain_proof_v2_json(legal_strategy(Driver, Strategy), Json),
+                         strategy_explain_goal(Scenario, Driver, Strategy, Goal),
+                         explain_proof_v2_json(Goal, Json),
                          reply_json_dict(Json) ))
                  )).
 
@@ -641,6 +646,28 @@ body_scenario(Request, Body, Scenario) :-
     (   get_dict(scenario, Body, Raw)
     ->  resolve_scenario(Raw, Scenario)
     ;   request_scenario(Request, Scenario)
+    ).
+
+%% strategy_explain_goal(+Scenario, +Driver, +Strategy, -Goal) is det.
+%
+%  The legacy legal_strategy/2 rule only enumerates dry compounds. A
+%  strategy that uses a wet-weather compound is still legal, so explain
+%  the weather-aware rule instead. Both rules enforce the two-compound
+%  requirement; only the compound catalogue differs. Lap 1 is passed
+%  because the goal covers the whole race and only the scenario's
+%  weather timeline is relevant.
+%
+strategy_explain_goal(Scenario, Driver, Strategy, Goal) :-
+    (   strategy_uses_weather_compound(Strategy)
+    ->  Goal = strategy_weather:legal_strategy_weather(
+                       Scenario, Driver, 1, Strategy)
+    ;   Goal = legal_strategy(Driver, Strategy)
+    ).
+
+strategy_uses_weather_compound(Strategy) :-
+    member(Compound, Strategy),
+    (   Compound == intermediate
+    ;   Compound == wet
     ).
 
 %% api_endpoint(+Request, +Methods, :Goal) is det.

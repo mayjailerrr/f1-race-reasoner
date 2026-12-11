@@ -22,9 +22,12 @@
     legality_check_json/3,
     penalty_query_json/3,
     legal_strategies_page_json/4,
+    legal_strategies_page_json/5,
     legal_live_strategies_page_json/5,
     strategy_evaluate_json/2,
+    strategy_evaluate_json/3,
     strategy_best_json/2,
+    strategy_best_json/3,
     best_live_strategy_json/3,
     explain_proof_json/2,
     explain_proof_v2_json/2
@@ -37,6 +40,7 @@
 :- use_module('../src/rules_legality').
 :- use_module('../src/rules_penalties').
 :- use_module('../src/strategy').
+:- use_module('../src/strategy_weather').
 :- use_module('../src/strategy_live').
 :- use_module('../src/explanation').
 :- use_module(json_codec).
@@ -205,11 +209,22 @@ driver_lap_json(Driver, Lap, Json) :-
              penalty: Penalty}.
 
 strategies_json(Driver, Json) :-
+    strategies_json(dry, Driver, Json).
+
+%% strategies_json(+Scenario, +Driver, -Json) is semidet.
+%
+%  Legal strategies for the selected scenario. A scenario with a changing
+%  weather timeline (mixed) lists every tyre family and prices each lap at
+%  its own conditions, so the table cannot propose a dry tyre that looks
+%  fast while the best strategy charges the wet-lap penalty. Single-weather
+%  scenarios keep the legacy dry-compound list and its exact time model.
+%
+strategies_json(Scenario, Driver, Json) :-
     findall(TotalTime-Strategy-PitStops,
-            ( legal_strategy(Driver, Strategy),
+            ( legal_strategy_for(Scenario, Driver, Strategy),
               length(Strategy, NumStints),
               PitStops is NumStints - 1,
-              strategy_time(Strategy, PitStops, TotalTime)
+              strategy_time_weather(Scenario, Strategy, PitStops, TotalTime)
             ),
             Pairs),
     keysort(Pairs, Sorted),
@@ -219,6 +234,31 @@ strategies_json(Driver, Json) :-
             ),
             Strategies),
     Json = _{driver: Driver, strategies: Strategies}.
+
+legal_strategy_for(Scenario, Driver, Strategy) :-
+    (   weather_timeline_changes(Scenario)
+    ->  legal_strategy_weather(Scenario, Driver, 1, Strategy)
+    ;   legal_strategy(Driver, Strategy)
+    ).
+
+%% weather_timeline_changes(+Scenario) is semidet.
+%
+%  True when the scenario's weather is not constant across the race.
+%  Laps without an explicit weather fact are dry, matching
+%  tyre_pace:weather_aware_pace/5.
+%
+weather_timeline_changes(Scenario) :-
+    race_laps(TotalLaps),
+    findall(Condition,
+            ( between(1, TotalLaps, Lap),
+              (   scenario_weather(Scenario, Lap, Condition)
+              ->  true
+              ;   Condition = dry
+              )
+            ),
+            Conditions),
+    sort(Conditions, Unique),
+    Unique = [_, _|_].
 
 live_strategies_json(Driver, Lap, Json) :-
     findall(TotalTime-Strategy-PitStops,
@@ -274,7 +314,10 @@ penalty_query_json(Driver, Lap, Json) :-
     ).
 
 legal_strategies_page_json(Driver, Page, PageSize, Json) :-
-    strategies_json(Driver, StrategiesJson),
+    legal_strategies_page_json(dry, Driver, Page, PageSize, Json).
+
+legal_strategies_page_json(Scenario, Driver, Page, PageSize, Json) :-
+    strategies_json(Scenario, Driver, StrategiesJson),
     get_dict(strategies, StrategiesJson, AllStrategies),
     length(AllStrategies, Total),
     total_pages(Total, PageSize, TotalPages),
@@ -327,16 +370,34 @@ take(N, [Item|Items], [Item|Taken]) :-
     take(Next, Items, Taken).
 
 strategy_evaluate_json(Strategy, Json) :-
+    strategy_evaluate_json(dry, Strategy, Json).
+
+%% strategy_evaluate_json(+Scenario, +Strategy, -Json) is semidet.
+%
+%  Weather-aware evaluation. The dry scenario reproduces the legacy
+%  strategy_time/3 result, while mixed and wet scenarios charge the
+%  per-lap weather pace for every compound.
+%
+strategy_evaluate_json(Scenario, Strategy, Json) :-
     length(Strategy, NumStints),
     PitStops is NumStints - 1,
-    (   strategy_time(Strategy, PitStops, TotalTime)
+    (   strategy_time_weather(Scenario, Strategy, PitStops, TotalTime)
     ->  Json = _{totalTime: TotalTime, pitStops: PitStops}
     ;   api_error(not_found,
                     "No evaluation could be computed for this strategy.")
     ).
 
 strategy_best_json(Driver, Json) :-
-    (   best_strategy(Driver, Strategy, Time)
+    strategy_best_json(dry, Driver, Json).
+
+%% strategy_best_json(+Scenario, +Driver, -Json) is semidet.
+%
+%  Weather-aware best strategy. Static scenarios keep the legacy best
+%  strategy and time; changing-weather scenarios choose the compound
+%  family that minimises the per-lap time loss.
+%
+strategy_best_json(Scenario, Driver, Json) :-
+    (   best_strategy_weather(Scenario, Driver, 1, Strategy, Time)
     ->  strategy_to_json(Strategy, StrategyJson),
         Json = _{strategy: StrategyJson, time: Time}
     ;   api_error(not_found,

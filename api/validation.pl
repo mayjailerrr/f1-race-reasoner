@@ -28,6 +28,7 @@
 :- use_module(library(apply)).
 :- use_module('../data/base_scenario').
 :- use_module('../data/scenario_registry').
+:- use_module('../data/tyre_pace', [tyre_compound/1]).
 :- use_module('../src/facts').
 :- use_module('../src/strategy').
 :- use_module(errors).
@@ -193,7 +194,7 @@ strategy_compound(Raw, Compound) :-
     ->  atom_string(Compound, Raw)
     ;   field_error(strategy, "compounds must be strings")
     ),
-    (   compound_pace(Compound, _, _)
+    (   tyre_compound(Compound)
     ->  true
     ;   format(string(Message),
                "Invalid field 'strategy': unknown tyre compound ~w.",

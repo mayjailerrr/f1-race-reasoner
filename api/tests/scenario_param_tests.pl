@@ -206,6 +206,18 @@ test(default_explain_penalty_stays_dry) :-
     get_dict(proofTree, Dict, null),
     get_dict(reason, Dict, "no_proof").
 
+test(mixed_best_strategy_uses_weather_aware_rules) :-
+    post_json('/api/v1/strategy/best',
+              _{driver: "leclerc", scenario: "mixed"},
+              200,
+              Dict),
+    get_dict(strategy, Dict, Strategy),
+    length(Strategy, NumStints),
+    NumStints >= 2,
+    NumStints =< 3,
+    get_dict(time, Dict, Time),
+    Time > 0.
+
 test(unknown_scenario_422) :-
     get_json_path('/api/v1/track-status?scenario=unknown', 422, Dict),
     get_dict(error, Dict, Error),
