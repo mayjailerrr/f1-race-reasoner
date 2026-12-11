@@ -25,7 +25,7 @@ function NavigationLinks({ mobile = false }: { mobile?: boolean }) {
           end={item.end}
           className={({ isActive }) =>
             cn(
-              'rounded-md px-3 py-2 text-sm font-medium transition-colors',
+              'rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
               isActive
                 ? 'bg-red-600/10 text-red-700 dark:bg-red-500/15 dark:text-red-400'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -58,12 +58,12 @@ export function AppLayout() {
 
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
         <div className="h-0.5 bg-red-600" />
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
-          <Link to={`/${suffix}`} className="group flex items-center gap-2.5">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+          <Link to={`/${suffix}`} className="group flex shrink-0 items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-md bg-red-600 text-white shadow-sm transition-transform group-hover:-rotate-3">
               <Flag className="size-5" strokeWidth={2.5} aria-hidden />
             </span>
-            <span className="flex flex-col leading-tight">
+            <span className="flex flex-col leading-tight whitespace-nowrap">
               <span className="text-sm font-semibold tracking-tight sm:text-base">
                 F1 Race Reasoner
               </span>
@@ -73,22 +73,24 @@ export function AppLayout() {
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="ml-auto hidden lg:block">
+          <nav aria-label="Primary" className="ml-auto hidden xl:block">
             <div className="flex items-center gap-1">
               <NavigationLinks />
             </div>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <div className="ml-auto flex items-center gap-1 xl:ml-0">
             {currentRaceLabel ? (
               <Link
                 to="/calendar"
                 aria-label={`Currently viewing ${currentRaceLabel}. Change race`}
-                className="mr-1 hidden items-center gap-2 rounded-full border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-red-600/40 hover:text-foreground sm:flex"
+                className="mr-1 hidden max-w-[13rem] shrink-0 items-center gap-2 overflow-hidden rounded-full border bg-muted/40 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-red-600/40 hover:text-foreground sm:flex"
               >
-                <CalendarDays className="size-3.5 text-red-600" aria-hidden />
-                <span className="hidden md:inline">Currently viewing</span>
-                <span className="font-mono text-foreground">{currentRaceLabel}</span>
+                <CalendarDays className="size-3.5 shrink-0 text-red-600" aria-hidden />
+                <span className="hidden 2xl:inline">Currently viewing</span>
+                <span className="truncate font-mono text-foreground" title={currentRaceLabel}>
+                  {currentRaceLabel}
+                </span>
               </Link>
             ) : null}
             <ScenarioSelector />
@@ -96,7 +98,7 @@ export function AppLayout() {
           </div>
         </div>
 
-        <nav aria-label="Primary mobile" className="border-t lg:hidden">
+        <nav aria-label="Primary mobile" className="border-t xl:hidden">
           <div className="mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6">
             <NavigationLinks mobile />
           </div>

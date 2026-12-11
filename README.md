@@ -1,11 +1,11 @@
-# F1 RaceReasoner
+# F1 Race Reasoner
 
 A declarative reasoning engine for Formula 1 race strategy and regulations,
 built with SWI-Prolog and shipped with an HTTP/JSON API and a React web UI.
 
 ## Overview
 
-**F1 RaceReasoner** models a synthetic Formula 1 race as a deductive database.
+**F1 Race Reasoner** models a synthetic Formula 1 race as a deductive database.
 It evaluates the legality of on-track actions, assigns penalties, generates and
 ranks pit-stop strategies, and explains every conclusion with an SLD proof tree
 produced by a custom meta-interpreter.
@@ -18,6 +18,8 @@ logic and cannot execute arbitrary Prolog goals.
 
 The graded MVP is the Prolog CLI engine plus its tests and documentation. The
 HTTP API and React frontend are a post-MVP engineering extension.
+
+![F1 Race Reasoner — Calendar 2025](docs/images/1.png)
 
 ## Features
 
@@ -175,7 +177,10 @@ backend on internal port `8080`.
 The Compose stack serves the season catalogue from the checked-in 2025 snapshot
 (`api/fixtures/jolpica`), so a demo never depends on Jolpica's shared quota. To
 read the live catalogue instead, run `JOLPICA_FIXTURE_DIR= docker compose up`.
-See [docs/data-sources.md](docs/data-sources.md#9-offline-catalogue-snapshot).
+The snapshot is a bounded catalogue, not a complete historical database.
+See [docs/data-sources.md](docs/data-sources.md#9-offline-catalogue-snapshot) and
+[§10](docs/data-sources.md#10-data-coverage-today-and-the-path-to-a-full-database)
+for current coverage and the planned backfill.
 
 The `/live` page reads a SQLite cache (`ingester/cache.db` in the default
 stack, which is generated locally and ignored by git). The bundled replay stack
@@ -261,6 +266,16 @@ The source policy is recorded in [docs/data-sources.md](docs/data-sources.md):
 
 Jolpica is the default source. The current code also ships the optional OpenF1
 adapter and the fixture/replay adapters.
+
+**Data coverage.** The shipped catalogue snapshot covers the 2025 season, and
+`/live` is driven by the bundled replay fixtures. The local SQLite cache is a
+cache, not a full historical archive. Jolpica is functional but shared and
+rate-limited, so a complete database is planned as a paced, resumable backfill
+into SQLite, with the snapshot and replay remaining the offline fallback. The
+delivered application does not depend on a live service; the full backfill is an
+extension, not a prerequisite. See
+[data-sources.md §10](docs/data-sources.md#10-data-coverage-today-and-the-path-to-a-full-database)
+for the exact status and milestones.
 
 ```bash
 cd ingester

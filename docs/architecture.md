@@ -230,6 +230,11 @@ Additional application-level limitations:
   source-agnostic SQLite cache (Jolpica historical, replay/fixture, or optional
   OpenF1), and the live adapter exposes its latest session; the domain still
   consumes plain Prolog facts.
+- **The shipped database is not a complete historical archive.** The catalogue
+  snapshot covers 2025 and the live cache is populated by bounded ingests or
+  replay fixtures. Jolpica's shared quota limits bulk fetching; a paced,
+  resumable SQLite backfill is planned follow-up work. The offline demo does not
+  depend on it. See [`data-sources.md` §10](data-sources.md#10-data-coverage-today-and-the-path-to-a-full-database).
 - The web UI, ingester, and live adapter are post-MVP extensions, not part of
   the graded MVP.
 

@@ -59,8 +59,10 @@ For the project to be submitted, the following criteria must be met:
   normalizes a selected source into SQLite. Jolpica-F1 is the primary historical
   source; replay fixtures are mandatory for demos; OpenF1 is optional and opt-in
   via `INGESTER_SOURCE`. The current code ships the Jolpica, OpenF1, and
-  fixture/replay adapters; Jolpica is the default source. See
-  [data-sources.md](data-sources.md).
+  fixture/replay adapters; Jolpica is the default source. The shipped catalogue
+  snapshot covers 2025; a complete historical database is a paced, resumable
+  SQLite backfill planned as follow-up work. The delivered demo does not depend
+  on it. See [data-sources.md](data-sources.md) §9–§10.
 - **Live Scenario Adapter:** A read-only Prolog layer in `live/` exposes the
   latest cached session through the scenario contract as `scenario(live)`.
   It does not modify `src/` or `data/`, and it does not poll a network source.

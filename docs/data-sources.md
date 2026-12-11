@@ -169,3 +169,64 @@ The script paces requests, honours `Retry-After`, skips files that already
 exist (resumable after a `429`), and writes a provenance README next to the
 data. The snapshot is Jolpica-F1 data derived from Ergast and is kept under
 CC BY-NC-SA 4.0 for non-commercial academic use.
+
+## 10. Data coverage today and the path to a full database
+
+This section is the honest status of the data layer. It separates what the
+delivered application can do **today** from what is planned, so the current
+gaps are not mistaken for defects in the reasoning engine.
+
+### 10.1 Current coverage
+
+| Layer | What exists today | What is missing |
+| :--- | :--- | :--- |
+| Domain | Complete synthetic race facts in `data/`, frozen for the MVP. | Nothing; the MVP does not depend on the ingester. |
+| Season catalogue | A checked-in **2025** Jolpica snapshot: seasons, calendar, standings, and paginated results (59 files, about 824 KB). | Full historical coverage for every season and round. |
+| Live SQLite cache | Generated locally by `ingester/` or by the replay runner. The repository ships three 2024 replay fixtures (Abu Dhabi, Bahrain, Monza) with compounds. | A persistent, fully populated database built from a complete historical ingest. |
+| Live feed | Deterministic replay over the local cache; `live/` reads it read-only. | A true low-latency timing feed; that requires a paid provider. |
+
+So the database is **not a complete F1 archive at the moment**. It is a
+working cache plus a bounded snapshot: enough to run every page and every
+demo, but not enough to answer arbitrary seasons or rounds from live data.
+
+### 10.2 Why the coverage is bounded
+
+- **Jolpica is a shared public service, not a bulk dump.** It exposes
+  Ergast-compatible endpoints under a shared quota. The API client already
+  retries, backs off, honours `Retry-After`, coalesces concurrent misses, and
+  falls back to the snapshot, but those controls cannot raise the quota.
+- **The ingester's live poll is deliberately narrow.** `poll --year YEAR`
+  ingests the latest three completed races and exits. This keeps a demo run
+  short and predictable; it was never a full-season backfill.
+- **OpenF1 cannot replace Jolpica for history.** During a live session it
+  requires a paid key and blocks unauthenticated historical access (§3).
+- **The cache is a cache, not a source of truth.** `ingester/cache.db` is
+  gitignored and rebuilt from fixtures, so a fresh clone has no live sessions
+  until the replay runner writes them.
+
+None of these is a bug in the Prolog domain or the API. They are coverage and
+operational limits of the external source, and the application is designed to
+degrade gracefully around them.
+
+### 10.4 Guarantee for the course deliverable
+
+The delivered application **does not depend on a live external service**:
+
+- the 2025 snapshot makes the calendar, standings, race, strategy, and explain
+  pages work offline;
+- the bundled replay fixtures make `/live` work offline;
+- the API test suite runs entirely against fixtures.
+
+The full historical database is **an extension, not a prerequisite**.
+The project can keep evolving after delivery, and the planned work is additive:
+expand the snapshot, add the incremental backfill, and optionally plug in a live source. The reasoning engine, API contract, and UI do not need to be
+rewritten to support it.
+
+| Milestone | Scope | Status |
+| :--- | :--- | :--- |
+| Offline demo | 2025 snapshot + 2024 replay fixtures | **Done** |
+| Full-season snapshot | All rounds of one season in `api/fixtures/jolpica` | Next |
+| Incremental SQLite backfill | Paced, resumable ingest into a persistent DB | Planned |
+| Multi-season archive | Several seasons, same pipeline | Planned |
+| Live timing | Optional provider, never required | Optional |
+
