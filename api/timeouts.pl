@@ -17,11 +17,13 @@
 
 %% with_api_timeout(:Goal) is semidet.
 %
-%  Run Goal with a five-second wall-clock budget. If the budget is
+%  Run Goal with a ten-second wall-clock budget. The budget is larger
+%  than the legacy five seconds because Jolpica transport retries may
+%  legitimately spend a couple of seconds backing off. If the budget is
 %  exhausted, throw api_error(timeout, Message).
 %
 with_api_timeout(Goal) :-
-    with_limit(5, Goal, "Request timed out after 5 seconds.").
+    with_limit(10, Goal, "Request timed out after 10 seconds.").
 
 %% with_timeout(+Seconds, :Goal) is semidet.
 %

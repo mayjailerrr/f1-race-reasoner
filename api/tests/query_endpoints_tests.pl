@@ -153,6 +153,15 @@ test(strategy_evaluate_success) :-
     TotalTime > 1400.0,
     get_dict(pitStops, Dict, 1).
 
+test(strategy_evaluate_accepts_wet_weather_compounds) :-
+    post_json('/api/v1/strategy/evaluate',
+              _{strategy: ["intermediate", "wet"]},
+              200,
+              Dict),
+    get_dict(totalTime, Dict, TotalTime),
+    TotalTime > 1400.0,
+    get_dict(pitStops, Dict, 1).
+
 test(strategy_evaluate_validation) :-
     post_json('/api/v1/strategy/evaluate',
               _{strategy: ["soft", "banana"]},
@@ -219,6 +228,13 @@ test(timeout_returns_408) :-
         reply_exception(error(api_error(timeout, "slow"), _))),
     once(sub_string(Output, _, _, _, "Status: 408")),
     once(sub_string(Output, _, _, _, "\"TIMEOUT\"")).
+
+test(rate_limited_returns_503) :-
+    with_output_to(
+        string(Output),
+        reply_exception(error(api_error(rate_limited, "busy"), _))),
+    once(sub_string(Output, _, _, _, "Status: 503")),
+    once(sub_string(Output, _, _, _, "\"RATE_LIMITED\"")).
 
 :- end_tests(query_endpoints).
 

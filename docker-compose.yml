@@ -7,6 +7,10 @@ services:
       PORT: ${PORT:-8080}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
       INGESTER_DB_PATH: /data/cache.db
+      # Serve the checked-in 2025 catalogue snapshot by default so a demo
+      # never depends on Jolpica's rate limit. Set JOLPICA_FIXTURE_DIR=
+      # (empty) to read the live catalogue instead.
+      JOLPICA_FIXTURE_DIR: ${JOLPICA_FIXTURE_DIR-/app/api/fixtures/jolpica}
     ports:
       - "${PORT:-8080}:${PORT:-8080}"
     volumes:

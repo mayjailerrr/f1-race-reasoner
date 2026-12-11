@@ -170,13 +170,53 @@ Open:
 The default configuration needs no `.env` file. Copy `.env.example` to `.env`
 to override the UI port, CORS origin, or browser-facing API URL. If you change
 `PORT`, update `VITE_API_URL` as well; the bundled nginx proxy expects the
-backend on internal port `8080`. Stop the stack with:
+backend on internal port `8080`.
+
+The Compose stack serves the season catalogue from the checked-in 2025 snapshot
+(`api/fixtures/jolpica`), so a demo never depends on Jolpica's shared quota. To
+read the live catalogue instead, run `JOLPICA_FIXTURE_DIR= docker compose up`.
+See [docs/data-sources.md](docs/data-sources.md#9-offline-catalogue-snapshot).
+
+The `/live` page reads a SQLite cache (`ingester/cache.db` in the default
+stack, which is generated locally and ignored by git). The bundled replay stack
+builds its own cache from a checked-in fixture and serves its own UI on port
+`13000`:
+
+```bash
+docker compose -f docker-compose.replay.yml up --build
+```
+
+Stop the stack with:
 
 ```bash
 docker compose down
 ```
 
 See [docker-compose.yml](docker-compose.yml) for the service definitions.
+
+### If the UI hangs on localhost
+
+If both containers report healthy but <http://localhost:3000> spins forever,
+check inside the container:
+
+```bash
+docker exec f1-race-reasoner-frontend-1 wget -qO- http://127.0.0.1/ | head -3
+```
+
+When that returns HTML, the app is fine and a **VPN firewall** is dropping
+Docker's bridge traffic. Windscribe's kill switch, for example, drops every
+`172.16.0.0/12` destination while still letting the host accept published
+ports, so the browser connects and then waits forever. Allow LAN traffic in the
+VPN app, or turn its firewall off for the demo:
+
+```bash
+windscribe-cli firewall off
+curl -fsS http://localhost:3000/api/v1/health
+```
+
+Reconnecting the VPN normally turns its firewall back on. Docker's own host
+port publishing is not involved in this failure; restarting the stack does not
+help.
 
 ## Development Mode
 

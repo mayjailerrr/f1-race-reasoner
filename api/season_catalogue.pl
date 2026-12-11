@@ -65,7 +65,8 @@ fetch_seasons(Seasons) :-
                 ),
                 RawYears),
         include(catalogue_year, RawYears, Years),
-        sort(Years, Seasons),
+        sort(Years, SortedYears),
+        jolpica_client:restrict_seasons(SortedYears, Seasons),
         (   Seasons \== []
         ->  true
         ;   api_error(not_found, "Jolpica-F1 returned no seasons.")

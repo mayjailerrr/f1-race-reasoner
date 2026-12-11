@@ -41,9 +41,17 @@ lap to `dry` when the scenario has no `weather/2` facts.
 ## Season catalogue
 
 The catalogue endpoints read Jolpica-F1 and do not accept a `scenario`
-selector. Responses are cached in memory with an LRU and a one-hour TTL. Tests
-point the client at checked-in fixtures, so the API test suite never calls the
-network.
+selector. Responses are cached in memory with an LRU and a one-hour TTL.
+Concurrent misses for the same key share a single upstream request, and a
+failed refresh falls back to the last known value, so a rate-limited Jolpica
+does not empty the catalogue. Tests point the client at checked-in fixtures,
+so the API test suite never calls the network.
+
+Set `JOLPICA_FIXTURE_DIR` to serve the catalogue from a checked-in snapshot
+instead of Jolpica. In that mode `/api/v1/seasons` only lists years with a
+calendar file in the directory, and paginated results resolve through
+offset-specific fixture files. The Compose stack enables the bundled 2025
+snapshot by default; an empty `JOLPICA_FIXTURE_DIR=` keeps the live transport.
 
 | Method | Path                           | Returns                                                  |
 | ------ | ------------------------------ | -------------------------------------------------------- |
@@ -179,7 +187,7 @@ seconds and emits only changes:
 
 The stream starts its event cursor at the latest cached event, so use
 `/api/v1/live/events` to load backlog before connecting. SSE responses are
-chunked and are not subject to the five-second JSON request timeout.
+chunked and are not subject to the ten-second JSON request timeout.
 
 ## Scenario selection
 
@@ -213,9 +221,16 @@ curl -X POST http://localhost:8080/api/v1/penalty \
 | POST   | `/api/v1/strategy/best`     | `{ "driver": "..." }`                            |
 | POST   | `/api/v1/strategy/best-live` | `{ "driver": "...", "lap": 20 }`                 |
 
-Domain work runs inside the five-second request budget. Invalid fields
+Domain work runs inside the ten-second request budget. Invalid fields
 return `422 VALIDATION_ERROR`; unknown drivers return `404 NOT_FOUND`;
-timeouts return `408 TIMEOUT`.
+timeouts return `408 TIMEOUT`. Strategy bodies accept every catalog compound
+(`soft`, `medium`, `hard`, `intermediate`, `wet`); using the wrong tyre family
+for the weather changes the lap-time result, never the legality or the
+validation outcome. When the scenario has a changing weather timeline
+(`mixed`), `/api/v1/strategy/legal` lists every tyre family and prices each
+lap at its own condition, so its projected times match `/strategy/best`.
+Catalogue endpoints return `503 RATE_LIMITED` only when Jolpica keeps
+rate-limiting after the retry budget is exhausted.
 
 ## Explain endpoints
 
@@ -278,9 +293,17 @@ outside the scenario, so `penalty(leclerc, 32, _)` is reported as
 | `LIVE_DB_PATH`     | (unset)             | Live-specific cache override.           |
 | `JOLPICA_BASE_URL` | `https://api.jolpi.ca` | Jolpica-F1 base URL for catalogue reads. |
 | `TEAM_COLORS_PATH` | resolved from `api/season_roster.pl` | Curated `{constructorId: {primary, secondary}}` colour file. |
+| `JOLPICA_FIXTURE_DIR` | `/app/api/fixtures/jolpica` in Compose; unset on the CLI | Serve the catalogue from a checked-in snapshot. Empty keeps the live transport. |
 | `F1_SEASONS_START` | `1950`              | First season returned by `/api/v1/seasons`. |
 | `CATALOGUE_CACHE_TTL_SECONDS` | `3600`   | Catalogue/standings cache TTL in seconds. |
 | `CATALOGUE_CACHE_MAX_ENTRIES` | `64`     | Maximum cached catalogue/standings responses. |
+| `CATALOGUE_STALE_RETRY_SECONDS` | `60`   | How long a stale value stays fresh after a failed refresh. |
+| `JOLPICA_MAX_ATTEMPTS` | `3`          | Attempts per Jolpica request, including the first. |
+| `JOLPICA_RETRY_BASE_MS` | `400`       | Exponential backoff base for `429`/`5xx` retries. |
+| `JOLPICA_MAX_RETRY_MS` | `2000`       | Cap for exponential backoff delays. |
+| `JOLPICA_MAX_RETRY_AFTER_MS` | `4500` | Cap for server-supplied `Retry-After` delays. |
+| `JOLPICA_RETRY_JITTER_MS` | `150`      | Random jitter added to each retry delay. |
+| `JOLPICA_MIN_REQUEST_INTERVAL_MS` | `350` | Minimum gap between outbound Jolpica requests. |
 
 CORS always allows `http://localhost:5173`; setting `FRONTEND_ORIGIN`
 adds a second origin without removing the Vite development origin.
@@ -340,6 +363,6 @@ network.
 - `../live/live_timing.pl` — live session, timing and event queries.
 - `../live/live_championship.pl` — cached season calendar and championship standings.
 - `errors.pl` — `api_error/2`, `reply_error/2`, exception translation.
-- `timeouts.pl` — five-second request budget.
+- `timeouts.pl` — ten-second request budget.
 - `json_codec.pl` — proof-tree and domain-term JSON encoding.
 - `tests/` — API plunit suites and the test loader.

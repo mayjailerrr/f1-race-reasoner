@@ -113,3 +113,59 @@ notes are recorded in [`docs/data-model.md`](data-model.md) §3.6.
 `TEAM_COLORS_PATH` can point the API at another palette file. When a season
 includes a constructor that is not mapped, the endpoint returns `null` colours
 instead of guessing.
+
+## 8. Jolpica rate-limit protection
+
+Jolpica is a shared public service, so the API treats `429` and `5xx` as
+transient. `api/jolpica_client.pl`:
+
+- paces outbound requests with `JOLPICA_MIN_REQUEST_INTERVAL_MS` (default
+  `350` ms);
+- honours `Retry-After`, capped by `JOLPICA_MAX_RETRY_AFTER_MS` (default
+  `4500` ms);
+- otherwise retries with exponential backoff from `JOLPICA_RETRY_BASE_MS`
+  (default `400` ms), capped by `JOLPICA_MAX_RETRY_MS` (default `2000` ms)
+  and jittered by `JOLPICA_RETRY_JITTER_MS` (default `150` ms);
+- retries at most `JOLPICA_MAX_ATTEMPTS` times (default `3`), including the
+  first attempt, and retries transport failures the same way;
+- maps an exhausted `429` to `503 RATE_LIMITED` and keeps `404` as the only
+  non-retryable catalogue miss.
+
+`api/api_cache.pl` complements the transport: concurrent misses for one cache
+key share a single upstream fetch, and a failed refresh serves the last known
+value for `CATALOGUE_STALE_RETRY_SECONDS` (default `60`) instead of failing the
+endpoint. The cache remains process-local and is populated from fixtures in
+tests, so no test or CI job calls Jolpica.
+
+These controls mitigate rate limits without replacing the provider. They do
+not raise Jolpica's quota; ingesting more than the bounded snapshot remains
+follow-up work.
+
+## 9. Offline catalogue snapshot
+
+Jolpica's public quota is shared, and a laptop or demo network can exhaust it.
+The API can therefore serve the season catalogue from a checked-in snapshot
+instead of the network. `JOLPICA_FIXTURE_DIR` enables the mode:
+
+- `docker-compose.yml` and `docker-compose.replay.yml` default it to
+  `/app/api/fixtures/jolpica`, so the demo stack works offline.
+- An empty value (`JOLPICA_FIXTURE_DIR= docker compose up`) keeps the live
+  Jolpica transport.
+- On the host, point it at `api/fixtures/jolpica` or leave it unset.
+
+In snapshot mode `/api/v1/seasons` only lists seasons that have a calendar file
+in the directory, so the UI cannot land on a year the snapshot cannot answer.
+Paginated results are stored per offset (`results~limit=100_offset=100.json`),
+which keeps the podium counts correct without network access.
+
+The bundled snapshot covers **2025** and was produced with
+`scripts/fetch_jolpica_snapshot.mjs`:
+
+```bash
+node scripts/fetch_jolpica_snapshot.mjs 2025 --out api/fixtures/jolpica
+```
+
+The script paces requests, honours `Retry-After`, skips files that already
+exist (resumable after a `429`), and writes a provenance README next to the
+data. The snapshot is Jolpica-F1 data derived from Ergast and is kept under
+CC BY-NC-SA 4.0 for non-commercial academic use.

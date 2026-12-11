@@ -90,6 +90,7 @@ status_for(validation_error, 422).
 status_for(not_found, 404).
 status_for(method_not_allowed, 405).
 status_for(timeout, 408).
+status_for(rate_limited, 503).
 status_for(internal_error, 500).
 
 reply_error_payload(Status, Code, Message) :-
@@ -111,6 +112,7 @@ code_map(bad_request, 'BAD_REQUEST').
 code_map(validation_error, 'VALIDATION_ERROR').
 code_map(not_found, 'NOT_FOUND').
 code_map(timeout, 'TIMEOUT').
+code_map(rate_limited, 'RATE_LIMITED').
 code_map(internal_error, 'INTERNAL_ERROR').
 
 code_atom(Code, Atom) :-
