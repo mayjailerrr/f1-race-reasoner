@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { server } from '@/test/msw-server'
 import { createTestWrapper } from '@/test/utils'
-import { useDrivers } from './hooks'
+import { fetchDriverDetail, useDrivers } from './hooks'
 
 describe('useDrivers', () => {
   it('returns drivers from the API for the selected race', async () => {
@@ -35,5 +35,30 @@ describe('useDrivers', () => {
     ])
     expect(requestUrl).toContain('season=2024')
     expect(requestUrl).toContain('round=16')
+  })
+})
+
+describe('fetchDriverDetail', () => {
+  it('accepts wet-weather and unknown stint compounds from the API', async () => {
+    server.use(
+      http.get('*/api/v1/drivers/leclerc', () =>
+        HttpResponse.json({
+          driver: 'leclerc',
+          team: 'ferrari',
+          totalTime: 1479.7,
+          laps: [{ lap: 1, time: 92.3 }],
+          stints: [
+            { compound: 'intermediate', startLap: 1, endLap: 10 },
+            { compound: 'wet', startLap: 11, endLap: 20 },
+            { compound: 'unknown', startLap: 21, endLap: 30 },
+          ],
+          pitStops: [],
+        }),
+      ),
+    )
+
+    const detail = await fetchDriverDetail('leclerc', 2024, 16, 'mixed')
+
+    expect(detail.stints.map((stint) => stint.compound)).toEqual(['intermediate', 'wet', 'unknown'])
   })
 })

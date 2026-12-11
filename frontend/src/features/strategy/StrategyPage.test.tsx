@@ -230,7 +230,7 @@ describe('StrategyPage', () => {
       updatedAt: '2024-09-01T13:05:00+00:00',
     }
     const liveStrategies: Strategy[] = [
-      { strategy: ['medium', 'hard'], pitStops: 1, totalTime: 890 },
+      { strategy: ['unknown', 'hard'], pitStops: 1, totalTime: 890 },
       { strategy: ['medium', 'soft'], pitStops: 1, totalTime: 892 },
     ]
 

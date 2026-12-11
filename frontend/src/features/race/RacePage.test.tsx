@@ -187,6 +187,7 @@ describe('RacePage', () => {
     const { container } = render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
 
     expect(await screen.findByText('Replay · Monza')).toBeInTheDocument()
+    expect(await screen.findByText('Race · Monza · 2024')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Replay lap chart' })).toBeInTheDocument()
     expect(
       await screen.findByRole('figure', {
@@ -195,5 +196,30 @@ describe('RacePage', () => {
     ).toBeInTheDocument()
     await waitFor(() => expect(container.querySelectorAll('.recharts-line')).toHaveLength(5))
     expect(requestedScenarios).toContain('live')
+  })
+
+  it('ignores a replay session from a different season', async () => {
+    server.use(
+      http.get('*/api/v1/live/sessions/current', () =>
+        HttpResponse.json({ ...replaySession, year: 2025 }),
+      ),
+      http.get('*/api/v1/drivers', () => HttpResponse.json({ drivers })),
+      http.get('*/api/v1/drivers/:driver', ({ params }) => {
+        const driverId = String(params.driver)
+        const summary = drivers.find((entry) => entry.driver === driverId)
+
+        return summary
+          ? HttpResponse.json(replayDriverDetail(summary.driver, summary.team, summary.totalTime))
+          : HttpResponse.json({ error: { code: 'NOT_FOUND' } }, { status: 404 })
+      }),
+    )
+
+    render(<RacePage />, { wrapper: createTestWrapper([racePath]) })
+
+    expect(await screen.findByRole('link', { name: /Leclerc/ })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Replay lap chart' })).not.toBeInTheDocument(),
+    )
+    expect(screen.queryByText('Replay · Monza')).not.toBeInTheDocument()
   })
 })

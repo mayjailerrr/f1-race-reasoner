@@ -14,11 +14,13 @@ export {
 } from './circuits'
 export {
   COMPOUNDS,
+  RESPONSE_COMPOUND_IDS,
   compoundLetter,
   compoundName,
   getCompound,
   type CompoundId,
   type CompoundTheme,
+  type ResponseCompoundId,
 } from './compounds'
 export { CompoundPicker } from './CompoundPicker'
 export { countryFlag, nationalityCode } from './countries'

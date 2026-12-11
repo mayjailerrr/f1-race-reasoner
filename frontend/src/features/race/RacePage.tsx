@@ -67,7 +67,15 @@ function RacePageContent({ season, round }: { season: number; round: number }) {
   const { race, scenario } = useRace()
   const selectedDriverId = searchParams.get('driver')
   const liveSessionQuery = useCurrentLiveSession(season, round)
-  const replaySession = liveSessionQuery.data?.source === 'replay' ? liveSessionQuery.data : null
+  // Only a replay from the selected season replaces the selected race, and a
+  // weather scenario always shows the static race so its timeline and
+  // compound guidance stay available.
+  const replaySession =
+    scenario === 'dry' &&
+    liveSessionQuery.data?.source === 'replay' &&
+    liveSessionQuery.data.year === season
+      ? liveSessionQuery.data
+      : null
   const scenarioOverride = replaySession ? 'live' : undefined
   const activeScenario = scenarioOverride ?? scenario
 
@@ -88,7 +96,12 @@ function RacePageContent({ season, round }: { season: number; round: number }) {
             <ScenarioBadge scenario={scenario} />
           )}
         </div>
-        {race ? (
+        {replaySession ? (
+          <p className="text-sm font-medium text-foreground">
+            {replaySession.sessionName} · {replaySession.location ?? replaySession.countryName} ·{' '}
+            {replaySession.year}
+          </p>
+        ) : race ? (
           <p className="text-sm font-medium text-foreground">
             {race.raceName} · Round {race.round} · {race.circuit}
           </p>

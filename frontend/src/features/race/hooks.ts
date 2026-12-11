@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
 import { fetchJson, type ApiScenario } from '@/shared/api/client'
+import { RESPONSE_COMPOUND_IDS } from '@/shared/f1/compounds'
 
 const lapTimeSchema = z.object({
   lap: z.number().int().positive(),
@@ -15,7 +16,7 @@ const pitStopSchema = z.object({
 })
 
 const stintSchema = z.object({
-  compound: z.enum(['soft', 'medium', 'hard']),
+  compound: z.enum(RESPONSE_COMPOUND_IDS),
   startLap: z.number().int().positive(),
   endLap: z.number().int().positive(),
 })

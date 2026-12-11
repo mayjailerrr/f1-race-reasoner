@@ -3,12 +3,13 @@ import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
 import { fetchJson, type ApiScenario } from '@/shared/api/client'
+import { COMPOUND_IDS, RESPONSE_COMPOUND_IDS } from '@/shared/f1/compounds'
 import type { Scenario } from '@/shared/scenario'
 
-const compoundSchema = z.enum(['soft', 'medium', 'hard', 'intermediate', 'wet'])
+const responseCompoundSchema = z.enum(RESPONSE_COMPOUND_IDS)
 
 const strategySchema = z.object({
-  strategy: z.array(compoundSchema).min(1).max(3),
+  strategy: z.array(responseCompoundSchema).min(1).max(3),
   pitStops: z.number().int().nonnegative(),
   totalTime: z.number().nonnegative(),
 })
@@ -27,11 +28,12 @@ const evaluationSchema = z.object({
 })
 
 const bestStrategySchema = z.object({
-  strategy: z.array(compoundSchema).min(1).max(3),
+  strategy: z.array(responseCompoundSchema).min(1).max(3),
   time: z.number().nonnegative(),
 })
 
-export type Compound = z.infer<typeof compoundSchema>
+export type Compound = (typeof COMPOUND_IDS)[number]
+export type ResponseCompound = z.infer<typeof responseCompoundSchema>
 export type Strategy = z.infer<typeof strategySchema>
 export type LegalStrategiesResponse = z.infer<typeof legalStrategiesResponseSchema>
 export type StrategyEvaluation = z.infer<typeof evaluationSchema>

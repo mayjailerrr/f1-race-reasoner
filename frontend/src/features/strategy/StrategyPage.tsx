@@ -34,11 +34,20 @@ import {
   useEvaluateStrategy,
   useLegalStrategies,
   useLegalStrategiesLive,
+  type Compound,
   type Strategy,
 } from './hooks'
 
 const PAGE_SIZE = 20
 const MAX_COMPARISON = 5
+
+function evaluableCompounds(strategy: Strategy): Compound[] | null {
+  if (strategy.strategy.includes('unknown')) {
+    return null
+  }
+
+  return strategy.strategy as Compound[]
+}
 
 const selectClassName =
   'h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80'
@@ -270,7 +279,10 @@ function CompletedStintsPanel({
 function StrategyPageContent({ season, round }: { season: number; round: number }) {
   const { scenario } = useScenario()
   const liveSession = useLiveSession(season, round)
-  const liveMode = liveSession.isLive
+  // The live feed only has one weather state. A weather scenario therefore
+  // takes precedence so the compound guidance stays demonstrable while a
+  // replay cache is present.
+  const liveMode = liveSession.isLive && scenario === 'dry'
   const liveLap = liveMode ? liveSession.currentLap : null
   const liveResolved = liveSession.isResolved
   const roster = useSeasonRoster(season)
@@ -339,7 +351,10 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
 
   function handleSelect(strategy: Strategy) {
     setSelected(strategy)
-    evaluate.mutate(strategy.strategy)
+    const compounds = evaluableCompounds(strategy)
+    if (compounds) {
+      evaluate.mutate(compounds)
+    }
   }
 
   function handleAdd() {
@@ -505,8 +520,9 @@ function StrategyPageContent({ season, round }: { season: number; round: number 
             isEvaluating={evaluate.isPending}
             evaluationError={evaluationError}
             onRetry={() => {
-              if (selected) {
-                evaluate.mutate(selected.strategy)
+              const compounds = selected ? evaluableCompounds(selected) : null
+              if (compounds) {
+                evaluate.mutate(compounds)
               }
             }}
             onAdd={handleAdd}

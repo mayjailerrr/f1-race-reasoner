@@ -1,12 +1,12 @@
 import { TyreBadge } from '@/shared/components/f1'
-import type { CompoundId } from '@/shared/f1/compounds'
+import type { ResponseCompoundId } from '@/shared/f1/compounds'
 import { cn } from '@/shared/lib/utils'
 
 export function CompoundChips({
   strategy,
   className,
 }: {
-  strategy: ReadonlyArray<CompoundId>
+  strategy: ReadonlyArray<ResponseCompoundId>
   className?: string
 }) {
   return (

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { useScenario } from '@/app/use-scenario'
 import { fetchJson, type ApiScenario } from '@/shared/api/client'
+import { COMPOUND_IDS } from '@/shared/f1/compounds'
 import { penaltyCodeFromGoal } from './format'
 import {
   explainReasonSchema,
@@ -25,7 +26,7 @@ export const explainDriverLapFormSchema = z.object({
 
 export const explainPenaltyFormSchema = explainDriverLapFormSchema
 
-const compoundSchema = z.enum(['soft', 'medium', 'hard', 'intermediate', 'wet'])
+const compoundSchema = z.enum(COMPOUND_IDS)
 
 export const explainStrategyFormSchema = z
   .object({

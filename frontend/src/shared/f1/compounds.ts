@@ -1,4 +1,11 @@
-export type CompoundId = 'soft' | 'medium' | 'hard' | 'intermediate' | 'wet'
+export const COMPOUND_IDS = ['soft', 'medium', 'hard', 'intermediate', 'wet'] as const
+
+export type CompoundId = (typeof COMPOUND_IDS)[number]
+
+/** Compounds the API may report, including unknown tyres from live feeds. */
+export const RESPONSE_COMPOUND_IDS = [...COMPOUND_IDS, 'unknown'] as const
+
+export type ResponseCompoundId = (typeof RESPONSE_COMPOUND_IDS)[number]
 
 export type CompoundTheme = {
   id: CompoundId

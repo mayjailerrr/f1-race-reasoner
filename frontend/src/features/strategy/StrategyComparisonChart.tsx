@@ -1,10 +1,10 @@
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { formatRaceTime, strategyLabel } from './format'
-import type { Compound } from './hooks'
+import type { ResponseCompound } from './hooks'
 
 export type ComparisonStrategy = {
-  strategy: Compound[]
+  strategy: ResponseCompound[]
   totalTime: number
   pitStops: number
 }

@@ -1,15 +1,15 @@
 import { compoundName } from '@/shared/f1/compounds'
-import type { Compound } from './hooks'
+import type { ResponseCompound } from './hooks'
 
-export function compoundLabel(compound: Compound): string {
+export function compoundLabel(compound: ResponseCompound): string {
   return compoundName(compound)
 }
 
-export function strategyLabel(strategy: Compound[]): string {
+export function strategyLabel(strategy: ResponseCompound[]): string {
   return strategy.map(compoundLabel).join(' → ')
 }
 
-export function strategyKey(strategy: Compound[]): string {
+export function strategyKey(strategy: ResponseCompound[]): string {
   return strategy.join('>')
 }
 
