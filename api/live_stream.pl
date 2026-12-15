@@ -29,8 +29,10 @@ initial_state(State) :-
     ->  emit(session, Session),
         live_timing:timing_board(Timing),
         emit(timing, _{timing: Timing, initial: true}),
+        live_timing:current_clock(Clock),
+        emit(clock, _{simElapsedMs: Clock}),
         live_timing:max_event_cursor(Cursor),
-        State = state(Session, Timing, Cursor)
+        State = state(Session, Timing, Cursor, Clock)
     ;   emit(error, _{error: "No live session is available."}),
         State = closed
     ).
@@ -56,7 +58,7 @@ stream_tick(State, Count, Next, NextCount) :-
         NextCount is Count + 1
     ).
 
-poll(state(Session0, Timing0, Cursor0), state(Session, Timing, Cursor)) :-
+poll(state(Session0, Timing0, Cursor0, Clock0), state(Session, Timing, Cursor, Clock)) :-
     (   live_timing:current_session(Session)
     ->  true
     ;   Session = null
@@ -65,6 +67,11 @@ poll(state(Session0, Timing0, Cursor0), state(Session, Timing, Cursor)) :-
         Session \=@= Session0
     ->  emit(session, Session)
     ;   true
+    ),
+    live_timing:current_clock(Clock),
+    (   Clock =:= Clock0
+    ->  true
+    ;   emit(clock, _{simElapsedMs: Clock})
     ),
     live_timing:timing_board(Timing),
     timing_changes(Timing0, Timing, Changed, Removed),

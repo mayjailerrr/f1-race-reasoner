@@ -275,7 +275,7 @@ into SQLite, with the snapshot and replay remaining the offline fallback. The
 delivered application does not depend on a live service; the full backfill is an
 extension, not a prerequisite. See
 [data-sources.md §10](docs/data-sources.md#10-data-coverage-today-and-the-path-to-a-full-database)
-for the exact status and milestones.
+for the exact status and tracked issues.
 
 ```bash
 cd ingester

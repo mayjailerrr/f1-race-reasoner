@@ -479,8 +479,10 @@ handle_live_timing(Request) :-
     api_endpoint(Request, [get],
                  (   (   live_timing:current_session(Session)
                      ->  live_timing:timing_board(Timing),
+                         live_timing:current_clock(Clock),
                          live_events:current_weather(WeatherLap, Weather),
                          reply_json_dict(_{session: Session,
+                                           clock: _{simElapsedMs: Clock},
                                            weather: _{lap: WeatherLap,
                                                       condition: Weather},
                                            timing: Timing})

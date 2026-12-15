@@ -4,8 +4,10 @@
 `/live` replay path. Two kinds of files live here:
 
 - **Raw Jolpica snapshots** in `2024_bahrain/`, `2024_monza/`, and
-  `2024_abu_dhabi/`. Each directory has `results.json`, `laps.json`, and
-  `pitstops.json` in the Ergast-compatible JSON shape returned by Jolpica-F1.
+  `2024_abu_dhabi/`. Each directory has `results.json`, `laps.json`,
+  `pitstops.json`, and `compounds.json` in the Ergast-compatible JSON shape
+  returned by Jolpica-F1. `compounds.json` is a curated overlay, not a Jolpica
+  response.
 - **Replay-ready fixtures** named `replay_2024_*.json`. These are the files the
   replay runner reads through `REPLAY_RACE`.
 
@@ -13,6 +15,11 @@ The existing `replay_2024_monza.json` and `replay_2024_spa.json` are synthetic,
 short demo fixtures. They are intentionally kept small for the default demo and
 Playwright replay test. The Jolpica-derived Monza fixture is
 `replay_2024_monza_jolpica.json` so replacing it does not break those tests.
+
+The generated fixtures are schema v1. The v2 race-pack contract (provenance,
+track, progress, weather, intervals) is in
+[`docs/race-packs.md`](../../../docs/race-packs.md); v2 parsing is tracked in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
 
 ## Source and provenance
 
@@ -113,9 +120,36 @@ npm run fixtures:build -- \
 ```
 
 The converter derives session and driver rows from the Jolpica snapshot,
-synthesizes lap start times from the lap-time records, derives stints from pit
-stops, and emits `SESSION STARTED` / `SESSION FINISHED` race-control events.
-Tyre compounds are `unknown` because Jolpica does not expose them.
+synthesizes per-driver lap starts from the lap-time records, derives stints from
+pit stops, and emits `SESSION STARTED` / `SESSION FINISHED` race-control events.
+
+Timing model:
+
+* lap 1 starts at `session.date_start` for every driver;
+* each later lap starts at that driver's previous start plus that driver's
+  previous `lap_duration`;
+* the order for lap `N` is timestamped when the leader completes lap `N`;
+* the final classification and `SESSION FINISHED` are timestamped when the
+  leader completes the final lap;
+* trailing cars keep their own timestamps, so the replay continues until the
+  last recorded lap or event.
+
+Jolpica does not expose tyre compounds. `compounds.json` in each raw snapshot
+directory restores the curated compounds:
+
+```json
+{
+  "16:1": "SOFT",
+  "16:24": "HARD"
+}
+```
+
+The key is `"<driver_number>:<lap_start>"`. The builder overlays matching stints
+and fails if an entry matches no stint, so a stale overlay cannot silently
+discard compounds. Without the overlay, stints are `unknown`.
+
+When refreshing raw snapshots, re-check `compounds.json` against the new pit-stop
+boundaries. A changed stop lap invalidates that key.
 
 ## Validating
 
@@ -123,7 +157,8 @@ Tyre compounds are `unknown` because Jolpica does not expose them.
 cd ingester
 jq empty replay/fixtures/2024_bahrain/results.json \
   replay/fixtures/2024_bahrain/laps.json \
-  replay/fixtures/2024_bahrain/pitstops.json
+  replay/fixtures/2024_bahrain/pitstops.json \
+  replay/fixtures/2024_bahrain/compounds.json
 npm test -- tests/replay-fixtures.test.ts
 REPLAY_RACE=replay_2024_bahrain \
 REPLAY_SPEED=1000 \

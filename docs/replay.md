@@ -12,6 +12,13 @@ reads that cache through `scenario(live)` and the registered replay names
 authentication requirement are recorded in
 [data-sources.md](data-sources.md).
 
+Replay fixtures are schema v1 today. The long-term pack contract (schema v2,
+provenance, track/progress/weather/intervals) is frozen in
+[race-packs.md](race-packs.md); v2 parsing is tracked in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
+[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) keeps the v1
+format because per-driver lap starts and derived gaps need no schema change.
+
 ## Quick start
 
 ```bash
@@ -103,11 +110,16 @@ The bundled Spa fixture is about 26 simulated minutes.
 The repository also contains full-race replay fixtures generated from committed
 Jolpica-F1 snapshots:
 
-| `REPLAY_RACE` | Session | Simulated duration | Drivers |
+| `REPLAY_RACE` | Session | Simulated replay duration | Drivers |
 | --- | --- | --- | --- |
-| `replay_2024_bahrain` | 2024 Bahrain Grand Prix | ~92.4 min | 20 |
-| `replay_2024_monza_jolpica` | 2024 Italian Grand Prix | ~75.2 min | 20 |
-| `replay_2024_abu_dhabi` | 2024 Abu Dhabi Grand Prix | ~87.3 min | 20 |
+| `replay_2024_bahrain` | 2024 Bahrain Grand Prix | ~93.3 min | 20 |
+| `replay_2024_monza_jolpica` | 2024 Italian Grand Prix | ~76.0 min | 20 |
+| `replay_2024_abu_dhabi` | 2024 Abu Dhabi Grand Prix | ~88.0 min | 20 |
+
+The replay duration includes trailing cars completing their own laps. The
+chequered flag (`SESSION FINISHED`) and the final classification positions are
+timestamped when the leader completes the final lap, about 1.3 minutes earlier
+in each fixture.
 
 The synthetic `replay_2024_monza` name stays the default for the short demo and
 Playwright test. The Jolpica-derived Monza fixture uses the
@@ -143,20 +155,45 @@ The runner builds a sorted timeline from the fixture:
 5. Positions and race-control events are scheduled at their `date`.
 6. If the fixture has no `FINISHED` or `CHEQUERED` message, the runner appends a
    `SESSION FINISHED` event on the last lap.
-7. The session `date_end` is set to the last timeline timestamp.
-
-Actions at the same timestamp are ordered: session, drivers, stints, positions,
-laps, events, then session end. The runner waits `(frame_time - previous_time) /
-speed` between frames and writes each frame in its own SQLite transaction. The
-`source` column is set to `replay`.
+7. The session `date_end` is set to the last timeline timestamp, which includes
+   trailing cars finishing after the leader.
+8. Actions at the same timestamp are ordered: session, drivers, stints,
+   positions, laps, events, then session end. The runner waits
+   `(frame_time - previous_time) / speed` between frames and writes each frame
+   in its own SQLite transaction. The `source` column is set to `replay`.
 
 `REPLAY_RESET=true` removes previous cache rows before the first frame, so a
 replay is reproducible and does not mix with an earlier session. The `compound`
 reference table is preserved.
 
+### Generated fixture timing
+
+The Jolpica-derived fixtures (`replay_2024_bahrain`,
+`replay_2024_monza_jolpica`, `replay_2024_abu_dhabi`) are built by
+`ingester/scripts/build-replay-fixture.ts` with driver-specific timing:
+
+* lap 1 starts at `session.date_start` for every driver;
+* each later lap starts at that driver's previous start plus that driver's
+  previous `lap_duration`;
+* the order for lap `N` is timestamped when the leader completes lap `N` (the
+  earliest completion of that lap number);
+* the final classification and `SESSION FINISHED` are timestamped when the
+  leader completes the final lap;
+* trailing cars keep their own completion timestamps, so they cross the line
+  after the leader and the replay ends at the last timeline action.
+
+The builder reads an optional `compounds.json` in the raw snapshot directory to
+restore curated tyre compounds, keyed by `"<driver_number>:<lap_start>"`.
+Jolpica does not publish compounds; without the overlay stints use `unknown`.
+An overlay entry that matches no stint fails the build instead of silently
+losing data.
+
 ## Fixture format
 
-A replay fixture is one JSON object with `schemaVersion: 1`:
+A replay fixture is one JSON object with `schemaVersion: 1`. This v1 format is a
+strict subset of the v2 race-pack contract in
+[race-packs.md](race-packs.md); the runner accepts v1 only until
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
 
 ```json
 {
@@ -187,7 +224,7 @@ A replay fixture is one JSON object with `schemaVersion: 1`:
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `schemaVersion` | integer | yes | Must be `1`. |
+| `schemaVersion` | integer | yes | Must be `1` for the current runner. The v2 pack contract is in [race-packs.md](race-packs.md). |
 | `race` | string | yes | Must match `REPLAY_RACE` and the file name. |
 | `session` | object | yes | Must contain integer `session_key` and ISO `date_start`. |
 | `drivers` | array | yes | May be empty; drives the timing board. |
@@ -212,11 +249,25 @@ unchanged.
 `date_start + lap_duration`, so the timing board sees a completed lap at the end
 of the lap rather than at the start. Sector fields are optional.
 
+Generated fixtures give every driver their own lap starts: lap 1 at
+`session.date_start`, then each lap at the previous lap's start plus its
+duration. This is what makes per-driver race time, gaps, and overtakes real;
+the API derives `lapStartedAt`, `lapDuration`, `gap`, and `interval` from the
+cached laps and the session start. The timing row exposes the start of the
+in-progress lap (the end of the last completed lap), so the UI can place a car
+mid-lap once the animation in
+[#93](https://github.com/mayjailerrr/f1-race-reasoner/issues/93) lands.
+
 ### Positions
 
 Positions are point-in-time samples. A fixture can contain one sample per lap or
 many samples per lap. The timing board reads the latest sample and computes gaps
 from the cached lap times.
+
+Generated fixtures timestamp the order for each lap at the leader's completion
+of that lap, and the final classification at the leader's final-lap completion.
+The position sample therefore reflects road order at a meaningful instant
+rather than at a synthetic session-wide lap boundary.
 
 ### Race control
 
@@ -234,11 +285,13 @@ Use `category: "RaceControl"` for driver incidents, `category: "SafetyCar"` with
 
 ## Recording a new race from OpenF1 (optional)
 
-OpenF1 is not required for replay or demos. During a live F1 session it requires
-a paid API key and blocks even historical endpoints for unauthenticated clients;
-see [data-sources.md](data-sources.md) §3. When authorized, pick a session key
-from the OpenF1 sessions endpoint, then download the arrays that a replay
-fixture needs:
+OpenF1 is not required for replay or demos. Outside live F1 session windows its
+historical endpoints (2023 onward) are free and unauthenticated; during a live
+session a paid API key is required and even historical endpoints are blocked for
+unauthenticated clients. Capture is build-time only, never in CI or at runtime;
+see [data-sources.md](data-sources.md) §3 and §11. When authorized, pick a
+session key from the OpenF1 sessions endpoint, then download the arrays that a
+replay fixture needs:
 
 ```bash
 SESSION_KEY=20240901

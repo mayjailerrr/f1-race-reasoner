@@ -3,7 +3,8 @@
     timing_board/1,
     events_since/3,
     max_event_cursor/1,
-    current_lap/1
+    current_lap/1,
+    current_clock/1
 ]).
 
 :- use_module(library(lists), [last/2, max_list/2]).
@@ -50,10 +51,14 @@ timing_board(Rows) :-
 
 timing_board_db(Rows) :-
     live_db:latest_session_key(SessionKey),
-    findall(Row, timing_row_db(SessionKey, Row), Unsorted),
-    predsort(compare_timing_row, Unsorted, Rows).
+    session_start_iso(SessionKey, SessionStart),
+    findall(Row-RaceTimeMs,
+            timing_row_db(SessionKey, SessionStart, Row, RaceTimeMs),
+            Unsorted),
+    predsort(compare_timing_pair, Unsorted, Sorted),
+    apply_gaps(Sorted, Rows).
 
-timing_row_db(SessionKey, Row) :-
+timing_row_db(SessionKey, SessionStart, Row, RaceTimeMs) :-
     format(atom(Sql),
            "SELECT driver_number, full_name, last_name, name_acronym, team_name FROM driver WHERE session_key = ~w",
            [SessionKey]),
@@ -63,6 +68,7 @@ timing_row_db(SessionKey, Row) :-
     position_value(SessionKey, Number, Position),
     lap_stats(SessionKey, Number, Laps, LastLap, LastTime, BestTime),
     stint_value(SessionKey, Number, Laps, Compound, TyreAge),
+    lap_clock(SessionKey, SessionStart, Number, LapStartedAt, LapDuration, RaceTimeMs),
     Row = _{position: Position,
             driver: Driver,
             driverNumber: Number,
@@ -72,7 +78,105 @@ timing_row_db(SessionKey, Row) :-
             lastLapTime: LastTime,
             bestLapTime: BestTime,
             compound: Compound,
-            tyreAge: TyreAge}.
+            tyreAge: TyreAge,
+            lapStartedAt: LapStartedAt,
+            lapDuration: LapDuration}.
+
+session_start_iso(SessionKey, Start) :-
+    format(atom(Sql),
+           "SELECT date_start FROM session WHERE session_key = ~w",
+           [SessionKey]),
+    (   catch(live_db:query(Sql, row(Raw)), _, fail),
+        db_value(Raw, Value),
+        Value \== null
+    ->  Start = Value
+    ;   Start = null
+    ).
+
+%% lap_clock(-LapStartedAt, -LapDuration, -RaceTimeMs)
+%
+%  The timing board needs two things the completed-lap rows do not expose
+%  directly: when the in-progress lap began, and how long the driver has
+%  been racing. Both are derived from the last completed lap, so a driver
+%  with no timed lap yet gets nulls and the UI falls back to static dots.
+%
+lap_clock(SessionKey, SessionStart, Number, LapStartedAt, LapDuration, RaceTimeMs) :-
+    SessionStart \== null,
+    format(atom(Sql),
+           "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', date_start, '+' || lap_duration || ' seconds'), lap_duration, (julianday(date_start) - julianday('~w')) * 86400000.0 + lap_duration * 1000.0 FROM lap WHERE session_key = ~w AND driver_number = ~w AND date_start IS NOT NULL AND lap_duration IS NOT NULL ORDER BY lap_number DESC LIMIT 1",
+           [SessionStart, SessionKey, Number]),
+    catch(live_db:query(Sql, row(StartRaw, DurationRaw, RaceRaw)), _, fail),
+    db_value(StartRaw, LapStartedAt),
+    (   number(DurationRaw)
+    ->  LapDuration is round(DurationRaw * 1000) / 1000
+    ;   LapDuration = null
+    ),
+    (   number(RaceRaw)
+    ->  RaceTimeMs is round(RaceRaw)
+    ;   RaceTimeMs = null
+    ).
+lap_clock(_, _, _, null, null, null).
+
+apply_gaps(Pairs, Rows) :-
+    leader_reference(Pairs, LeaderTimeMs, LeaderLaps),
+    add_gap_rows(Pairs, LeaderTimeMs, LeaderLaps, null, Rows).
+
+leader_reference(Pairs, LeaderTimeMs, LeaderLaps) :-
+    member(Row-RaceTimeMs, Pairs),
+    integer(RaceTimeMs),
+    get_dict(laps, Row, RawLaps),
+    integer(RawLaps),
+    !,
+    LeaderTimeMs = RaceTimeMs,
+    LeaderLaps = RawLaps.
+leader_reference(_, null, null).
+
+add_gap_rows([], _, _, _, []).
+add_gap_rows([Row-RaceTimeMs|Rest], LeaderTimeMs, LeaderLaps, PrevGap, [Out|Outs]) :-
+    gap_seconds(Row, RaceTimeMs, LeaderTimeMs, LeaderLaps, Gap),
+    (   number(Gap), number(PrevGap), Gap > PrevGap
+    ->  Interval is round((Gap - PrevGap) * 1000) / 1000
+    ;   Interval = null
+    ),
+    (   number(Gap)
+    ->  NextGap = Gap
+    ;   NextGap = PrevGap
+    ),
+    put_dict(#{gap: Gap, interval: Interval}, Row, Out),
+    add_gap_rows(Rest, LeaderTimeMs, LeaderLaps, NextGap, Outs).
+
+%% gap_seconds(+Row, +RaceTimeMs, +LeaderTimeMs, +LeaderLaps, -Gap)
+%
+%  Gap to the leader from cumulative lap-time starts. A one-lap deficit is
+%  converted with the driver's own last-lap duration, so a lapped car
+%  reports a positive gap instead of a negative one and the value does not
+%  flicker between lap completions. More than two laps down means the
+%  driver retired or is no longer running, so the gap is unknown rather
+%  than a meaningless multiple of a lap. Official classifications can also
+%  disagree with road order after a time penalty, which is why the gaps
+%  are not forced to be monotonic with position. Exact interval rows arrive
+%  with the captured race packs (docs/race-packs.md).
+%
+gap_seconds(Row, RaceTimeMs, LeaderTimeMs, LeaderLaps, Gap) :-
+    integer(RaceTimeMs),
+    integer(LeaderTimeMs),
+    integer(LeaderLaps),
+    get_dict(laps, Row, Laps),
+    integer(Laps),
+    Deficit is LeaderLaps - Laps,
+    Deficit =< 2,
+    !,
+    get_dict(lapDuration, Row, Duration),
+    (   number(Duration)
+    ->  LapSeconds = Duration
+    ;   LapSeconds = 90
+    ),
+    Raw is (RaceTimeMs - LeaderTimeMs) / 1000 + Deficit * LapSeconds,
+    (   Raw =< 0
+    ->  Gap = 0.0
+    ;   Gap is round(Raw * 1000) / 1000
+    ).
+gap_seconds(_, _, _, _, null).
 
 position_value(SessionKey, Number, Position) :-
     format(atom(Sql),
@@ -173,6 +277,9 @@ db_value('$null$', null) :-
 db_value(null, null) :-
     !.
 db_value(Value, Value).
+
+compare_timing_pair(Order, RowA-_, RowB-_) :-
+    compare_timing_row(Order, RowA, RowB).
 
 compare_timing_row(Order, A, B) :-
     get_dict(position, A, PositionA),
@@ -277,3 +384,33 @@ max_event_cursor_db(Cursor) :-
            "SELECT COALESCE(MAX(rowid), 0) FROM event WHERE session_key = ~w",
            [SessionKey]),
     live_db:query(Sql, row(Cursor)).
+
+%% current_clock(-SimElapsedMs) is det.
+%
+%  Simulated session clock in milliseconds since session.date_start: the
+%  latest timestamp observed across laps, positions, events and the session
+%  end. The replay runner writes rows as the race advances, so this is the
+%  closest thing to "now" the cache exposes. Returns 0 when the cache has
+%  no session or no timestamped rows.
+%
+current_clock(SimElapsedMs) :-
+    once(with_connection(current_clock_db(SimElapsedMs))).
+
+current_clock_db(SimElapsedMs) :-
+    live_db:latest_session_key(SessionKey),
+    session_start_iso(SessionKey, SessionStart),
+    (   SessionStart \== null,
+        clock_ms_sql(SessionStart, SessionKey, Sql),
+        catch(live_db:query(Sql, row(Raw)), _, fail),
+        number(Raw)
+    ->  SimElapsedMs is max(0, round(Raw))
+    ;   SimElapsedMs = 0
+    ).
+
+clock_ms_sql(SessionStart, SessionKey, Sql) :-
+    format(atom(Sql),
+           "SELECT MAX(ms) FROM (SELECT (julianday(date_start) - julianday('~w')) * 86400000.0 + lap_duration * 1000.0 AS ms FROM lap WHERE session_key = ~w AND date_start IS NOT NULL AND lap_duration IS NOT NULL UNION ALL SELECT (julianday(date) - julianday('~w')) * 86400000.0 AS ms FROM \"position\" WHERE session_key = ~w AND date IS NOT NULL UNION ALL SELECT (julianday(date) - julianday('~w')) * 86400000.0 AS ms FROM event WHERE session_key = ~w AND date IS NOT NULL UNION ALL SELECT (julianday(date_end) - julianday('~w')) * 86400000.0 AS ms FROM session WHERE session_key = ~w AND date_end IS NOT NULL)",
+           [SessionStart, SessionKey,
+            SessionStart, SessionKey,
+            SessionStart, SessionKey,
+            SessionStart, SessionKey]).

@@ -561,13 +561,14 @@ paths:
   /api/v1/live/stream:
     get:
       operationId: streamLiveUpdates
-      summary: Stream live session, timing, event and penalty diffs
+      summary: Stream live session, clock, timing, event and penalty diffs
       description: |
-        Server-Sent Events stream. An initial `session` event and a full
-        `timing` snapshot are sent immediately. After that, the server polls
-        the SQLite cache every three seconds and emits only changed timing
-        rows, new race-control events, and penalties derived from new events.
-        Comment frames are sent between polls to detect disconnected clients.
+        Server-Sent Events stream. An initial `session` event, a full `timing`
+        snapshot, and a `clock` event are sent immediately. After that, the
+        server polls the SQLite cache every three seconds and emits only changed
+        timing rows, clock changes, new race-control events, and penalties
+        derived from new events. Comment frames are sent between polls to detect
+        disconnected clients.
       responses:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
@@ -2522,6 +2523,10 @@ components:
         - bestLapTime
         - compound
         - tyreAge
+        - gap
+        - interval
+        - lapStartedAt
+        - lapDuration
       properties:
         position:
           type: [integer, 'null']
@@ -2543,13 +2548,50 @@ components:
           type: [string, 'null']
         tyreAge:
           type: [integer, 'null']
+        gap:
+          type: [number, 'null']
+          description: |
+            Gap to the leader in seconds, derived from cumulative lap times.
+            `0` for the leader; `null` when the driver has no timed lap or has
+            retired more than two laps down.
+        interval:
+          type: [number, 'null']
+          description: |
+            Gap to the car ahead in seconds. `null` for the leader, drivers with
+            no gap, and when the gap did not increase relative to the row ahead
+            (for example after a penalty or a retirement).
+        lapStartedAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            Start of the driver's in-progress lap, derived as the end of the last
+            completed lap. `null` when the driver has no timed lap yet.
+        lapDuration:
+          type: [number, 'null']
+          description: |
+            Duration in seconds of the last completed lap, used to place the car
+            on its in-progress lap.
+
+    LiveClock:
+      type: object
+      required: [simElapsedMs]
+      properties:
+        simElapsedMs:
+          type: integer
+          minimum: 0
+          description: |
+            Simulated session clock in milliseconds since `session.dateStart`,
+            taken from the latest cached lap, position, event, or session-end
+            timestamp.
 
     LiveTimingResponse:
       type: object
-      required: [session, weather, timing]
+      required: [session, clock, weather, timing]
       properties:
         session:
           $ref: '#/components/schemas/LiveSession'
+        clock:
+          $ref: '#/components/schemas/LiveClock'
         weather:
           $ref: '#/components/schemas/LiveWeather'
         timing:
@@ -2688,17 +2730,19 @@ components:
       type: object
       description: |
         One SSE frame. The SSE `event` field selects the payload shape:
-        `session` carries a LiveSession, `timing` carries
-        LiveTimingDiffData, `event` carries LiveEventStreamData, `penalty`
-        carries LivePenaltyStreamData, and `error` carries LiveStreamErrorData.
+        `session` carries a LiveSession, `clock` carries LiveClock, `timing`
+        carries LiveTimingDiffData, `event` carries LiveEventStreamData,
+        `penalty` carries LivePenaltyStreamData, and `error` carries
+        LiveStreamErrorData.
       required: [event, data]
       properties:
         event:
           type: string
-          enum: [session, timing, event, penalty, error]
+          enum: [session, clock, timing, event, penalty, error]
         data:
           oneOf:
             - $ref: '#/components/schemas/LiveSession'
+            - $ref: '#/components/schemas/LiveClock'
             - $ref: '#/components/schemas/LiveTimingDiffData'
             - $ref: '#/components/schemas/LiveEventStreamData'
             - $ref: '#/components/schemas/LivePenaltyStreamData'

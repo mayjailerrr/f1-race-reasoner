@@ -83,13 +83,54 @@ test(timing_board_is_ordered_by_position) :-
     get_dict(driverNumber, First, 4),
     get_dict(compound, First, "soft"),
     get_dict(tyreAge, First, 1),
+    get_dict(gap, First, 0.0),
+    get_dict(interval, First, null),
     get_dict(position, Second, 2),
     get_dict(driver, Second, "leclerc"),
     get_dict(laps, Second, 3),
     get_dict(lastLapTime, Second, 91.0),
     get_dict(bestLapTime, Second, 90.5),
+    get_dict(lapStartedAt, Second, "2024-01-02T13:04:32.300Z"),
+    get_dict(lapDuration, Second, SecondLap),
+    SecondLap =:= 91.0,
     get_dict(position, Last, 3),
     get_dict(driver, Last, "sainz").
+
+test(timing_board_reports_the_session_clock) :-
+    get_json('/api/v1/live/timing', 200, Dict),
+    get_dict(clock, Dict, Clock),
+    get_dict(simElapsedMs, Clock, SimElapsedMs),
+    SimElapsedMs >= 300000.
+
+test(timing_board_derives_clock_gaps_and_lap_start) :-
+    call_cleanup(
+        (   seed_gap_session,
+            get_json('/api/v1/live/timing', 200, Dict),
+            get_dict(clock, Dict, Clock),
+            get_dict(simElapsedMs, Clock, SimElapsedMs),
+            SimElapsedMs =:= 181000,
+            get_dict(timing, Dict, [First, Second, Third]),
+            get_dict(driverNumber, First, 1),
+            get_dict(gap, First, LeaderGap),
+            LeaderGap =:= 0.0,
+            get_dict(interval, First, LeaderInterval),
+            LeaderInterval == null,
+            get_dict(lapStartedAt, First, "2024-02-01T13:03:00.000Z"),
+            get_dict(lapDuration, First, LeaderLap),
+            LeaderLap =:= 90.0,
+            get_dict(driverNumber, Second, 2),
+            get_dict(gap, Second, SecondGap),
+            SecondGap =:= 0.9,
+            get_dict(interval, Second, SecondInterval),
+            SecondInterval =:= 0.9,
+            get_dict(driverNumber, Third, 3),
+            get_dict(gap, Third, ThirdGap),
+            ThirdGap =:= 2.0,
+            get_dict(interval, Third, ThirdInterval),
+            ThirdInterval =:= 1.1
+        ),
+        cleanup_session(9002)
+    ).
 
 test(timing_board_defaults_weather_dry) :-
     get_json('/api/v1/live/timing', 200, Dict),
@@ -205,6 +246,9 @@ test(stream_initial_snapshot_and_timing_diff) :-
             get_dict(initial, InitialData, true),
             get_dict(timing, InitialData, InitialRows),
             length(InitialRows, 3),
+            read_sse_event(Stream, clock, ClockData),
+            get_dict(simElapsedMs, ClockData, ClockMs),
+            ClockMs >= 300000,
             live_db:query(
                 "INSERT INTO lap (session_key, driver_number, lap_number, lap_duration) VALUES (9001, 16, 4, 90.9)",
                 _),
@@ -226,6 +270,7 @@ test(stream_emits_event_and_penalty) :-
     call_cleanup(
         (   read_sse_event(Stream, session, _),
             read_sse_event(Stream, timing, _),
+            read_sse_event(Stream, clock, _),
             live_db:query(
                 "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, sector, message) VALUES ('e6', 9001, 16, 3, 'RaceControl', 'Driver', 5, 'TRACK LIMITS AT TURN 5')",
                 _),
@@ -285,6 +330,36 @@ seed_positions :-
     live_db:query(
         "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9001, 55, '2024-01-02T13:05:00+00:00', 3)",
         _).
+
+%% A second, later session with internally consistent lap and position
+%% data. The main fixture keeps the tiny shape the older tests assert on,
+%% which has more completed laps for P2 than for P1; this session is the
+%% one used to assert exact gaps, intervals and the session clock.
+seed_gap_session :-
+    live_db:query(
+        "INSERT INTO session (session_key, meeting_key, year, session_name, session_type, country_name, location, circuit_short_name, date_start, date_end, is_cancelled, source, updated_at) VALUES (9002, 200, 2024, 'Race', 'Race', 'Testland', 'Test City', 'Test Circuit', '2024-02-01T13:00:00+00:00', NULL, 0, 'fixture', '2024-02-01T13:00:00+00:00')",
+        _),
+    forall(member(DriverSql, [
+        "INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9002, 1, 'Ana Alpha', 'ALP', 'Alpha', 'Alpha')",
+        "INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9002, 2, 'Bob Bravo', 'BRV', 'Bravo', 'Bravo')",
+        "INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9002, 3, 'Cara Charlie', 'CHR', 'Charlie', 'Charlie')",
+        "INSERT INTO lap (session_key, driver_number, lap_number, date_start, lap_duration) VALUES (9002, 1, 1, '2024-02-01T13:00:00+00:00', 90.0)",
+        "INSERT INTO lap (session_key, driver_number, lap_number, date_start, lap_duration) VALUES (9002, 1, 2, '2024-02-01T13:01:30.000Z', 90.0)",
+        "INSERT INTO lap (session_key, driver_number, lap_number, date_start, lap_duration) VALUES (9002, 2, 1, '2024-02-01T13:00:00+00:00', 90.5)",
+        "INSERT INTO lap (session_key, driver_number, lap_number, date_start, lap_duration) VALUES (9002, 2, 2, '2024-02-01T13:01:30.500Z', 90.4)",
+        "INSERT INTO lap (session_key, driver_number, lap_number, date_start, lap_duration) VALUES (9002, 3, 1, '2024-02-01T13:00:00+00:00', 91.0)",
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9002, 1, '2024-02-01T13:03:01+00:00', 1)",
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9002, 2, '2024-02-01T13:03:01+00:00', 2)",
+        "INSERT INTO \"position\" (session_key, driver_number, date, position) VALUES (9002, 3, '2024-02-01T13:03:01+00:00', 3)"
+    ]), live_db:query(DriverSql, _)).
+
+cleanup_session(SessionKey) :-
+    forall(member(Table, ["\"position\"", "lap", "driver", "session"]),
+           (   format(atom(Sql),
+                      "DELETE FROM ~w WHERE session_key = ~w",
+                      [Table, SessionKey]),
+               live_db:query(Sql, _)
+           )).
 
 start_test_server(0) :-
     !,

@@ -11,9 +11,13 @@ interface Options {
   output: string;
 }
 
-interface LapStarts {
-  starts: Map<number, number>;
-  end: number;
+interface LapTimeline {
+  /** `${driverNumber}:${lapNumber}` -> lap start in epoch milliseconds. */
+  starts: Map<string, number>;
+  /** lap number -> when the race leader completed it. */
+  leaderAt: Map<number, number>;
+  /** when the leader completed the final lap (the chequered flag). */
+  raceEnd: number;
 }
 
 async function main(): Promise<void> {
@@ -32,10 +36,12 @@ async function main(): Promise<void> {
   const year = requiredInt(race.season, "race.season");
   const mapped = mapRace(race, year, []);
   const sessionStart = timestamp(mapped.session.date_start, "session.date_start");
-  const lapStarts = buildLapStarts(mapped.laps, sessionStart);
+  const timeline = buildLapTimeline(mapped.laps, sessionStart);
   const numbers = driverNumbers(race);
-  const positions = mapPositions(race, mapped, numbers, lapStarts);
-  const raceControl = mapRaceControl(mapped, lapStarts, sessionStart);
+  const compounds = await readCompounds(options.input);
+  const stints = applyCompounds(mapped.stints, compounds);
+  const positions = mapPositions(race, mapped, numbers, timeline);
+  const raceControl = mapRaceControl(mapped, timeline, sessionStart);
   const fixture = {
     schemaVersion: 1,
     race: options.race,
@@ -45,15 +51,15 @@ async function main(): Promise<void> {
       is_cancelled: false,
     },
     drivers: mapped.drivers,
-    stints: mapped.stints,
-    laps: mapLaps(mapped.laps, lapStarts),
+    stints,
+    laps: mapLaps(mapped.laps, timeline),
     positions,
     race_control: raceControl,
   };
 
   await writeFile(options.output, `${JSON.stringify(fixture, null, 2)}\n`, "utf8");
   process.stdout.write(
-    `wrote ${options.output}: ${mapped.drivers.length} drivers, ${fixture.laps.length} laps, ${positions.length} positions, ${mapped.stints.length} stints\n`,
+    `wrote ${options.output}: ${mapped.drivers.length} drivers, ${fixture.laps.length} laps, ${positions.length} positions, ${stints.length} stints, ${compounds.size} curated compounds\n`,
   );
 }
 
@@ -98,38 +104,128 @@ async function readRace(dir: string, endpoint: string): Promise<JolpicaRace> {
   return race;
 }
 
-function buildLapStarts(laps: JsonRecord[], sessionStart: number): LapStarts {
-  const byLap = new Map<number, JsonRecord[]>();
+function buildLapTimeline(laps: JsonRecord[], sessionStart: number): LapTimeline {
+  const byDriver = new Map<number, JsonRecord[]>();
   for (const lap of laps) {
-    const lapNumber = optionalInt(lap.lap_number);
-    if (lapNumber === null) {
+    const driver = requiredInt(lap.driver_number, "lap.driver_number");
+    const rows = byDriver.get(driver) ?? [];
+    rows.push(lap);
+    byDriver.set(driver, rows);
+  }
+
+  const starts = new Map<string, number>();
+  const finishes = new Map<string, number>();
+  const leaderAt = new Map<number, number>();
+  const lastLapByDriver = new Map<number, number>();
+  let lastCompletion = sessionStart;
+  let lastLapNumber = 0;
+
+  for (const [driver, rows] of byDriver) {
+    const ordered = [...rows].sort(
+      (left, right) =>
+        requiredInt(left.lap_number, "lap.lap_number") -
+        requiredInt(right.lap_number, "lap.lap_number"),
+    );
+    let cursor = sessionStart;
+    for (const lap of ordered) {
+      const lapNumber = requiredInt(lap.lap_number, "lap.lap_number");
+      starts.set(lapKey(driver, lapNumber), cursor);
+      const duration = numberOrNull(lap.lap_duration);
+      if (duration !== null && duration > 0) {
+        cursor += Math.round(duration * 1000);
+      }
+      finishes.set(lapKey(driver, lapNumber), cursor);
+      const leader = leaderAt.get(lapNumber);
+      leaderAt.set(lapNumber, leader === undefined ? cursor : Math.min(leader, cursor));
+      lastLapByDriver.set(driver, lapNumber);
+      lastLapNumber = Math.max(lastLapNumber, lapNumber);
+      lastCompletion = Math.max(lastCompletion, cursor);
+    }
+  }
+
+  let raceEnd = Number.POSITIVE_INFINITY;
+  for (const [driver, lapNumber] of lastLapByDriver) {
+    if (lapNumber !== lastLapNumber) {
       continue;
     }
-    const rows = byLap.get(lapNumber) ?? [];
-    rows.push(lap);
-    byLap.set(lapNumber, rows);
+    const finish = finishes.get(lapKey(driver, lapNumber));
+    if (finish !== undefined) {
+      raceEnd = Math.min(raceEnd, finish);
+    }
+  }
+  if (!Number.isFinite(raceEnd)) {
+    raceEnd = lastCompletion;
   }
 
-  const starts = new Map<number, number>();
-  let elapsed = 0;
-  for (const lapNumber of [...byLap.keys()].sort((left, right) => left - right)) {
-    starts.set(lapNumber, sessionStart + elapsed);
-    const durations = (byLap.get(lapNumber) ?? [])
-      .map((lap) => numberOrNull(lap.lap_duration))
-      .filter((duration): duration is number => duration !== null && duration > 0)
-      .sort((left, right) => left - right);
-    const representative = durations[Math.floor(durations.length / 2)] ?? 90;
-    elapsed += Math.round(representative * 1000);
-  }
-  return { starts, end: sessionStart + elapsed };
+  return { starts, leaderAt, raceEnd };
 }
 
-function mapLaps(laps: JsonRecord[], lapStarts: LapStarts): JsonRecord[] {
+function lapKey(driverNumber: number, lapNumber: number): string {
+  return `${driverNumber}:${lapNumber}`;
+}
+
+async function readCompounds(dir: string): Promise<Map<string, string>> {
+  const path = join(dir, "compounds.json");
+  let payload: unknown;
+  try {
+    payload = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return new Map();
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error(`${path} is not valid JSON`);
+    }
+    throw error;
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    throw new Error(`${path} must contain a JSON object of "driver:lap_start" -> compound`);
+  }
+  const compounds = new Map<string, string>();
+  for (const [key, value] of Object.entries(payload as Record<string, unknown>)) {
+    if (typeof value !== "string" || value.trim() === "") {
+      throw new Error(`${path}: the compound for ${key} must be a non-empty string`);
+    }
+    compounds.set(key, value.trim().toUpperCase());
+  }
+  return compounds;
+}
+
+function applyCompounds(
+  stints: JsonRecord[],
+  compounds: Map<string, string>,
+): JsonRecord[] {
+  if (compounds.size === 0) {
+    return stints;
+  }
+  let matched = 0;
+  const rows = stints.map((stint) => {
+    const key = lapKey(
+      requiredInt(stint.driver_number, "stint.driver_number"),
+      requiredInt(stint.lap_start, "stint.lap_start"),
+    );
+    const compound = compounds.get(key);
+    if (compound === undefined) {
+      return stint;
+    }
+    matched += 1;
+    return { ...stint, compound };
+  });
+  if (matched !== compounds.size) {
+    throw new Error(
+      `compounds.json has ${compounds.size} entries but only ${matched} matched a stint`,
+    );
+  }
+  return rows;
+}
+
+function mapLaps(laps: JsonRecord[], timeline: LapTimeline): JsonRecord[] {
   return laps.map((lap) => {
+    const driverNumber = requiredInt(lap.driver_number, "lap.driver_number");
     const lapNumber = requiredInt(lap.lap_number, "lap.lap_number");
-    const start = lapStarts.starts.get(lapNumber);
+    const start = timeline.starts.get(lapKey(driverNumber, lapNumber));
     if (start === undefined) {
-      throw new Error(`lap ${lapNumber} has no start time`);
+      throw new Error(`lap ${lapNumber} for driver ${driverNumber} has no start time`);
     }
     return {
       ...lap,
@@ -143,13 +239,13 @@ function mapPositions(
   race: JolpicaRace,
   mapped: ReturnType<typeof mapRace>,
   numbers: Map<string, number>,
-  lapStarts: LapStarts,
+  timeline: LapTimeline,
 ): JsonRecord[] {
   const rows: JsonRecord[] = [];
   for (const lap of race.Laps ?? []) {
     const lapNumber = optionalInt(lap.number);
-    const start = lapNumber === null ? undefined : lapStarts.starts.get(lapNumber);
-    if (lapNumber === null || start === undefined) {
+    const at = lapNumber === null ? undefined : timeline.leaderAt.get(lapNumber);
+    if (lapNumber === null || at === undefined) {
       continue;
     }
     for (const timing of lap.Timings ?? []) {
@@ -161,14 +257,14 @@ function mapPositions(
       rows.push({
         session_key: mapped.sessionKey,
         meeting_key: mapped.sessionKey,
-        date: new Date(start).toISOString(),
+        date: new Date(at).toISOString(),
         driver_number: driverNumber,
         position,
       });
     }
   }
 
-  const finalDate = new Date(lapStarts.end).toISOString();
+  const finalDate = new Date(timeline.raceEnd).toISOString();
   for (const result of race.Results ?? []) {
     const driverNumber = numbers.get(result.Driver.driverId);
     const position = positiveInt(result.position);
@@ -188,10 +284,10 @@ function mapPositions(
 
 function mapRaceControl(
   mapped: ReturnType<typeof mapRace>,
-  lapStarts: LapStarts,
+  timeline: LapTimeline,
   sessionStart: number,
 ): JsonRecord[] {
-  const lastLap = Math.max(0, ...lapStarts.starts.keys());
+  const lastLap = Math.max(0, ...timeline.leaderAt.keys());
   const base = {
     session_key: mapped.sessionKey,
     meeting_key: mapped.sessionKey,
@@ -211,7 +307,7 @@ function mapRaceControl(
     },
     {
       ...base,
-      date: new Date(lapStarts.end).toISOString(),
+      date: new Date(timeline.raceEnd).toISOString(),
       lap_number: lastLap > 0 ? lastLap : null,
       category: "SessionStatus",
       message: "SESSION FINISHED",
