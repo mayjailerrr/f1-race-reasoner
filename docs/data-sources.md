@@ -79,7 +79,7 @@ This section distinguishes the decision from the code that exists today:
 | Area | Current state |
 | :--- | :--- |
 | Jolpica adapter | Implemented in `ingester/src/jolpica/`; selected by `INGESTER_SOURCE=jolpica`, which is the default. `poll --year YEAR` ingests the latest three completed races. `JOLPICA_BASE_URL` defaults to `https://api.jolpi.ca`. |
-| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/openf1/fixture_client.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. |
+| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/openf1/fixture_client.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. Fixtures are schema v1; the v2 race-pack contract is in [`docs/race-packs.md`](race-packs.md), and v2 parsing is tracked in [#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). |
 | OpenF1 adapter | Implemented in `ingester/src/openf1/`; selected by `INGESTER_SOURCE=live`. It is optional and deferred: the current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
 | Source selector | `INGESTER_SOURCE` accepts `jolpica` (default), `live` (optional OpenF1), and `fixture` (offline fixtures). Jolpica runs one bounded snapshot; OpenF1 keeps its polling behaviour. |
 
@@ -182,7 +182,7 @@ gaps are not mistaken for defects in the reasoning engine.
 | :--- | :--- | :--- |
 | Domain | Complete synthetic race facts in `data/`, frozen for the MVP. | Nothing; the MVP does not depend on the ingester. |
 | Season catalogue | A checked-in **2025** Jolpica snapshot: seasons, calendar, standings, and paginated results (59 files, about 824 KB). | Full historical coverage for every season and round. |
-| Live SQLite cache | Generated locally by `ingester/` or by the replay runner. The repository ships three 2024 replay fixtures (Abu Dhabi, Bahrain, Monza) with compounds. | A persistent, fully populated database built from a complete historical ingest. |
+| Live SQLite cache | Generated locally by `ingester/` or by the replay runner. The repository ships three 2024 replay fixtures (Abu Dhabi, Bahrain, Monza) with compounds. | A persistent, fully populated database built from a complete historical ingest or captured race packs. |
 | Live feed | Deterministic replay over the local cache; `live/` reads it read-only. | A true low-latency timing feed; that requires a paid provider. |
 
 So the database is **not a complete F1 archive at the moment**. It is a
@@ -198,8 +198,10 @@ demo, but not enough to answer arbitrary seasons or rounds from live data.
 - **The ingester's live poll is deliberately narrow.** `poll --year YEAR`
   ingests the latest three completed races and exits. This keeps a demo run
   short and predictable; it was never a full-season backfill.
-- **OpenF1 cannot replace Jolpica for history.** During a live session it
-  requires a paid key and blocks unauthenticated historical access (§3).
+- **OpenF1 cannot replace Jolpica as the interactive historical source.** During
+  a live session it requires a paid key and blocks unauthenticated historical
+  access (§3). Outside live windows its 2023+ history is free, but it is used
+  only for build-time capture into committed packs (§11), not at runtime.
 - **The cache is a cache, not a source of truth.** `ingester/cache.db` is
   gitignored and rebuilt from fixtures, so a fresh clone has no live sessions
   until the replay runner writes them.
@@ -222,11 +224,62 @@ The project can keep evolving after delivery, and the planned work is additive:
 expand the snapshot, add the incremental backfill, and optionally plug in a live source. The reasoning engine, API contract, and UI do not need to be
 rewritten to support it.
 
-| Milestone | Scope | Status |
+| Work item | Scope | Status |
 | :--- | :--- | :--- |
 | Offline demo | 2025 snapshot + 2024 replay fixtures | **Done** |
+| Race-pack contract | Schema v2, provenance, validation, storage policy in [`race-packs.md`](race-packs.md) | **Done ([#91](https://github.com/mayjailerrr/f1-race-reasoner/issues/91))** |
 | Full-season snapshot | All rounds of one season in `api/fixtures/jolpica` | Next |
+| Captured race packs | Build-time OpenF1/FastF1 capture and derived tracks | Planned ([#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95)) |
 | Incremental SQLite backfill | Paced, resumable ingest into a persistent DB | Planned |
-| Multi-season archive | Several seasons, same pipeline | Planned |
+| Multi-season archive | Several seasons, same pipeline | Planned ([#99](https://github.com/mayjailerrr/f1-race-reasoner/issues/99)) |
 | Live timing | Optional provider, never required | Optional |
+
+## 11. Historical capture and race packs
+
+The race-pack contract lives in [`docs/race-packs.md`](race-packs.md). This
+section records the source policy behind it, frozen on **2026-12-14**.
+
+### 11.1 OpenF1 historical capture
+
+OpenF1's historical endpoints (2023 onward) are free and unauthenticated
+**outside** live F1 session windows. During a live session, the restriction in
+§3 still applies: every request, including historical data, returns `401`
+unless a paid key is presented.
+
+The project therefore treats OpenF1 as a **build-time capture source only**:
+
+* capture runs on a developer machine, outside live session windows;
+* it is paced, sequential, retry-aware, and resumable through a local raw
+  cache (`.cache/` under the capture tool, never committed);
+* it is never invoked by the application, the replay runner, CI, or tests;
+* a failed or unavailable capture never breaks a demo, because the committed
+  core packs and the synthetic replay path remain usable.
+
+The capture tool ([#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95)) lives under `tools/capture/` and produces normalized pack
+input, not runtime rows. Full-rate raw endpoints such as `location` and
+`car_data` stay in the local cache; only derived progress, track geometry, and
+the compact timing/race-control arrays are packed.
+
+### 11.2 FastF1 fallback
+
+FastF1 is an optional Python fallback for the same capture step. It emits the
+same normalized pack output (`schemaVersion: 2`) and is not required for any
+test, demo, or build that already has committed packs or a downloaded archive.
+Its library licence does not grant rights to the underlying timing data, so
+FastF1-derived packs follow the same non-commercial, attributed, derived-only
+policy as OpenF1 packs.
+
+### 11.3 Runtime independence
+
+After a pack is committed or downloaded with its checksum verified, the
+runtime is offline and deterministic:
+
+* the ingester reads packs; it does not fetch them;
+* the API reads the local SQLite cache;
+* replay and tests use fixtures only.
+
+There is no hosted database and no runtime network dependency. The three-tier
+storage layout (committed core packs, gitignored `data-archive/`, optional
+GitHub Release asset) and its checksum rules are specified in
+[`race-packs.md`](race-packs.md) §5.
 

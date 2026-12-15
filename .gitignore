@@ -26,3 +26,6 @@ ingester/dist/
 ingester/coverage/
 ingester/cache.db
 ingester/cache.db-*
+
+# Race-pack archive (downloaded full-season packs; see docs/race-packs.md)
+data-archive/

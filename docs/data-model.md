@@ -122,6 +122,15 @@ table. `compound_pace/4` ignores the lap because the cache has no weather
 timeline. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 
+The cache has no progress, interval, weather, or track tables yet. Those
+additions are planned in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) and specified
+in §5 and [race-packs.md](race-packs.md). The timing work in
+[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) exposes timing
+correctness only (`lapStartedAt`, `lapDuration`, derived `gap`/`interval`, and
+the session `clock`); `trackSource` is deferred until the track/progress tables
+exist.
+
 ### 2.6 Replay
 
 `replay_2024_monza` and `replay_2024_spa` are registered names that map to
@@ -295,4 +304,84 @@ event(9,  blue_flag,      piastri, ignored(hamilton)).
 event(10, vsc_delta,      verstappen, delta(0.8)).
 event(10, vsc_delta,      leclerc, delta(0.0)).
 event(12, overtake,       verstappen, overtook(leclerc)).
+
+## 5. Planned race-pack cache extensions ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
+
+These entities are part of the race-pack contract frozen in
+[race-packs.md](race-packs.md) §2 and §5.2. They are **planned in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96)** and are
+not present in `ingester/src/db.ts` or the current replay path yet. They extend
+the live cache only; no scenario predicate in `src/` or `data/` changes.
+
+### 5.1 Session columns
+
+`session` gains two nullable columns:
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `round` | INTEGER | Calendar round for the session; enables scoping `/live` endpoints by season/round. |
+| `track_source` | TEXT | `real`, `derived`, or `synthetic`; labels how circuit geometry/progress were produced. |
+
+### 5.2 New tables
+
+```sql
+track_sample(
+  session_key INTEGER,
+  driver_number INTEGER,
+  date TEXT,
+  lap_number INTEGER,
+  progress REAL,
+  PRIMARY KEY (session_key, driver_number, date)
+);
+
+interval(
+  session_key INTEGER,
+  driver_number INTEGER,
+  date TEXT,
+  gap_to_leader REAL,
+  interval REAL,
+  PRIMARY KEY (session_key, driver_number, date)
+);
+
+weather(
+  session_key INTEGER,
+  date TEXT,
+  air_temp REAL,
+  track_temp REAL,
+  rainfall INTEGER,
+  humidity REAL,
+  wind_speed REAL,
+  wind_direction REAL,
+  PRIMARY KEY (session_key, date)
+);
+
+track(
+  session_key INTEGER PRIMARY KEY,
+  path_json TEXT,
+  view_box TEXT,
+  source TEXT
+);
+```
+
+Indexes: `track_sample(session_key, date)`, `interval(session_key, date)`,
+`weather(session_key, date)`.
+
+Semantics:
+
+* `track_sample.progress` is the fraction `p` in `[0, 1]` completed on
+  `lap_number` at `date`. It is measured along the captured centreline.
+* `interval` holds exact broadcast intervals when a pack provides them. When
+  no row exists, the timing board derives gaps from cumulative lap times, as
+  the timing work in
+  [#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) does today.
+* `weather` is the timeline of track/air conditions that will feed
+  `compound_pace/4` and strategy once
+  [#98](https://github.com/mayjailerrr/f1-race-reasoner/issues/98) wires the
+  adapter.
+* `track.path_json` is the ordered `{x, y}` path (closed loop) in
+  `track.view_box`; `track.source` matches `session.track_source`.
+
+Packs are loaded into these tables by new replay/ingest actions in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). The runtime
+remains offline: the ingester reads validated local packs, never a remote API.
 

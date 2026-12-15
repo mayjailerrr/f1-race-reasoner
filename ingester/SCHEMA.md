@@ -207,6 +207,61 @@ The runner initializes `state = playing` and `speed = REPLAY_SPEED` when
 `REPLAY_RESET=true`, then polls the table before each frame. The API validates
 writes: `setSpeed` accepts `0.1` through `1000`.
 
+## Planned race-pack schema additions ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
+
+The race-pack contract in [`docs/race-packs.md`](../docs/race-packs.md) adds
+four tables and two `session` columns. They are **not implemented yet**;
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) adds them to
+`ingester/src/db.ts`, `ingester/src/store.ts`, and
+`ingester/src/replay_session.ts`.
+
+```sql
+-- session gains:
+--   round        INTEGER
+--   track_source TEXT   -- real | derived | synthetic
+
+CREATE TABLE track_sample (
+  session_key   INTEGER,
+  driver_number INTEGER,
+  date          TEXT,
+  lap_number    INTEGER,
+  progress      REAL,
+  PRIMARY KEY (session_key, driver_number, date)
+);
+
+CREATE TABLE interval (
+  session_key   INTEGER,
+  driver_number INTEGER,
+  date          TEXT,
+  gap_to_leader REAL,
+  interval      REAL,
+  PRIMARY KEY (session_key, driver_number, date)
+);
+
+CREATE TABLE weather (
+  session_key   INTEGER,
+  date          TEXT,
+  air_temp      REAL,
+  track_temp    REAL,
+  rainfall      INTEGER,
+  humidity      REAL,
+  wind_speed    REAL,
+  wind_direction REAL,
+  PRIMARY KEY (session_key, date)
+);
+
+CREATE TABLE track (
+  session_key INTEGER PRIMARY KEY,
+  path_json   TEXT,
+  view_box    TEXT,
+  source      TEXT
+);
+```
+
+Planned indexes: `track_sample(session_key, date)`, `interval(session_key,
+date)`, `weather(session_key, date)`. Replay actions and validation rules are
+specified in [race-packs.md](../docs/race-packs.md) §2 and §4.
+
 ## Indexes
 
 ```text
