@@ -79,7 +79,7 @@ This section distinguishes the decision from the code that exists today:
 | Area | Current state |
 | :--- | :--- |
 | Jolpica adapter | Implemented in `ingester/src/jolpica/`; selected by `INGESTER_SOURCE=jolpica`, which is the default. `poll --year YEAR` ingests the latest three completed races. `JOLPICA_BASE_URL` defaults to `https://api.jolpi.ca`. |
-| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/openf1/fixture_client.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. Fixtures are schema v1; the v2 race-pack contract is in [`docs/race-packs.md`](race-packs.md), and v2 parsing is tracked in [#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). |
+| Replay/fixtures | Implemented in `ingester/src/replay_session.ts`, `ingester/replay/`, and `ingester/src/openf1/fixture_client.ts`; selected by `INGESTER_SOURCE=fixture` or the `replay`/`replay-session` commands. Fixtures are schema v1; three schema v2 core packs are committed in `ingester/replay/packs/` (see [`ingester/replay/packs/README.md`](../ingester/replay/packs/README.md)), and v2 parsing is tracked in [#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). |
 | OpenF1 adapter | Implemented in `ingester/src/openf1/`; selected by `INGESTER_SOURCE=live`. It is optional and deferred: the current code has no authenticated-client configuration, so it is not usable during restricted live windows until a key-aware adapter is added. |
 | Source selector | `INGESTER_SOURCE` accepts `jolpica` (default), `live` (optional OpenF1), and `fixture` (offline fixtures). Jolpica runs one bounded snapshot; OpenF1 keeps its polling behaviour. |
 
@@ -229,7 +229,7 @@ rewritten to support it.
 | Offline demo | 2025 snapshot + 2024 replay fixtures | **Done** |
 | Race-pack contract | Schema v2, provenance, validation, storage policy in [`race-packs.md`](race-packs.md) | **Done ([#91](https://github.com/mayjailerrr/f1-race-reasoner/issues/91))** |
 | Full-season snapshot | All rounds of one season in `api/fixtures/jolpica` | Next |
-| Captured race packs | Build-time OpenF1/FastF1 capture and derived tracks | Planned ([#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95)) |
+| Captured race packs | Build-time OpenF1/FastF1 capture and derived tracks | **Done ([#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95))** |
 | Incremental SQLite backfill | Paced, resumable ingest into a persistent DB | Planned |
 | Multi-season archive | Several seasons, same pipeline | Planned ([#99](https://github.com/mayjailerrr/f1-race-reasoner/issues/99)) |
 | Live timing | Optional provider, never required | Optional |
@@ -257,8 +257,23 @@ The project therefore treats OpenF1 as a **build-time capture source only**:
 
 The capture tool ([#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95)) lives under `tools/capture/` and produces normalized pack
 input, not runtime rows. Full-rate raw endpoints such as `location` and
-`car_data` stay in the local cache; only derived progress, track geometry, and
-the compact timing/race-control arrays are packed.
+`car_data` stay in the local cache under `tools/capture/.cache/` (gitignored);
+only derived progress, track geometry, and the compact timing/race-control
+arrays are packed. The build and validation commands are:
+
+```bash
+npm run capture:session -- --session <key>
+npm run packs:build -- --session <key> --race <name>
+npm run packs:validate -- --dir ingester/replay/packs
+npm run test:capture
+```
+
+Three schema v2 core packs are committed in `ingester/replay/packs/`: Bahrain
+2024 (dry), Canada 2024 (wet), and Qatar 2024 (Safety Car/VSC heavy). Provenance,
+checksums, and rebuild notes are in
+[`ingester/replay/packs/README.md`](../ingester/replay/packs/README.md).
+The capture tests use fixtures and a mock transport and never touch the
+network.
 
 ### 11.2 FastF1 fallback
 
@@ -268,6 +283,11 @@ test, demo, or build that already has committed packs or a downloaded archive.
 Its library licence does not grant rights to the underlying timing data, so
 FastF1-derived packs follow the same non-commercial, attributed, derived-only
 policy as OpenF1 packs.
+
+The fallback exporter is `tools/capture/fastf1_export.py`. It writes the same
+raw cache layout as OpenF1 capture, and `npm run packs:build` can consume it
+offline with `--raw-dir <dir>` (recording `provenance.source: "fastf1"`). It is
+not installed or invoked by the runtime, tests, or CI.
 
 ### 11.3 Runtime independence
 

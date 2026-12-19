@@ -302,14 +302,20 @@ Neon or any hosted Postgres is rejected because:
 | Archive | `data-archive/` | Full-season packs | 30-60 MB | No (gitignored) |
 | Release | GitHub Release asset | Full-season `.tar.zst` plus checksum | 30-60 MB | No |
 
-Planned commands, tracked in
-[#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95) and
+Commands available from
+[#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95):
+
+```bash
+npm run capture:session -- --session <key>
+npm run packs:build -- --session <key> --race <name>
+npm run packs:validate -- --dir ingester/replay/packs
+```
+
+Commands planned for
 [#99](https://github.com/mayjailerrr/f1-race-reasoner/issues/99):
 
 ```bash
-npm run packs:build -- --session <key> --race <name>
 npm run packs:build -- --season 2024 --all
-npm run packs:validate -- --dir ingester/replay/packs
 npm run packs:fetch -- --season 2024
 ```
 
@@ -317,24 +323,37 @@ npm run packs:fetch -- --season 2024
 it into `data-archive/`. After that step the runtime is offline: no API, no
 capture, and no download is required to replay the season.
 
-### 5.3 Current state (2026-12-14)
+### 5.3 Current state (2026-12-19)
 
-The committed replay material in `ingester/replay/fixtures/` is v1, not v2
-packs: two hand-authored synthetic fixtures and three Jolpica-derived full-race
-fixtures. They stay in place through
-[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92)-[#94](https://github.com/mayjailerrr/f1-race-reasoner/issues/94)
-so the existing demo and Playwright paths do not change.
-[#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95) produces the
-first v2 core packs;
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) teaches the
-ingester and runner to read them;
+The committed replay material in `ingester/replay/fixtures/` is still v1: two
+hand-authored synthetic fixtures and three Jolpica-derived full-race fixtures.
+They stay in place so the existing demo and Playwright paths do not change
+until v2 parsing lands in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
+
+The first v2 core packs now live in `ingester/replay/packs/`, produced by
+[#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95):
+
+| Pack | Session | Conditions | Size |
+| --- | --- | --- | --- |
+| `2024_bahrain_dry.json` | Bahrain, round 1 | Dry, no Safety Car/VSC | 1.98 MiB |
+| `2024_canada_wet.json` | Canada, round 9 | Wet, Safety Car | 2.13 MiB |
+| `2024_qatar_safety_car.json` | Qatar, round 23 | Safety Car and VSC heavy | 1.66 MiB |
+
+`npm run packs:validate -- --dir ingester/replay/packs` reports `ok` for all
+three with no errors or warnings. Provenance, checksums, pack notes, and the
+rebuild recipe are in
+[`ingester/replay/packs/README.md`](../ingester/replay/packs/README.md). The
+ingester and replay runner learn to read these packs in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96);
 [#99](https://github.com/mayjailerrr/f1-race-reasoner/issues/99) builds the
 season archive.
 
 The storage rules already apply:
 
 * no generated data inside `data/`;
-* no full-season raw `location` in git;
+* no full-season raw `location` in git (the build-time cache is
+  `tools/capture/.cache/`, gitignored);
 * `data-archive/` is ignored by git;
 * core packs are reviewed like source files, with provenance attached.
 

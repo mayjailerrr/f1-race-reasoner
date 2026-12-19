@@ -116,7 +116,7 @@ F1-RaceReasoner/
 ├── ingester/                   # Source-agnostic → SQLite ingestion service (extension)
 │   ├── src/                    # Jolpica/OpenF1/replay adapters, store, and CLI
 │   ├── fixtures/               # Offline OpenF1-compatible JSON fixtures
-│   ├── replay/                 # Replay runner wrapper and bundled fixtures
+│   ├── replay/                 # Replay runner wrapper, bundled fixtures, and core v2 packs
 │   ├── tests/                  # Fixture-based Vitest suite
 │   ├── SCHEMA.md               # Cache tables and normalization rules
 │   └── README.md               # Ingester-specific commands
@@ -143,6 +143,8 @@ F1-RaceReasoner/
 │   ├── explanation.pl          # Meta-interpreter and SLD proof trees
 │   └── pretty_print.pl         # Readable proof-tree formatting
 ├── tests/                      # Domain plunit suites
+├── tools/
+│   └── capture/                # Build-time OpenF1/FastF1 capture, pack builder, and validator
 ├── docker-compose.yml          # Full-stack local deployment
 ├── docker-compose.dev.yml      # Ingester dev service
 ├── docker-compose.replay.yml   # Replay stack with bundled fixtures
@@ -341,6 +343,15 @@ fixtures (`replay_2024_bahrain`, `replay_2024_monza_jolpica`, and
 scenario names. See [docs/replay.md](docs/replay.md) and
 [ingester/replay/fixtures/README.md](ingester/replay/fixtures/README.md).
 
+Three schema v2 core race packs (Bahrain dry, Canada wet, and Qatar
+safety-car-heavy) live in `ingester/replay/packs/`. They were captured at build
+time from OpenF1 and contain derived track geometry and progress samples only;
+v2 parsing and replay actions are tracked in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). Build and
+validation commands live under `tools/capture/`; see
+[ingester/replay/packs/README.md](ingester/replay/packs/README.md) and
+[docs/race-packs.md](docs/race-packs.md).
+
 ## CLI Usage
 
 Load any domain module from the repository root. Examples:
@@ -476,6 +487,8 @@ Expected count: 59 Vitest tests.
 - [docs/scope.md](docs/scope.md) — MVP scope and out-of-scope items
 - [docs/architecture.md](docs/architecture.md) — hexagonal layout, dependencies, request flow, and limitations
 - [docs/data-sources.md](docs/data-sources.md) — Jolpica, replay, and optional OpenF1 source policy
+- [docs/race-packs.md](docs/race-packs.md) — race-pack v2 contract, provenance, validation, and storage policy
+- [ingester/replay/packs/README.md](ingester/replay/packs/README.md) — provenance and rebuild notes for the core race packs
 - [docs/data-model.md](docs/data-model.md) — entities, predicates, and arities
 - [docs/rules.md](docs/rules.md) — rules, numeric assumptions, and meta-interpreter limitations
 - [docs/openapi.yaml](docs/openapi.yaml) — HTTP API contract

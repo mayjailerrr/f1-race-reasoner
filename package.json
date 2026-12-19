@@ -1,0 +1,16 @@
+{
+  "name": "f1-race-reasoner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first Formula 1 race reasoner workspace tools",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "packs:validate": "node tools/capture/cli.ts validate",
+    "packs:build": "node tools/capture/cli.ts build",
+    "capture:session": "node tools/capture/cli.ts capture",
+    "test:capture": "node --test tools/capture/tests/*.test.ts"
+  }
+}

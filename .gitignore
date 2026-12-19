@@ -29,3 +29,8 @@ ingester/cache.db-*
 
 # Race-pack archive (downloaded full-season packs; see docs/race-packs.md)
 data-archive/
+
+# Resumable OpenF1 raw capture cache (build-time only; never committed)
+tools/capture/.cache/
+__pycache__/
+*.pyc
