@@ -38,12 +38,15 @@ test(pit_stop_contract) :-
 
 test(event_contract) :-
     once(event(3, track_limits, leclerc, turn_4)),
-    once(event(6, unsafe_release, sainz, released_into(unknown))),
-    once(event(3, overtake, norris, overtook(unknown))).
+    once(event(2, unsafe_release, sainz, released_into(unknown))),
+    once(event(3, overtake, norris, overtook(unknown))),
+    once(event(1, blue_flag, norris, ignored(unknown))),
+    once(event(2, vsc_delta, leclerc, delta(0.8))),
+    \+ event(1, _, sainz, _).
 
 test(track_status_contract) :-
     once(track_status(3, sc)),
-    once(track_status(5, vsc)).
+    once(track_status(2, vsc)).
 
 test(compound_pace_contract) :-
     once(compound_pace(soft, 90.0, 0.8)),

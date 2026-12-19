@@ -271,17 +271,29 @@ rather than at a synthetic session-wide lap boundary.
 
 ### Race control
 
-`race_control` is the source of penalties and track status:
+`race_control` is the source of penalties and track status. Mapping lives in
+`live/live_events.pl` and covers the honest subset below:
 
-* `TRACK LIMITS` with `sector` maps to `track_limits` and `turn_N`.
+* `TRACK LIMITS ... TURN N` maps to `track_limits` and `turn_N`; the sector
+  column is preferred and the turn number in the message is the fallback.
 * `UNSAFE RELEASE` maps to `unsafe_release`.
-* `OVERTAKE` maps to `overtake`.
+* `OVERTAKE ... UNDER SAFETY CAR/VSC` maps to `overtake`; the safety-car period
+  supplies `track_status(Lap, sc)` or `track_status(Lap, vsc)`.
 * `SAFETY CAR` maps to `track_status(Lap, sc)`.
-* `VIRTUAL SAFETY CAR` maps to `track_status(Lap, vsc)`.
+* `VIRTUAL SAFETY CAR` (or `UNDER VSC`) maps to `track_status(Lap, vsc)`.
+* `BLUE FLAG ... IGNORED` maps to `blue_flag`.
+* `VSC DELTA` maps to `vsc_delta`.
+
+Flags (`YELLOW`, `DOUBLE YELLOW`, `RED FLAG`), `COLLISION`, `SPIN`, `STOPPED`,
+`TIME PENALTY`, `UNDER INVESTIGATION`, and `NOTED` are display-only race-control
+messages. They remain visible in the event feed but never create a domain event
+or a penalty. Any other unmapped message is likewise shown without a penalty.
 
 Use `category: "RaceControl"` for driver incidents, `category: "SafetyCar"` with
 `scope: "Track"` for safety-car periods, and `category: "SessionStatus"` for
-`SESSION STARTED` and `SESSION FINISHED`.
+`SESSION STARTED` and `SESSION FINISHED`. Generated fixtures can include a
+hand-curated `race_control.json` next to the raw Jolpica snapshots; when it is
+absent the builder emits only `SESSION STARTED` and `SESSION FINISHED`.
 
 ## Recording a new race from OpenF1 (optional)
 

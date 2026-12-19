@@ -15,7 +15,7 @@ import { ReplayControls } from './ReplayControls'
 import { SessionHeader } from './SessionHeader'
 import { TimingBoard } from './TimingBoard'
 import { useLiveSession, useReplayControl } from './hooks'
-import { sortTimingRows, useLiveStream } from './useLiveStream'
+import { sortTimingRows, useLiveStream, useReplayClock } from './useLiveStream'
 import { buildLiveWeatherTimeline } from './weather'
 
 function LiveWeatherPanel({
@@ -59,13 +59,16 @@ function LiveWeatherPanel({
 }
 
 function LivePageContent({ season, round }: { season: number; round: number }) {
-  const { connection, session, timing, events, penalties, error, reconnect } = useLiveStream(
+  const { connection, session, clock, timing, events, penalties, error, reconnect } = useLiveStream(
     season,
     round,
   )
   const liveInfo = useLiveSession(season, round)
   const replayControl = useReplayControl()
   const replayPaused = replayControl.data?.state === 'paused'
+  const replaySpeed = replayControl.data?.speed ?? 10
+  const getSimNow = useReplayClock(clock, replaySpeed, replayPaused)
+  const animationActive = clock !== null && !replayPaused
   const weatherTimeline = useMemo(
     () => buildLiveWeatherTimeline(events, liveInfo.weather, liveInfo.currentLap),
     [events, liveInfo.currentLap, liveInfo.weather],
@@ -79,6 +82,8 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
       number: row.driverNumber,
       position: row.position,
       progress: sortedRows.length === 0 ? 0 : 0.04 + (index / sortedRows.length) * 0.92,
+      lapStartedAt: row.lapStartedAt ?? null,
+      lapDuration: row.lapDuration ?? null,
     }))
   }, [timing])
 
@@ -123,6 +128,9 @@ function LivePageContent({ season, round }: { season: number; round: number }) {
             circuitName={session?.circuitShortName ?? session?.location}
             drivers={circuitDrivers}
             season={season}
+            sessionStart={session?.dateStart ?? null}
+            getSimNow={getSimNow}
+            animationActive={animationActive}
           />
           <ReplayControls />
           <TimingBoard

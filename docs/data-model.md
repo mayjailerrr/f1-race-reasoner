@@ -115,10 +115,11 @@ lap through the registry default.
 `live/live_scenario.pl` is a read-only adapter over the SQLite cache written by
 `ingester/`. It selects the latest session by `date_start` and exposes the same
 contract predicates as the static scenarios. The cache does not store
-domain event keys or pit-stop durations, so `live_events.pl` maps race-control
-messages to the event vocabulary, `pit_stop/3` is inferred from consecutive
-stints with duration `0.0`, and `compound_pace/3` uses the baseline dry pace
-table. `compound_pace/4` ignores the lap because the cache has no weather
+domain event keys or pit-stop durations, so `live_events.pl` maps the honest
+subset of race-control messages (track limits, unsafe releases, overtakes under
+safety car, blue flags, VSC deltas, and safety-car state) to the event
+vocabulary, `pit_stop/3` is inferred from consecutive stints with duration
+`0.0`, and `compound_pace/3` uses the baseline dry pace table. `compound_pace/4` ignores the lap because the cache has no weather
 timeline. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 

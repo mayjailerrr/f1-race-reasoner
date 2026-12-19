@@ -41,7 +41,12 @@ async function main(): Promise<void> {
   const compounds = await readCompounds(options.input);
   const stints = applyCompounds(mapped.stints, compounds);
   const positions = mapPositions(race, mapped, numbers, timeline);
-  const raceControl = mapRaceControl(mapped, timeline, sessionStart);
+  const raceControl = await readRaceControl(
+    options.input,
+    mapped,
+    timeline,
+    sessionStart,
+  );
   const fixture = {
     schemaVersion: 1,
     race: options.race,
@@ -280,6 +285,89 @@ function mapPositions(
     });
   }
   return rows;
+}
+
+async function readRaceControl(
+  inputDir: string,
+  mapped: ReturnType<typeof mapRace>,
+  timeline: LapTimeline,
+  sessionStart: number,
+): Promise<JsonRecord[]> {
+  const path = join(inputDir, "race_control.json");
+  let payload: unknown;
+  try {
+    payload = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return mapRaceControl(mapped, timeline, sessionStart);
+    }
+    if (error instanceof SyntaxError) {
+      throw new Error(`${path} is not valid JSON`);
+    }
+    throw error;
+  }
+  if (!Array.isArray(payload)) {
+    throw new Error(`${path} must contain a JSON array`);
+  }
+
+  const indexed = payload.map((value, index) => {
+    const source = `${path}[${index}]`;
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      throw new Error(`${source} must be an object`);
+    }
+    const record = value as JsonRecord;
+    const message = requiredString(record, "message", source);
+    const date = new Date(timestamp(record.date, `${source}.date`)).toISOString();
+    return {
+      index,
+      row: {
+        session_key: mapped.sessionKey,
+        meeting_key: mapped.sessionKey,
+        date,
+        driver_number: optionalInt(record.driver_number),
+        lap_number: optionalInt(record.lap_number),
+        category: optionalString(record.category),
+        flag: optionalString(record.flag),
+        scope: optionalString(record.scope),
+        sector: optionalInt(record.sector),
+        qualifying_phase: optionalInt(record.qualifying_phase),
+        message,
+      },
+    };
+  });
+  indexed.sort(
+    (left, right) =>
+      Date.parse(String(left.row.date)) - Date.parse(String(right.row.date)) ||
+      left.index - right.index,
+  );
+  const rows: JsonRecord[] = indexed.map((entry) => entry.row);
+
+  const defaults = mapRaceControl(mapped, timeline, sessionStart);
+  const hasStart = rows.some(
+    (row) => row.category === "SessionStatus" && row.message === "SESSION STARTED",
+  );
+  const hasFinish = rows.some(
+    (row) => row.category === "SessionStatus" && row.message === "SESSION FINISHED",
+  );
+  if (!hasStart && defaults[0] !== undefined) {
+    rows.unshift(defaults[0]);
+  }
+  if (!hasFinish && defaults[1] !== undefined) {
+    rows.push(defaults[1]);
+  }
+  return rows;
+}
+
+function optionalString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+function requiredString(value: JsonRecord, field: string, source: string): string {
+  const raw = value[field];
+  if (typeof raw !== "string" || raw.trim() === "") {
+    throw new Error(`${source}.${field} must be a non-empty string`);
+  }
+  return raw;
 }
 
 function mapRaceControl(

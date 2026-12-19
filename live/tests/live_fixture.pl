@@ -75,8 +75,12 @@ seed_sql([
     'INSERT INTO stint (session_key, driver_number, stint_number, lap_start, lap_end, compound) VALUES (9001, 55, 1, 1, 2, "medium")',
     'INSERT INTO stint (session_key, driver_number, stint_number, lap_start, lap_end, compound) VALUES (9001, 55, 2, 3, 15, "soft")',
     'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e1", 9001, 16, 3, "RaceControl", NULL, "Driver", 4, "TRACK LIMITS AT TURN 4")',
-    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e2", 9001, 55, 6, "RaceControl", NULL, "Driver", NULL, "UNSAFE RELEASE")',
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e2", 9001, 55, 2, "RaceControl", NULL, "Driver", NULL, "UNSAFE RELEASE")',
     'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e3", 9001, 4, 3, "RaceControl", NULL, "Driver", NULL, "OVERTAKE")',
     'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e4", 9001, NULL, 3, "SafetyCar", NULL, "Track", NULL, "SAFETY CAR DEPLOYED")',
-    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e5", 9001, NULL, 5, "SafetyCar", NULL, "Track", NULL, "VIRTUAL SAFETY CAR DEPLOYED")'
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e5", 9001, NULL, 2, "SafetyCar", NULL, "Track", NULL, "VIRTUAL SAFETY CAR DEPLOYED")',
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e6", 9001, 4, 1, "RaceControl", NULL, "Driver", NULL, "BLUE FLAG IGNORED")',
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e7", 9001, 16, 2, "RaceControl", NULL, "Driver", NULL, "VSC DELTA 0.8")',
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e8", 9001, 55, 1, "RaceControl", NULL, "Driver", NULL, "UNDER INVESTIGATION")',
+    'INSERT INTO event (event_key, session_key, driver_number, lap_number, category, flag, scope, sector, message) VALUES ("e9", 9001, NULL, 1, "Flag", "YELLOW", "Track", NULL, "YELLOW FLAG IN SECTOR 2")'
 ]).

@@ -8,6 +8,7 @@
 
 :- module(live_events, [
     event/4,
+    event_mapping/6,
     track_status/2,
     current_weather/2
 ]).
@@ -19,7 +20,9 @@
 %% event(?Lap, ?Type, ?Driver, ?Details) is nondet.
 %
 %  Map race-control messages to the domain event vocabulary:
-%  track_limits, unsafe_release, and overtake.
+%  track_limits, unsafe_release, overtake, blue_flag, and vsc_delta.
+%  Messages outside this honest subset produce no event and therefore
+%  never fabricate a penalty.
 %
 event(Lap, Type, Driver, Details) :-
     with_connection(event_db(Lap, Type, Driver, Details)).
@@ -35,18 +38,47 @@ event_db(Lap, Type, Driver, Details) :-
     Lap0 = Lap,
     live_names:driver_name_atom(FullName, LastName, Acronym, Driver0),
     Driver0 = Driver,
+    event_mapping(Category, Flag, Message, Sector, Type, Details).
+
+%% event_mapping(+Category, +Flag, +Message, +Sector, -Type, -Details) is semidet.
+%
+%  Pure message classifier used by both the cached fact reader and the
+%  live stream. Unmapped messages fail instead of producing a domain event.
+%
+event_mapping(Category, Flag, Message, Sector, Type, Details) :-
     event_type(Category, Flag, Message, Sector, Type, Details).
 
 event_type(_, _, Message, Sector, track_limits, Details) :-
     message_contains(Message, 'TRACK LIMITS'),
     !,
-    turn_details(Sector, Details).
+    turn_details(Message, Sector, Details).
 event_type(_, _, Message, _, unsafe_release, released_into(unknown)) :-
     message_contains(Message, 'UNSAFE RELEASE'),
     !.
 event_type(_, _, Message, _, overtake, overtook(unknown)) :-
     message_contains(Message, 'OVERTAKE'),
     !.
+event_type(_, _, Message, _, blue_flag, ignored(unknown)) :-
+    message_contains(Message, 'BLUE FLAG'),
+    message_contains(Message, 'IGNORED'),
+    !.
+event_type(_, _, Message, _, vsc_delta, delta(Delta)) :-
+    message_contains(Message, 'VSC DELTA'),
+    !,
+    vsc_delta_value(Message, Delta).
+
+vsc_delta_value(Message, Delta) :-
+    live_names:text_atom(Message, Atom),
+    atom_string(Atom, Text),
+    split_string(Text, " \t\r\n:=,", " \t\r\n:=,", Tokens),
+    member(Token, Tokens),
+    atom_string(TokenAtom, Token),
+    catch(atom_number(TokenAtom, Value), _, fail),
+    number(Value),
+    Value > 0,
+    !,
+    Delta = Value.
+vsc_delta_value(_, 0.0).
 
 %% track_status(?Lap, ?Status) is nondet.
 %
@@ -67,16 +99,36 @@ track_status_db(Lap, Status) :-
 track_status_type(_, _, Message, vsc) :-
     message_contains(Message, 'VIRTUAL SAFETY CAR'),
     !.
+track_status_type(_, _, Message, vsc) :-
+    message_contains(Message, 'UNDER VSC'),
+    !.
 track_status_type(_, _, Message, sc) :-
     message_contains(Message, 'SAFETY CAR'),
     !.
 
-turn_details(Sector, Details) :-
+turn_details(Message, Sector, Details) :-
+    turn_number(Message, Sector, Turn),
+    !,
+    format(atom(Details), 'turn_~w', [Turn]).
+turn_details(_, _, unknown).
+
+turn_number(_, Sector, Sector) :-
     integer(Sector),
     Sector > 0,
-    !,
-    format(atom(Details), 'turn_~w', [Sector]).
-turn_details(_, unknown).
+    !.
+turn_number(Message, _, Turn) :-
+    live_names:text_atom(Message, Atom),
+    upcase_atom(Atom, Upper),
+    atom_string(Upper, Text),
+    sub_string(Text, Before, 4, After, "TURN"),
+    Start is Before + 4,
+    sub_string(Text, Start, After, 0, Trailing),
+    split_string(Trailing, " \t\r\n", " \t\r\n", [Token|_]),
+    atom_string(TurnAtom, Token),
+    catch(atom_number(TurnAtom, Value), _, fail),
+    integer(Value),
+    Value > 0,
+    Turn = Value.
 
 %% current_weather(-Lap, -Condition) is det.
 %

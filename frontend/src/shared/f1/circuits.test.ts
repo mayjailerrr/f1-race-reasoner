@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   CIRCUITS,
+  buildSpeedProfile,
   getCircuit,
   pointAtProgress,
+  progressAtElapsed,
   useCircuitMap,
   type CircuitSvgComponent,
 } from './circuits'
@@ -63,5 +65,45 @@ describe('circuits', () => {
     expect(halfway).not.toEqual(start)
     expect(wrapped.x).toBeCloseTo(halfway.x)
     expect(wrapped.y).toBeCloseTo(halfway.y)
+  })
+
+  it('builds a speed profile that slows cars through corners', () => {
+    const profile = buildSpeedProfile([
+      { x: 0, y: 0 },
+      { x: 800, y: 0 },
+      { x: 1000, y: 100 },
+      { x: 800, y: 200 },
+      { x: 0, y: 200 },
+    ])
+    const pace = profile.segmentTimes.map((time, index) => time / profile.lengths[index]!)
+
+    expect(profile.totalLength).toBeGreaterThan(0)
+    expect(profile.totalTime).toBeGreaterThan(0)
+    expect(Math.max(...pace)).toBeGreaterThan(Math.min(...pace))
+    expect(Math.max(...pace) / Math.min(...pace)).toBeGreaterThan(1.2)
+  })
+
+  it('wraps elapsed fraction to track progress and warps time in corners', () => {
+    const profile = buildSpeedProfile([
+      { x: 0, y: 0 },
+      { x: 800, y: 0 },
+      { x: 1000, y: 100 },
+      { x: 800, y: 200 },
+      { x: 0, y: 200 },
+    ])
+
+    expect(progressAtElapsed(profile, 0)).toBe(0)
+    expect(progressAtElapsed(profile, 1)).toBe(0)
+    expect(progressAtElapsed(profile, 1.25)).toBeCloseTo(progressAtElapsed(profile, 0.25))
+
+    const quarter = progressAtElapsed(profile, 0.25)
+    const halfway = progressAtElapsed(profile, 0.5)
+    const threeQuarters = progressAtElapsed(profile, 0.75)
+
+    expect(quarter).toBeGreaterThan(0)
+    expect(quarter).toBeLessThan(halfway)
+    expect(halfway).toBeLessThan(threeQuarters)
+    expect(threeQuarters).toBeLessThan(1)
+    expect(Math.abs(halfway - 0.5)).toBeGreaterThan(0.005)
   })
 })

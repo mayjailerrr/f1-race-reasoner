@@ -124,11 +124,18 @@ See [`ingester/SCHEMA.md`](../ingester/SCHEMA.md) for the full cache schema.
 The cache does not contain stable domain event keys. `live_events.pl` maps
 race-control messages conservatively:
 
-- `TRACK LIMITS` -> `track_limits` with `turn_N` from `event.sector`
+- `TRACK LIMITS` -> `track_limits` with `turn_N` from `event.sector`, falling
+  back to a `TURN N` token in the message
 - `UNSAFE RELEASE` -> `unsafe_release` with `released_into(unknown)`
 - `OVERTAKE` -> `overtake` with `overtook(unknown)`
+- `BLUE FLAG ... IGNORED` -> `blue_flag` with `ignored(unknown)`
+- `VSC DELTA` -> `vsc_delta` with `delta(Value)`
 - `SAFETY CAR` -> `track_status(Lap, sc)`
-- `VIRTUAL SAFETY CAR` -> `track_status(Lap, vsc)`
+- `VIRTUAL SAFETY CAR` / `UNDER VSC` -> `track_status(Lap, vsc)`
+
+Display-only messages such as yellow or red flags, collisions, spins, stopped
+cars, time penalties, investigations, and notes stay visible in the raw event
+feed but produce no domain fact and therefore never fabricate a penalty.
 
 ## Docker
 

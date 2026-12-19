@@ -1,7 +1,16 @@
-import { useId } from 'react'
+import { useEffect, useId, useMemo, useReducer } from 'react'
 
 import { DriverAvatar } from '@/shared/f1/DriverAvatar'
-import { pointAtProgress, useCircuitMap } from '@/shared/f1/circuits'
+import {
+  buildSpeedProfile,
+  lapProgressAt,
+  pointAtProgress,
+  progressAtElapsed,
+  useCircuitMap,
+  type CircuitDefinition,
+  type CircuitPoint,
+  type CircuitSpeedProfile,
+} from '@/shared/f1/circuits'
 import { useSeasonRoster } from '@/shared/f1/use-season-roster'
 import { cn } from '@/shared/lib/utils'
 
@@ -10,7 +19,9 @@ export type CircuitMapDriver = {
   team?: string | null
   number?: number | null
   position?: number | null
-  progress: number
+  progress?: number
+  lapStartedAt?: string | null
+  lapDuration?: number | null
 }
 
 export type CircuitMapProps = {
@@ -18,15 +29,143 @@ export type CircuitMapProps = {
   drivers: CircuitMapDriver[]
   season?: number | null
   className?: string
+  sessionStart?: string | null
+  getSimNow?: () => number | null
+  animationActive?: boolean
 }
 
-export function CircuitMap({ circuitName, drivers, season, className }: CircuitMapProps) {
+const LANE_OFFSET = 5
+
+function normalAtProgress(points: readonly CircuitPoint[], progress: number): CircuitPoint {
+  const delta = 0.002
+  const before = pointAtProgress(points, progress - delta)
+  const after = pointAtProgress(points, progress + delta)
+  const dx = after.x - before.x
+  const dy = after.y - before.y
+  const length = Math.hypot(dx, dy)
+
+  if (length === 0) {
+    return { x: 0, y: 0 }
+  }
+
+  return { x: -dy / length, y: dx / length }
+}
+
+function laneForPosition(position: number | null | undefined, index: number): number {
+  const place = Math.max(0, (position ?? index + 1) - 1)
+  return (place % 3) - 1
+}
+
+function CircuitDriverLayer({
+  circuit,
+  drivers,
+  roster,
+  speedProfile,
+  sessionStartMs,
+  getSimNow,
+  animationActive,
+}: {
+  circuit: CircuitDefinition
+  drivers: CircuitMapDriver[]
+  roster: ReturnType<typeof useSeasonRoster>
+  speedProfile: CircuitSpeedProfile
+  sessionStartMs: number | null
+  getSimNow?: () => number | null
+  animationActive: boolean
+}) {
+  const [, forceFrame] = useReducer((value: number) => value + 1, 0)
+
+  useEffect(() => {
+    if (!animationActive || !getSimNow || typeof requestAnimationFrame !== 'function') {
+      return
+    }
+
+    let frameId = 0
+    const tick = () => {
+      forceFrame()
+      frameId = requestAnimationFrame(tick)
+    }
+
+    frameId = requestAnimationFrame(tick)
+
+    return () => cancelAnimationFrame(frameId)
+  }, [animationActive, getSimNow])
+
+  const simNow = getSimNow?.() ?? null
+
+  return (
+    <>
+      {drivers.map((driver, index) => {
+        const profile = roster.driverProfile(driver.driver)
+        const team = roster.teamTheme(driver.team ?? profile?.team)
+        const lapProgress = lapProgressAt(driver, simNow, sessionStartMs)
+        const progress =
+          lapProgress === null
+            ? (driver.progress ?? 0)
+            : progressAtElapsed(speedProfile, lapProgress)
+        const point = pointAtProgress(circuit.points, progress)
+        const normal = normalAtProgress(circuit.points, progress)
+        const lane = laneForPosition(driver.position, index) * LANE_OFFSET
+        const name = roster.driverShortName(driver.driver)
+        const code = profile?.code ?? name.slice(0, 3).toUpperCase()
+
+        return (
+          <g
+            key={`${driver.driver}-${driver.number ?? ''}`}
+            data-progress={progress.toFixed(4)}
+            transform={`translate(${point.x + normal.x * lane} ${point.y + normal.y * lane})`}
+          >
+            <title>
+              {name}
+              {driver.position ? ` · P${driver.position}` : ''}
+            </title>
+            <circle
+              data-testid="circuit-driver-dot"
+              r={11}
+              fill={team.chartColor}
+              stroke="var(--card)"
+              strokeWidth={2.5}
+            />
+            <text
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={7}
+              fill={team.onPrimary}
+              className="pointer-events-none select-none font-mono font-bold"
+            >
+              {code}
+            </text>
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+export function CircuitMap({
+  circuitName,
+  drivers,
+  season,
+  className,
+  sessionStart,
+  getSimNow,
+  animationActive = false,
+}: CircuitMapProps) {
   const roster = useSeasonRoster(season)
   const CircuitSvg = useCircuitMap(circuitName)
   const circuit = CircuitSvg
   const displayName = circuitName?.trim() || circuit.circuitName
   const headingId = useId()
   const start = circuit.points[0]
+  const speedProfile = useMemo(() => buildSpeedProfile(circuit.points), [circuit])
+  const sessionStartMs = useMemo(() => {
+    if (!sessionStart) {
+      return null
+    }
+
+    const parsed = Date.parse(sessionStart)
+    return Number.isFinite(parsed) ? parsed : null
+  }, [sessionStart])
 
   return (
     <section
@@ -77,41 +216,15 @@ export function CircuitMap({ circuitName, drivers, season, className }: CircuitM
             />
           ) : null}
 
-          {drivers.map((driver) => {
-            const profile = roster.driverProfile(driver.driver)
-            const team = roster.teamTheme(driver.team ?? profile?.team)
-            const point = pointAtProgress(circuit.points, driver.progress)
-            const name = roster.driverShortName(driver.driver)
-            const code = profile?.code ?? name.slice(0, 3).toUpperCase()
-
-            return (
-              <g
-                key={`${driver.driver}-${driver.number ?? ''}`}
-                transform={`translate(${point.x} ${point.y})`}
-              >
-                <title>
-                  {name}
-                  {driver.position ? ` · P${driver.position}` : ''}
-                </title>
-                <circle
-                  data-testid="circuit-driver-dot"
-                  r={11}
-                  fill={team.chartColor}
-                  stroke="var(--card)"
-                  strokeWidth={2.5}
-                />
-                <text
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={7}
-                  fill={team.onPrimary}
-                  className="pointer-events-none select-none font-mono font-bold"
-                >
-                  {code}
-                </text>
-              </g>
-            )
-          })}
+          <CircuitDriverLayer
+            circuit={circuit}
+            drivers={drivers}
+            roster={roster}
+            speedProfile={speedProfile}
+            sessionStartMs={sessionStartMs}
+            getSimNow={getSimNow}
+            animationActive={animationActive}
+          />
         </CircuitSvg>
       </div>
 

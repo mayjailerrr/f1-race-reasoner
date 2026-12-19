@@ -68,6 +68,112 @@ function segmentLength(left: CircuitPoint, right: CircuitPoint): number {
   return Math.hypot(right.x - left.x, right.y - left.y)
 }
 
+export type CircuitSpeedProfile = {
+  points: readonly CircuitPoint[]
+  lengths: readonly number[]
+  segmentTimes: readonly number[]
+  totalLength: number
+  totalTime: number
+}
+
+function cornerSpeed(turn: number): number {
+  const sharpness = Math.min(1, Math.abs(turn) / Math.PI)
+  return 1 / (1 + 3 * sharpness * sharpness)
+}
+
+function turnAngle(previous: CircuitPoint, current: CircuitPoint, next: CircuitPoint): number {
+  const incomingX = current.x - previous.x
+  const incomingY = current.y - previous.y
+  const outgoingX = next.x - current.x
+  const outgoingY = next.y - current.y
+  const incomingLength = Math.hypot(incomingX, incomingY)
+  const outgoingLength = Math.hypot(outgoingX, outgoingY)
+
+  if (incomingLength === 0 || outgoingLength === 0) {
+    return 0
+  }
+
+  const cosine = (incomingX * outgoingX + incomingY * outgoingY) / (incomingLength * outgoingLength)
+  return Math.acos(Math.max(-1, Math.min(1, cosine)))
+}
+
+export function buildSpeedProfile(points: readonly CircuitPoint[]): CircuitSpeedProfile {
+  if (points.length < 2) {
+    return { points, lengths: [], segmentTimes: [], totalLength: 0, totalTime: 0 }
+  }
+
+  const lengths = points.map((point, index) =>
+    segmentLength(point, points[(index + 1) % points.length]!),
+  )
+  const speeds = points.map((point, index) =>
+    cornerSpeed(
+      turnAngle(
+        points[(index - 1 + points.length) % points.length]!,
+        point,
+        points[(index + 1) % points.length]!,
+      ),
+    ),
+  )
+  const segmentTimes = lengths.map((length, index) => {
+    const averageSpeed = (speeds[index]! + speeds[(index + 1) % points.length]!) / 2
+    return length / averageSpeed
+  })
+  const totalLength = lengths.reduce((sum, length) => sum + length, 0)
+  const totalTime = segmentTimes.reduce((sum, time) => sum + time, 0)
+
+  return { points, lengths, segmentTimes, totalLength, totalTime }
+}
+
+export function progressAtElapsed(profile: CircuitSpeedProfile, elapsed: number): number {
+  if (profile.totalLength === 0 || profile.totalTime === 0) {
+    return 0
+  }
+
+  const normalized = ((elapsed % 1) + 1) % 1
+
+  if (normalized === 0) {
+    return 0
+  }
+
+  let remainingTime = profile.totalTime * normalized
+  let travelled = 0
+
+  for (let index = 0; index < profile.lengths.length; index += 1) {
+    const segmentTime = profile.segmentTimes[index]!
+    const length = profile.lengths[index]!
+
+    if (remainingTime <= segmentTime || index === profile.lengths.length - 1) {
+      const ratio = segmentTime === 0 ? 0 : remainingTime / segmentTime
+      return (travelled + length * Math.max(0, Math.min(1, ratio))) / profile.totalLength
+    }
+
+    remainingTime -= segmentTime
+    travelled += length
+  }
+
+  return 0
+}
+
+export function lapProgressAt(
+  driver: { lapStartedAt?: string | null; lapDuration?: number | null },
+  simNowMs: number | null,
+  sessionStartMs: number | null,
+): number | null {
+  if (simNowMs === null || sessionStartMs === null || !driver.lapStartedAt) {
+    return null
+  }
+
+  const startedAtMs = Date.parse(driver.lapStartedAt)
+  const durationMs = (driver.lapDuration ?? Number.NaN) * 1000
+
+  if (!Number.isFinite(startedAtMs) || !Number.isFinite(durationMs) || durationMs <= 0) {
+    return null
+  }
+
+  const elapsed = sessionStartMs + simNowMs - startedAtMs
+  return Math.max(0, Math.min(1, elapsed / durationMs))
+}
+
 export function pointAtProgress(points: readonly CircuitPoint[], progress: number): CircuitPoint {
   const first = points[0]
 

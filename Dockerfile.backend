@@ -1,4 +1,5 @@
-FROM swipl:9.0.4
+ARG SWIPL_IMAGE=public.ecr.aws/docker/library/swipl:9.0.4
+FROM ${SWIPL_IMAGE}
 
 ENV PORT=8080
 
@@ -15,8 +16,18 @@ RUN sed -i \
         curl \
         libsqlite3-dev \
         pkg-config \
-    && swipl -g "use_module(library(prolog_pack)), pack_install(prosqlite,[interactive(false)]), halt" -t halt \
     && rm -rf /var/lib/apt/lists/*
+
+# The pack server is intermittently unreachable from Docker builds. Fetch the
+# pinned archive with curl, which retries transient DNS/network failures, then
+# install it from disk so the build does not depend on the pack client's
+# downloader.
+RUN curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --connect-timeout 20 \
+        -o /tmp/prosqlite-2.0.tgz \
+        https://stoics.org.uk/~nicos/sware/packs/prosqlite/prosqlite-2.0.tgz \
+    && echo "8f69f7a9f72f9e1d33b619f13bd8ddef6a777134  /tmp/prosqlite-2.0.tgz" | sha1sum -c - \
+    && swipl -g "use_module(library(prolog_pack)), (catch(pack_remove(prosqlite), _, false) -> true ; true), pack_install('/tmp/prosqlite-2.0.tgz',[interactive(false)]), halt" -t halt \
+    && rm -f /tmp/prosqlite-2.0.tgz
 
 COPY api/ ./api/
 COPY data/ ./data/

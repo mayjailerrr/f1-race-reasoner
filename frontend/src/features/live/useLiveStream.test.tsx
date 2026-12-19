@@ -1,7 +1,13 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useLiveStream, type LiveEvent, type LivePenalty, type LiveSession } from './useLiveStream'
+import {
+  useLiveStream,
+  useReplayClock,
+  type LiveEvent,
+  type LivePenalty,
+  type LiveSession,
+} from './useLiveStream'
 
 class MockEventSource {
   static readonly CONNECTING = 0
@@ -193,6 +199,9 @@ describe('useLiveStream', () => {
     act(() => source.emit('session', session))
     expect(result.current.session?.sessionKey).toBe(9001)
 
+    act(() => source.emit('clock', { simElapsedMs: 12_345 }))
+    expect(result.current.clock).toBe(12_345)
+
     act(() => source.emit('timing', { timing: [sainz, norris], initial: true }))
     expect(result.current.timing.map((row) => row.driverNumber)).toEqual([4, 55])
 
@@ -227,5 +236,60 @@ describe('useLiveStream', () => {
     unmount()
 
     expect(source.closed).toBe(true)
+  })
+})
+
+describe('useReplayClock', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('interpolates with replay speed, freezes on pause, and resyncs on speed changes', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-19T12:00:00Z'))
+
+    const { result, rerender } = renderHook(
+      ({ clock, speed, paused }: { clock: number | null; speed: number; paused: boolean }) =>
+        useReplayClock(clock, speed, paused),
+      { initialProps: { clock: 500, speed: 10, paused: false } },
+    )
+
+    expect(result.current()).toBe(500)
+
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(result.current()).toBe(10_500)
+
+    rerender({ clock: 500, speed: 20, paused: false })
+    expect(result.current()).toBe(10_500)
+
+    act(() => vi.advanceTimersByTime(500))
+    expect(result.current()).toBe(20_500)
+
+    rerender({ clock: 500, speed: 20, paused: true })
+    expect(result.current()).toBe(20_500)
+
+    act(() => vi.advanceTimersByTime(2_000))
+    expect(result.current()).toBe(20_500)
+
+    rerender({ clock: 500, speed: 20, paused: false })
+    expect(result.current()).toBe(20_500)
+
+    act(() => vi.advanceTimersByTime(500))
+    expect(result.current()).toBe(30_500)
+
+    rerender({ clock: 40_000, speed: 20, paused: false })
+    expect(result.current()).toBe(40_000)
+  })
+
+  it('returns null until the server clock arrives', () => {
+    const { result, rerender } = renderHook(
+      ({ clock }: { clock: number | null }) => useReplayClock(clock, 10, false),
+      { initialProps: { clock: null as number | null } },
+    )
+
+    expect(result.current()).toBeNull()
+
+    rerender({ clock: 1_000 })
+    expect(result.current()).toBe(1_000)
   })
 })

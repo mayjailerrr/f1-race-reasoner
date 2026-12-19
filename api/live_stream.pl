@@ -5,6 +5,7 @@
 :- use_module(library(lists), [member/2]).
 :- use_module(library(http/json)).
 :- use_module('../live/live_timing').
+:- use_module('../live/live_events').
 :- use_module('../src/rules_penalties').
 :- use_module(scenario_context).
 
@@ -122,6 +123,12 @@ event_penalty(Event, Penalty) :-
     Driver \== null,
     get_dict(lap, Event, Lap),
     integer(Lap),
+    get_dict(category, Event, Category),
+    get_dict(flag, Event, Flag),
+    get_dict(message, Event, Message),
+    Message \== null,
+    get_dict(sector, Event, Sector),
+    once(live_events:event_mapping(Category, Flag, Message, Sector, _, _)),
     catch(
         scenario_context:with_scenario(
             live,

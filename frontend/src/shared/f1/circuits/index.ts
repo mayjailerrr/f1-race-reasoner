@@ -3,9 +3,12 @@ import { createElement } from 'react'
 import { CIRCUIT_CATALOG, type CircuitId } from './catalog'
 import { CircuitSvgView } from './CircuitSvg'
 import {
+  buildSpeedProfile,
   circuitFromSvg,
   GENERIC_CIRCUIT,
+  lapProgressAt,
   pointAtProgress,
+  progressAtElapsed,
   type CircuitDefinition,
   type CircuitSvgComponent,
   type CircuitSvgProps,
@@ -95,11 +98,12 @@ export const CIRCUITS = Object.fromEntries(
   [...CATALOG_COMPONENTS, FALLBACK].map((circuit) => [circuit.id, circuit]),
 ) as Record<CircuitId, CircuitSvgComponent>
 
-export { CIRCUIT_CATALOG, pointAtProgress }
+export { buildSpeedProfile, CIRCUIT_CATALOG, lapProgressAt, pointAtProgress, progressAtElapsed }
 export type { CircuitCatalogEntry } from './catalog'
 export type {
   CircuitDefinition,
   CircuitPoint,
+  CircuitSpeedProfile,
   CircuitSvgComponent,
   CircuitSvgProps,
 } from './geometry'

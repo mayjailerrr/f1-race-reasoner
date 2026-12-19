@@ -1,7 +1,7 @@
 :- module(live_endpoints_tests, []).
 
 :- use_module(library(plunit)).
-:- use_module(library(lists), [member/2]).
+:- use_module(library(lists), [last/2, member/2, memberchk/2]).
 :- use_module(library(http/http_open)).
 :- use_module(library(http/json)).
 :- use_module(library(socket)).
@@ -170,17 +170,57 @@ test(timing_board_reports_drying_track) :-
 test(events_since_cursor) :-
     get_json('/api/v1/live/events?since=0', 200, Dict),
     get_dict(cursor, Dict, Cursor),
-    Cursor >= 5,
+    Cursor >= 9,
     get_dict(events, Dict, Events),
-    length(Events, 5),
+    length(Events, 9),
     Events = [First|_],
     get_dict(cursor, First, 1),
     get_dict(driver, First, "leclerc"),
     get_dict(message, First, "TRACK LIMITS AT TURN 4"),
+    last(Events, Last),
+    get_dict(message, Last, "YELLOW FLAG IN SECTOR 2"),
     format(atom(Path), '/api/v1/live/events?since=~w', [Cursor]),
     get_json(Path, 200, Empty),
     get_dict(cursor, Empty, Cursor),
     get_dict(events, Empty, []).
+
+test(live_track_status_maps_sc_and_vsc) :-
+    get_json('/api/v1/track-status?scenario=live', 200, Dict),
+    get_dict(trackStatus, Dict, Statuses),
+    memberchk(_{lap: 3, status: "sc"}, Statuses),
+    memberchk(_{lap: 2, status: "vsc"}, Statuses).
+
+test(live_event_mapping_penalties_and_unmapped_events) :-
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "leclerc", lap: 3},
+              200,
+              TrackLimits),
+    get_dict(penalty, TrackLimits, "five_second_penalty"),
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "sainz", lap: 2},
+              200,
+              UnsafeRelease),
+    get_dict(penalty, UnsafeRelease, "ten_second_penalty"),
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "norris", lap: 3},
+              200,
+              Overtake),
+    get_dict(penalty, Overtake, "drive_through"),
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "leclerc", lap: 2},
+              200,
+              VscDelta),
+    get_dict(penalty, VscDelta, "ten_second_penalty"),
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "norris", lap: 1},
+              200,
+              BlueFlag),
+    get_dict(penalty, BlueFlag, "five_second_penalty"),
+    post_json('/api/v1/penalty?scenario=live',
+              _{driver: "sainz", lap: 1},
+              200,
+              Unmapped),
+    Unmapped == null.
 
 test(events_invalid_since) :-
     get_json('/api/v1/live/events?since=not-a-number', 422, Dict),
@@ -272,7 +312,7 @@ test(stream_emits_event_and_penalty) :-
             read_sse_event(Stream, timing, _),
             read_sse_event(Stream, clock, _),
             live_db:query(
-                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, sector, message) VALUES ('e6', 9001, 16, 3, 'RaceControl', 'Driver', 5, 'TRACK LIMITS AT TURN 5')",
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, sector, message) VALUES ('e10', 9001, 16, 3, 'RaceControl', 'Driver', 5, 'TRACK LIMITS AT TURN 5')",
                 _),
             read_sse_event(Stream, event, EventData),
             get_dict(event, EventData, Event),
@@ -281,9 +321,42 @@ test(stream_emits_event_and_penalty) :-
             read_sse_event(Stream, penalty, PenaltyData),
             get_dict(penalty, PenaltyData, "five_second_penalty"),
             get_dict(driver, PenaltyData, "leclerc"),
-            get_dict(lap, PenaltyData, 3)
+            get_dict(lap, PenaltyData, 3),
+            post_json('/api/v1/explain/v2/penalty?scenario=live',
+                      _{driver: "leclerc", lap: 3},
+                      200,
+                      Explain),
+            get_dict(originalGoal, Explain, "penalty(leclerc,3,A)"),
+            get_dict(boundGoal, Explain,
+                     "penalty(leclerc,3,five_second_penalty)"),
+            get_dict(kind, Explain, "rule"),
+            get_dict(children, Explain, [_|_]),
+            live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, message) VALUES ('e11', 9001, 16, 3, 'RaceControl', 'Driver', 'UNDER INVESTIGATION')",
+                _),
+            live_db:query(
+                "INSERT INTO event (event_key, session_key, driver_number, lap_number, category, scope, sector, message) VALUES ('e12', 9001, 16, 3, 'RaceControl', 'Driver', 6, 'TRACK LIMITS AT TURN 6')",
+                _),
+            read_sse_event(Stream, Tag11, Data11),
+            Tag11 == event,
+            get_dict(event, Data11, Event11),
+            get_dict(message, Event11, "UNDER INVESTIGATION"),
+            read_sse_event(Stream, Tag12, Data12),
+            Tag12 == event,
+            get_dict(event, Data12, Event12),
+            get_dict(message, Event12, "TRACK LIMITS AT TURN 6"),
+            read_sse_event(Stream, Tag13, Data13),
+            Tag13 == penalty,
+            get_dict(penalty, Data13, "five_second_penalty")
         ),
-        close(Stream)
+        (   close(Stream),
+            forall(member(Key, ['e10', 'e11', 'e12']),
+                   (   format(atom(Sql),
+                              "DELETE FROM event WHERE event_key = '~w'",
+                              [Key]),
+                       live_db:query(Sql, _)
+                   ))
+        )
     ).
 
 test(stream_client_disconnect_keeps_server_alive) :-

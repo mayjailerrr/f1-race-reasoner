@@ -6,8 +6,11 @@
 - **Raw Jolpica snapshots** in `2024_bahrain/`, `2024_monza/`, and
   `2024_abu_dhabi/`. Each directory has `results.json`, `laps.json`,
   `pitstops.json`, and `compounds.json` in the Ergast-compatible JSON shape
-  returned by Jolpica-F1. `compounds.json` is a curated overlay, not a Jolpica
-  response.
+  returned by Jolpica-F1. `compounds.json` and `race_control.json` are curated
+  overlays, not Jolpica responses. `race_control.json` is an array of OpenF1
+  style race-control rows (`date`, `message`, and optional `driver_number`,
+  `lap_number`, `category`, `flag`, `scope`, `sector`, `qualifying_phase`) used
+  to exercise the documented event and track-status mapping during demos.
 - **Replay-ready fixtures** named `replay_2024_*.json`. These are the files the
   replay runner reads through `REPLAY_RACE`.
 
@@ -121,7 +124,11 @@ npm run fixtures:build -- \
 
 The converter derives session and driver rows from the Jolpica snapshot,
 synthesizes per-driver lap starts from the lap-time records, derives stints from
-pit stops, and emits `SESSION STARTED` / `SESSION FINISHED` race-control events.
+pit stops, and builds `race_control` from the curated `race_control.json`
+overlay when present. Without the overlay it emits only `SESSION STARTED` and
+`SESSION FINISHED`; with the overlay it still adds whichever of those two
+session-boundary rows is missing. Overlay rows are validated for a non-empty
+`message` and a valid `date`, then sorted chronologically.
 
 Timing model:
 
@@ -158,7 +165,8 @@ cd ingester
 jq empty replay/fixtures/2024_bahrain/results.json \
   replay/fixtures/2024_bahrain/laps.json \
   replay/fixtures/2024_bahrain/pitstops.json \
-  replay/fixtures/2024_bahrain/compounds.json
+  replay/fixtures/2024_bahrain/compounds.json \
+  replay/fixtures/2024_bahrain/race_control.json
 npm test -- tests/replay-fixtures.test.ts
 REPLAY_RACE=replay_2024_bahrain \
 REPLAY_SPEED=1000 \

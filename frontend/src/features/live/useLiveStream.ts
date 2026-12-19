@@ -31,6 +31,13 @@ export const timingRowSchema = z.object({
   compound: z.string().nullable(),
   tyreAge: z.number().int().nullable(),
   gap: z.number().nullable().optional(),
+  interval: z.number().nullable().optional(),
+  lapStartedAt: z.string().nullable().optional(),
+  lapDuration: z.number().nullable().optional(),
+})
+
+export const liveClockSchema = z.object({
+  simElapsedMs: z.number().int().nonnegative(),
 })
 
 const liveEventSchema = z.object({
@@ -70,6 +77,7 @@ const streamErrorSchema = z.object({
 
 export type LiveSession = z.infer<typeof sessionSchema>
 export type LiveTimingRow = z.infer<typeof timingRowSchema>
+export type LiveClock = z.infer<typeof liveClockSchema>
 export type LiveEvent = z.infer<typeof liveEventSchema>
 export type LiveTimingUpdate = z.infer<typeof timingUpdateSchema>
 export type LivePenalty = z.infer<typeof penaltySchema>
@@ -79,6 +87,7 @@ export type LiveConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offl
 export type LiveStreamState = {
   connection: LiveConnectionState
   session: LiveSession | null
+  clock: number | null
   timing: LiveTimingRow[]
   events: LiveEvent[]
   penalties: LivePenalty[]
@@ -88,6 +97,7 @@ export type LiveStreamState = {
 const INITIAL_STATE: LiveStreamState = {
   connection: 'connecting',
   session: null,
+  clock: null,
   timing: [],
   events: [],
   penalties: [],
@@ -251,6 +261,18 @@ export function useLiveStream(season: number, round: number) {
         }
       })
 
+      nextSource.addEventListener('clock', (event) => {
+        const payload = parseMessage(liveClockSchema, event)
+        if (payload) {
+          attempts = 0
+          update({
+            clock: payload.simElapsedMs,
+            connection: 'live',
+            error: null,
+          })
+        }
+      })
+
       nextSource.addEventListener('timing', (event) => {
         const updatePayload = parseMessage(timingUpdateSchema, event)
         if (updatePayload) {
@@ -350,4 +372,51 @@ export function useLiveStream(season: number, round: number) {
   }, [])
 
   return { ...state, reconnect }
+}
+
+export function useReplayClock(
+  clock: number | null,
+  speed: number,
+  paused: boolean,
+): () => number | null {
+  const anchorRef = useRef<{ simElapsedMs: number; at: number } | null>(null)
+  const rateRef = useRef({ speed, paused })
+
+  const getSimNow = useCallback(() => {
+    const anchor = anchorRef.current
+
+    if (!anchor) {
+      return null
+    }
+
+    if (rateRef.current.paused) {
+      return anchor.simElapsedMs
+    }
+
+    const elapsed = Math.max(0, Date.now() - anchor.at)
+    return anchor.simElapsedMs + elapsed * rateRef.current.speed
+  }, [])
+
+  useEffect(() => {
+    const previous = rateRef.current
+
+    if (previous.speed === speed && previous.paused === paused) {
+      return
+    }
+
+    const current = getSimNow()
+    anchorRef.current = current === null ? null : { simElapsedMs: current, at: Date.now() }
+    rateRef.current = { speed, paused }
+  }, [speed, paused, getSimNow])
+
+  useEffect(() => {
+    if (clock === null) {
+      anchorRef.current = null
+      return
+    }
+
+    anchorRef.current = { simElapsedMs: clock, at: Date.now() }
+  }, [clock])
+
+  return getSimNow
 }

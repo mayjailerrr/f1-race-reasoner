@@ -67,6 +67,7 @@ describe('RaceControlPanel', () => {
     expect(screen.getByText('Five-second penalty')).toBeInTheDocument()
     expect(screen.getByText('TRACK LIMITS AT TURN 5')).toBeInTheDocument()
     expect(await screen.findByRole('tree', { name: 'Penalty proof tree' })).toBeInTheDocument()
+    expect(await screen.findByTestId('penalty-proof-badge')).toHaveTextContent('Proof tree')
   })
 
   it('does not repeat the penalty event as the latest race control message', async () => {
@@ -95,6 +96,68 @@ describe('RaceControlPanel', () => {
     expect(screen.getByText('Latest race control')).toBeInTheDocument()
     expect(screen.getByText('SESSION FINISHED')).toBeInTheDocument()
     expect(screen.getByText('Lap 15')).toBeInTheDocument()
+    expect(screen.getByText('No penalties on the board')).toBeInTheDocument()
+  })
+
+  it('groups race control events and renders unmapped events without a penalty', () => {
+    const events: LiveEvent[] = [
+      {
+        ...raceControlEvent,
+        cursor: 10,
+        eventKey: 'e10',
+        driver: null,
+        driverNumber: null,
+        lap: 20,
+        category: 'RaceControl',
+        message: 'COLLISION AT TURN 1',
+      },
+      {
+        ...raceControlEvent,
+        cursor: 9,
+        eventKey: 'e9',
+        driver: 'sainz',
+        driverNumber: 55,
+        lap: 18,
+        category: 'RaceControl',
+        message: 'UNDER INVESTIGATION',
+      },
+      {
+        ...raceControlEvent,
+        cursor: 8,
+        eventKey: 'e8',
+        driver: null,
+        driverNumber: null,
+        lap: 16,
+        category: 'SafetyCar',
+        message: 'SAFETY CAR DEPLOYED',
+      },
+      {
+        ...raceControlEvent,
+        cursor: 7,
+        eventKey: 'e7',
+        driver: null,
+        driverNumber: null,
+        lap: 15,
+        category: 'Flag',
+        flag: 'YELLOW',
+        message: 'YELLOW FLAG IN SECTOR 2',
+      },
+    ]
+
+    render(<RaceControlPanel penalties={[]} events={events} season={2024} round={16} />, {
+      wrapper: createTestWrapper(),
+    })
+
+    expect(screen.getByRole('heading', { name: 'Flags' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Safety car / VSC' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Investigations' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Other race control' })).toBeInTheDocument()
+    expect(screen.getByText('YELLOW FLAG IN SECTOR 2')).toBeInTheDocument()
+    expect(screen.getByText('SAFETY CAR DEPLOYED')).toBeInTheDocument()
+    expect(screen.getByText('UNDER INVESTIGATION')).toBeInTheDocument()
+    expect(screen.getByText('COLLISION AT TURN 1')).toBeInTheDocument()
+    expect(screen.queryByText('Penalty event')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('penalty-proof-badge')).not.toBeInTheDocument()
     expect(screen.getByText('No penalties on the board')).toBeInTheDocument()
   })
 

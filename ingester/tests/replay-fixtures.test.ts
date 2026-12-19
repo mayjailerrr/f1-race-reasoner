@@ -101,6 +101,18 @@ describe("generated replay fixtures", () => {
       expect(replay.positions.length).toBeGreaterThan(fixture.lapCount);
       expect(replay.raceControl.map((event) => event.message)).toEqual([
         "SESSION STARTED",
+        "TRACK LIMITS AT TURN 4",
+        "UNSAFE RELEASE",
+        "VIRTUAL SAFETY CAR DEPLOYED",
+        "VSC DELTA 0.8",
+        "SAFETY CAR DEPLOYED",
+        "OVERTAKE UNDER SAFETY CAR",
+        "BLUE FLAG IGNORED",
+        "TRACK LIMITS AT TURN 11",
+        "UNDER INVESTIGATION",
+        "YELLOW FLAG IN SECTOR 2",
+        "YELLOW FLAG CLEARED",
+        "TIME PENALTY 5 SECONDS",
         "SESSION FINISHED",
       ]);
       expect(frames[0]?.actions.some((action) => action.kind === "session")).toBe(

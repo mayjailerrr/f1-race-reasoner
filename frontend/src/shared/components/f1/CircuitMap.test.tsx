@@ -3,6 +3,8 @@ import axe from 'axe-core'
 import { describe, expect, it } from 'vitest'
 
 import { createTestWrapper } from '@/test/utils'
+import { lapProgressAt } from '@/shared/f1/circuits'
+
 import { CircuitMap, type CircuitMapDriver } from './CircuitMap'
 
 const drivers: CircuitMapDriver[] = [
@@ -47,6 +49,61 @@ describe('CircuitMap', () => {
     const svg = screen.getByTestId('circuit-svg-generic')
     expect(svg).toHaveAttribute('data-fallback', 'true')
     expect(screen.getByText(/Circuit de Nulle Part · Approximate track layout/)).toBeInTheDocument()
+  })
+
+  it('maps replay clock time to clamped lap progress and animated positions', () => {
+    const sessionStart = '2024-09-01T13:00:00Z'
+    const sessionStartMs = Date.parse(sessionStart)
+    const lapStartedAt = new Date(sessionStartMs + 60_000).toISOString()
+
+    expect(lapProgressAt({ lapStartedAt, lapDuration: 90 }, 105_000, sessionStartMs)).toBeCloseTo(
+      0.5,
+    )
+    expect(lapProgressAt({ lapStartedAt, lapDuration: 90 }, 30_000, sessionStartMs)).toBe(0)
+    expect(lapProgressAt({ lapStartedAt, lapDuration: 90 }, 400_000, sessionStartMs)).toBe(1)
+    expect(lapProgressAt({ lapStartedAt, lapDuration: 0 }, 105_000, sessionStartMs)).toBeNull()
+    expect(
+      lapProgressAt({ lapStartedAt: null, lapDuration: 90 }, 105_000, sessionStartMs),
+    ).toBeNull()
+
+    const animatedDrivers: CircuitMapDriver[] = [
+      {
+        driver: 'norris',
+        team: 'mclaren',
+        number: 4,
+        position: 1,
+        progress: 0.04,
+        lapStartedAt,
+        lapDuration: 90,
+      },
+    ]
+
+    const { rerender } = render(
+      <CircuitMap
+        circuitName="Monza"
+        drivers={animatedDrivers}
+        sessionStart={sessionStart}
+        getSimNow={() => 105_000}
+      />,
+      { wrapper: createTestWrapper(['/?season=2024']) },
+    )
+    const dot = screen.getByTestId('circuit-driver-dot').parentElement
+    const midpointProgress = Number(dot?.getAttribute('data-progress'))
+
+    rerender(
+      <CircuitMap
+        circuitName="Monza"
+        drivers={animatedDrivers}
+        sessionStart={sessionStart}
+        getSimNow={() => 135_000}
+      />,
+    )
+    const laterProgress = Number(
+      screen.getByTestId('circuit-driver-dot').parentElement?.getAttribute('data-progress'),
+    )
+
+    expect(midpointProgress).not.toBeCloseTo(0.04, 2)
+    expect(laterProgress).toBeGreaterThan(midpointProgress)
   })
 
   it('shows a waiting message when no driver positions are available', () => {
