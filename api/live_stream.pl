@@ -9,82 +9,126 @@
 :- use_module('../src/rules_penalties').
 :- use_module(scenario_context).
 
-stream(_Request) :-
+%% stream(+Scope) is det.
+%
+%  Scope is latest or scope(Season, Round). The HTTP adapter validates
+%  the query string before calling this predicate so invalid scopes are
+%  rejected with a JSON error before SSE headers are written.
+%
+stream(Scope) :-
     write_headers,
-    catch(start_stream, Error, stream_error(Error)).
+    catch(start_stream(Scope), Error, stream_error(Error)).
 
 stream_error(stream_closed) :-
     !.
 stream_error(Error) :-
     print_message(warning, Error).
 
-start_stream :-
-    initial_state(State),
+start_stream(Scope) :-
+    initial_state(Scope, State),
     (   State == closed
     ->  true
-    ;   stream_loop(State, 0)
+    ;   stream_loop(Scope, State, 0)
     ).
 
-initial_state(State) :-
-    (   live_timing:current_session(Session)
+initial_state(Scope, State) :-
+    (   live_timing:session_for_scope(Scope, Session)
     ->  emit(session, Session),
-        live_timing:timing_board(Timing),
+        get_dict(sessionKey, Session, SessionKey),
+        live_timing:timing_board(SessionKey, Timing),
         emit(timing, _{timing: Timing, initial: true}),
-        live_timing:current_clock(Clock),
+        live_timing:current_clock(SessionKey, Clock),
         emit(clock, _{simElapsedMs: Clock}),
-        live_timing:max_event_cursor(Cursor),
-        State = state(Session, Timing, Cursor, Clock)
+        live_timing:track_board(SessionKey, Track),
+        emit_initial_track(Track),
+        live_timing:intervals(SessionKey, Intervals),
+        emit_initial_intervals(Intervals),
+        live_timing:max_event_cursor(SessionKey, Cursor),
+        State = state(Session, Timing, Cursor, Clock, Track, Intervals)
     ;   emit(error, _{error: "No live session is available."}),
         State = closed
     ).
 
-stream_loop(State, Count) :-
+emit_initial_track(null) :-
+    !.
+emit_initial_track(Track) :-
+    emit(track, _{track: Track, initial: true}).
+
+emit_initial_intervals([]) :-
+    !.
+emit_initial_intervals(Intervals) :-
+    emit(interval, _{interval: Intervals, initial: true}).
+
+stream_loop(Scope, State, Count) :-
     sleep(1),
     catch(
-        stream_tick(State, Count, Next, NextCount),
+        stream_tick(Scope, State, Count, Next, NextCount),
         stream_closed,
         Next = closed
     ),
     (   Next == closed
     ->  true
-    ;   stream_loop(Next, NextCount)
+    ;   stream_loop(Scope, Next, NextCount)
     ).
 
-stream_tick(State, Count, Next, NextCount) :-
+stream_tick(Scope, State, Count, Next, NextCount) :-
     keep_alive,
     (   Count >= 2
-    ->  poll(State, Next),
+    ->  poll(Scope, State, Next),
         NextCount = 0
     ;   Next = State,
         NextCount is Count + 1
     ).
 
-poll(state(Session0, Timing0, Cursor0, Clock0), state(Session, Timing, Cursor, Clock)) :-
-    (   live_timing:current_session(Session)
+poll(Scope, State0, State) :-
+    State0 = state(Session0, Timing0, Cursor0, Clock0, Track0, Intervals0),
+    (   live_timing:session_for_scope(Scope, Session)
     ->  true
     ;   Session = null
     ),
-    (   Session \== null,
-        Session \=@= Session0
-    ->  emit(session, Session)
-    ;   true
-    ),
-    live_timing:current_clock(Clock),
-    (   Clock =:= Clock0
-    ->  true
-    ;   emit(clock, _{simElapsedMs: Clock})
-    ),
-    live_timing:timing_board(Timing),
-    timing_changes(Timing0, Timing, Changed, Removed),
-    (   Changed == [],
-        Removed == []
-    ->  true
-    ;   emit(timing, _{timing: Changed, removed: Removed})
-    ),
-    live_timing:events_since(Cursor0, Events, Cursor),
-    forall(member(Event, Events), emit_event(Event)).
+    (   Session == null
+    ->  State = state(null, Timing0, Cursor0, Clock0, Track0, Intervals0)
+    ;   (   Session \=@= Session0
+        ->  emit(session, Session)
+        ;   true
+        ),
+        get_dict(sessionKey, Session, SessionKey),
+        live_timing:current_clock(SessionKey, Clock),
+        (   Clock =:= Clock0
+        ->  true
+        ;   emit(clock, _{simElapsedMs: Clock})
+        ),
+        live_timing:timing_board(SessionKey, Timing),
+        row_changes(Timing0, Timing, Changed, Removed),
+        (   Changed == [],
+            Removed == []
+        ->  true
+        ;   emit(timing, _{timing: Changed, removed: Removed})
+        ),
+        live_timing:track_board(SessionKey, Track),
+        (   Track =@= Track0
+        ->  true
+        ;   emit(track, _{track: Track})
+        ),
+        live_timing:intervals(SessionKey, Intervals),
+        row_changes(Intervals0, Intervals, IntervalChanged, IntervalRemoved),
+        (   IntervalChanged == [],
+            IntervalRemoved == []
+        ->  true
+        ;   emit(interval,
+                _{interval: IntervalChanged, removed: IntervalRemoved})
+        ),
+        live_timing:events_since(SessionKey, Cursor0, Events, Cursor),
+        forall(member(Event, Events), emit_event(Event)),
+        State = state(Session, Timing, Cursor, Clock, Track, Intervals)
+    ).
 
-timing_changes(Old, New, Changed, Removed) :-
+row_for_driver(Rows, Key, Row) :-
+    member(Row, Rows),
+    get_dict(driverNumber, Row, Key),
+    !.
+
+row_changes(Old, New, Changed, Removed) :-
     findall(Key,
             (   member(OldRow, Old),
                 get_dict(driverNumber, OldRow, Key),
@@ -100,11 +144,6 @@ timing_changes(Old, New, Changed, Removed) :-
                 )
             ),
             Changed).
-
-row_for_driver(Rows, Key, Row) :-
-    member(Row, Rows),
-    get_dict(driverNumber, Row, Key),
-    !.
 
 emit_event(Event) :-
     emit(event, _{event: Event}),

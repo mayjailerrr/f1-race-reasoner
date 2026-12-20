@@ -410,11 +410,16 @@ paths:
     get:
       operationId: getLiveSession
       summary: Get the current live session metadata
+      parameters:
+        - $ref: '#/components/parameters/LiveSeason'
+        - $ref: '#/components/parameters/LiveRound'
       responses:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '200':
           description: Current live session
           content:
@@ -477,11 +482,16 @@ paths:
     get:
       operationId: getLiveTiming
       summary: Get the current live timing board
+      parameters:
+        - $ref: '#/components/parameters/LiveSeason'
+        - $ref: '#/components/parameters/LiveRound'
       responses:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '200':
           description: Current live timing board
           content:
@@ -494,6 +504,8 @@ paths:
       operationId: listLiveEvents
       summary: List live race-control events after an opaque cursor
       parameters:
+        - $ref: '#/components/parameters/LiveSeason'
+        - $ref: '#/components/parameters/LiveRound'
         - name: since
           in: query
           required: false
@@ -561,17 +573,27 @@ paths:
   /api/v1/live/stream:
     get:
       operationId: streamLiveUpdates
-      summary: Stream live session, clock, timing, event and penalty diffs
+      summary: Stream live session, clock, track, timing, interval, event and penalty diffs
       description: |
-        Server-Sent Events stream. An initial `session` event, a full `timing`
-        snapshot, and a `clock` event are sent immediately. After that, the
-        server polls the SQLite cache every three seconds and emits only changed
-        timing rows, clock changes, new race-control events, and penalties
-        derived from new events. Comment frames are sent between polls to detect
-        disconnected clients.
+        Server-Sent Events stream scoped by the optional `season`/`round` query
+        parameters (or the latest cached session when both are omitted).
+
+        An initial `session` event, a full `timing` snapshot, and a `clock`
+        event are sent immediately. When the session has captured circuit
+        geometry, an initial `track` event follows; when it has exact interval
+        rows, an initial `interval` snapshot follows. After that, the server
+        polls the SQLite cache every three seconds and emits only changed
+        timing rows, clock changes, track changes, changed or removed interval
+        rows, new race-control events, and penalties derived from new events.
+        Comment frames are sent between polls to detect disconnected clients.
+      parameters:
+        - $ref: '#/components/parameters/LiveSeason'
+        - $ref: '#/components/parameters/LiveRound'
       responses:
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
         '200':
           description: SSE stream
           content:
@@ -1266,6 +1288,29 @@ components:
         latest session from the ingester SQLite cache.
       schema:
         $ref: '#/components/schemas/ScenarioName'
+    LiveSeason:
+      name: season
+      in: query
+      required: false
+      description: |
+        Season used to scope the live request. Must be supplied together with
+        `round`; supplying only one of the two returns `422 VALIDATION_ERROR`.
+        Omit both to keep the historical behavior of using the latest cached
+        session.
+      schema:
+        type: integer
+        minimum: 1950
+    LiveRound:
+      name: round
+      in: query
+      required: false
+      description: |
+        Calendar round within `season`. Must be supplied together with
+        `season`. When the cached session has no stored `round`, it is
+        resolved from the cached race calendar order.
+      schema:
+        type: integer
+        minimum: 1
 
   responses:
     BadRequest:
@@ -2368,6 +2413,8 @@ components:
         - sessionKey
         - meetingKey
         - year
+        - round
+        - trackSource
         - sessionName
         - sessionType
         - countryName
@@ -2385,6 +2432,12 @@ components:
           type: [integer, 'null']
         year:
           type: [integer, 'null']
+        round:
+          type: [integer, 'null']
+          description: Calendar round stored on the session; nullable for sessions without a known round.
+        trackSource:
+          type: [string, 'null']
+          description: Where circuit geometry and progress came from (`real`, `derived`, or `synthetic`).
         sessionName:
           type: [string, 'null']
         sessionType:
@@ -2581,8 +2634,8 @@ components:
           minimum: 0
           description: |
             Simulated session clock in milliseconds since `session.dateStart`,
-            taken from the latest cached lap, position, event, or session-end
-            timestamp.
+            taken from the latest cached lap, position, event, track sample,
+            interval, weather, or session-end timestamp.
 
     LiveTimingResponse:
       type: object
@@ -2698,6 +2751,79 @@ components:
         initial:
           type: boolean
 
+    LiveTrackPoint:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+
+    LiveTrack:
+      type: object
+      required: [source, viewBox, path]
+      properties:
+        source:
+          type: [string, 'null']
+          description: One of real, derived, or synthetic.
+        viewBox:
+          type: [string, 'null']
+          description: SVG viewBox matching the path coordinates, e.g. `0 0 1000 700`.
+        path:
+          type: array
+          description: Ordered closed-loop points along the circuit centreline.
+          items:
+            $ref: '#/components/schemas/LiveTrackPoint'
+
+    LiveTrackStreamData:
+      type: object
+      required: [track]
+      properties:
+        track:
+          oneOf:
+            - $ref: '#/components/schemas/LiveTrack'
+            - type: 'null'
+          description: Full circuit geometry; `null` when the track row was removed.
+        initial:
+          type: boolean
+          description: Present and `true` on the initial snapshot.
+
+    LiveIntervalRow:
+      type: object
+      required: [driverNumber, date, gapToLeader, interval]
+      properties:
+        driverNumber:
+          type: integer
+        date:
+          type: [string, 'null']
+          format: date-time
+          description: Timestamp of the latest exact interval row for the driver.
+        gapToLeader:
+          type: [number, 'null']
+          description: Seconds behind the leader; nullable when the source had no gap.
+        interval:
+          type: [number, 'null']
+          description: Seconds behind the car ahead; nullable when the source had no interval.
+
+    LiveIntervalDiffData:
+      type: object
+      required: [interval]
+      properties:
+        interval:
+          type: array
+          description: Added or changed latest interval rows keyed by driverNumber.
+          items:
+            $ref: '#/components/schemas/LiveIntervalRow'
+        removed:
+          type: array
+          description: Driver numbers whose interval rows disappeared.
+          items:
+            type: integer
+        initial:
+          type: boolean
+          description: Present and `true` on the initial snapshot.
+
     LiveEventStreamData:
       type: object
       required: [event]
@@ -2730,20 +2856,23 @@ components:
       type: object
       description: |
         One SSE frame. The SSE `event` field selects the payload shape:
-        `session` carries a LiveSession, `clock` carries LiveClock, `timing`
-        carries LiveTimingDiffData, `event` carries LiveEventStreamData,
-        `penalty` carries LivePenaltyStreamData, and `error` carries
-        LiveStreamErrorData.
+        `session` carries a LiveSession, `clock` carries LiveClock,
+        `track` carries LiveTrackStreamData, `timing` carries
+        LiveTimingDiffData, `interval` carries LiveIntervalDiffData,
+        `event` carries LiveEventStreamData, `penalty` carries
+        LivePenaltyStreamData, and `error` carries LiveStreamErrorData.
       required: [event, data]
       properties:
         event:
           type: string
-          enum: [session, clock, timing, event, penalty, error]
+          enum: [session, clock, track, timing, interval, event, penalty, error]
         data:
           oneOf:
             - $ref: '#/components/schemas/LiveSession'
             - $ref: '#/components/schemas/LiveClock'
+            - $ref: '#/components/schemas/LiveTrackStreamData'
             - $ref: '#/components/schemas/LiveTimingDiffData'
+            - $ref: '#/components/schemas/LiveIntervalDiffData'
             - $ref: '#/components/schemas/LiveEventStreamData'
             - $ref: '#/components/schemas/LivePenaltyStreamData'
             - $ref: '#/components/schemas/LiveStreamErrorData'

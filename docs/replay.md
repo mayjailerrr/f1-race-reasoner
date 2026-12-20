@@ -12,12 +12,13 @@ reads that cache through `scenario(live)` and the registered replay names
 authentication requirement are recorded in
 [data-sources.md](data-sources.md).
 
-Replay fixtures are schema v1 today. The long-term pack contract (schema v2,
-provenance, track/progress/weather/intervals) is frozen in
-[race-packs.md](race-packs.md); v2 parsing is tracked in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
-[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) keeps the v1
-format because per-driver lap starts and derived gaps need no schema change.
+The replay runner accepts legacy schema v1 fixtures and schema v2 race packs.
+The v2 pack contract (provenance, track/progress/weather/intervals) is documented
+in [race-packs.md](race-packs.md) and implemented in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). The bundled
+Jolpica-derived fixtures stay at v1; the three core packs in
+`ingester/replay/packs/` use v2 and replay into the `track`, `track_sample`,
+`interval`, and `weather` tables.
 
 ## Quick start
 
@@ -190,10 +191,12 @@ losing data.
 
 ## Fixture format
 
-A replay fixture is one JSON object with `schemaVersion: 1`. This v1 format is a
-strict subset of the v2 race-pack contract in
-[race-packs.md](race-packs.md); the runner accepts v1 only until
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
+A replay fixture is one JSON object with `schemaVersion: 1` or `2`. The v1
+format below is a strict subset of the v2 race-pack contract in
+[race-packs.md](race-packs.md); v2 packs may add `provenance`, `weather`,
+`intervals`, `track`, and `progress`, and missing v2 fields default to empty.
+Track samples (`progress` rows) are replayed in batches of one action per
+simulated second so large packs stay deterministic without flooding the cache.
 
 ```json
 {
@@ -224,7 +227,7 @@ strict subset of the v2 race-pack contract in
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `schemaVersion` | integer | yes | Must be `1` for the current runner. The v2 pack contract is in [race-packs.md](race-packs.md). |
+| `schemaVersion` | integer | yes | `1` for legacy fixtures or `2` for race packs; see [race-packs.md](race-packs.md). |
 | `race` | string | yes | Must match `REPLAY_RACE` and the file name. |
 | `session` | object | yes | Must contain integer `session_key` and ISO `date_start`. |
 | `drivers` | array | yes | May be empty; drives the timing board. |

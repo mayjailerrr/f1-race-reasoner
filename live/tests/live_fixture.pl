@@ -41,13 +41,17 @@ create_schema :-
     forall(member(Sql, Sqls), live_db:query(Sql, _)).
 
 schema_sql([
-    'CREATE TABLE session (session_key INTEGER PRIMARY KEY, meeting_key INTEGER, year INTEGER, session_name TEXT, session_type TEXT, country_name TEXT, location TEXT, circuit_short_name TEXT, date_start TEXT, date_end TEXT, is_cancelled INTEGER, source TEXT, updated_at TEXT)',
+    'CREATE TABLE session (session_key INTEGER PRIMARY KEY, meeting_key INTEGER, year INTEGER, round INTEGER, track_source TEXT, session_name TEXT, session_type TEXT, country_name TEXT, location TEXT, circuit_short_name TEXT, date_start TEXT, date_end TEXT, is_cancelled INTEGER, source TEXT, updated_at TEXT)',
     'CREATE TABLE driver (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, meeting_key INTEGER, broadcast_name TEXT, full_name TEXT, name_acronym TEXT, team_name TEXT, team_colour TEXT, first_name TEXT, last_name TEXT, headshot_url TEXT, country_code TEXT, updated_at TEXT, PRIMARY KEY (session_key, driver_number))',
     'CREATE TABLE compound (code TEXT PRIMARY KEY, display_name TEXT, is_wet INTEGER, sort_order INTEGER, updated_at TEXT)',
     'CREATE TABLE lap (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, lap_number INTEGER NOT NULL, meeting_key INTEGER, date_start TEXT, lap_duration REAL, duration_sector_1 REAL, duration_sector_2 REAL, duration_sector_3 REAL, i1_speed REAL, i2_speed REAL, st_speed REAL, is_pit_out_lap INTEGER, segments_sector_1 TEXT, segments_sector_2 TEXT, segments_sector_3 TEXT, updated_at TEXT, PRIMARY KEY (session_key, driver_number, lap_number))',
     'CREATE TABLE stint (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, stint_number INTEGER NOT NULL, meeting_key INTEGER, lap_start INTEGER, lap_end INTEGER, compound TEXT, tyre_age_at_start INTEGER, updated_at TEXT, PRIMARY KEY (session_key, driver_number, stint_number))',
     'CREATE TABLE "position" (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, date TEXT NOT NULL, meeting_key INTEGER, position INTEGER, updated_at TEXT, PRIMARY KEY (session_key, driver_number, date))',
     'CREATE TABLE event (event_key TEXT PRIMARY KEY, session_key INTEGER NOT NULL, meeting_key INTEGER, date TEXT, driver_number INTEGER, lap_number INTEGER, category TEXT, flag TEXT, scope TEXT, sector INTEGER, qualifying_phase INTEGER, message TEXT, updated_at TEXT)',
+    'CREATE TABLE track_sample (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, date TEXT NOT NULL, lap_number INTEGER, progress REAL, PRIMARY KEY (session_key, driver_number, date))',
+    'CREATE TABLE interval (session_key INTEGER NOT NULL, driver_number INTEGER NOT NULL, date TEXT NOT NULL, gap_to_leader REAL, interval REAL, PRIMARY KEY (session_key, driver_number, date))',
+    'CREATE TABLE weather (session_key INTEGER NOT NULL, date TEXT NOT NULL, air_temp REAL, track_temp REAL, rainfall INTEGER, humidity REAL, wind_speed REAL, wind_direction REAL, PRIMARY KEY (session_key, date))',
+    'CREATE TABLE track (session_key INTEGER PRIMARY KEY, path_json TEXT, view_box TEXT, source TEXT)',
     'CREATE TABLE replay_control (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)'
 ]).
 
@@ -56,7 +60,7 @@ seed_data :-
     forall(member(Sql, Sqls), live_db:query(Sql, _)).
 
 seed_sql([
-    'INSERT INTO session (session_key, meeting_key, year, session_name, session_type, country_name, location, circuit_short_name, date_start, date_end, is_cancelled, source, updated_at) VALUES (9001, 101, 2024, "Race", "Race", "Testland", "Test City", "Test Circuit", "2024-01-02T13:00:00+00:00", "2024-01-02T15:00:00+00:00", 0, "fixture", "2024-01-02T13:00:00+00:00")',
+    'INSERT INTO session (session_key, meeting_key, year, round, track_source, session_name, session_type, country_name, location, circuit_short_name, date_start, date_end, is_cancelled, source, updated_at) VALUES (9001, 101, 2024, 2, "synthetic", "Race", "Race", "Testland", "Test City", "Test Circuit", "2024-01-02T13:00:00+00:00", "2024-01-02T15:00:00+00:00", 0, "fixture", "2024-01-02T13:00:00+00:00")',
     'INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9001, 16, "Charles Leclerc", "LEC", "Ferrari", "Leclerc")',
     'INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9001, 4, "Lando Norris", "NOR", "McLaren", "Norris")',
     'INSERT INTO driver (session_key, driver_number, full_name, name_acronym, team_name, last_name) VALUES (9001, 55, "Carlos Sainz", "SAI", "Ferrari", "Sainz")',

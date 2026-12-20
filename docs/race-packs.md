@@ -106,7 +106,7 @@ A race pack is one JSON object. The canonical example:
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `schemaVersion` | integer | yes | `2` for packs. The replay runner currently accepts `1`; v2 parsing is tracked in [#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). |
+| `schemaVersion` | integer | yes | `2` for packs. The replay runner accepts both `1` (legacy fixtures) and `2` (packs). |
 | `race` | string | yes | Stable pack name; lowercase letters, digits, and underscores. |
 | `provenance` | object | yes | Required in v2; see §3. |
 | `session` | object | yes | Session identity, timing bounds, and track source. |
@@ -139,12 +139,13 @@ synthetic demo material. `date_end` is null while a replay is in progress.
 | `derived` | Track path or progress was derived from laps and intervals, not raw positions. |
 | `synthetic` | Hand-authored demo geometry or simulated motion. |
 
-The API must expose this value so the UI can label a derived track honestly. It
-is deliberately **not** added to the timing row delivered in
-[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92): that change
-fixes timing correctness, while `track_source` becomes truthful only when the
-tables from
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) exist.
+The API exposes this value as `session.trackSource` so the UI can label a
+derived track honestly. It is deliberately **not** added to the timing row
+delivered in
+[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92): timing rows
+remain about timing correctness, while `track_source` is session metadata stored
+with the tables added in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
 
 ### 2.3 Laps and timing
 
@@ -209,14 +210,16 @@ The v1 replay fixture is a strict subset of the v2 pack. It has
 `schemaVersion: 1` and the fields `race`, `session`, `drivers`, `stints`,
 `laps`, `positions`, and `race_control`. Missing v2 fields default to empty.
 
-The current replay runner (`ingester/src/replay_session.ts`) still requires
-`schemaVersion: 1`. That is intentional for
-[#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92): per-driver
-lap starts need no schema change, and keeping v1 avoids a migration in the same
-commit as the timing fix. Schema v2 parsing, new replay actions, and SQLite
-tables are tracked in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). Until then,
-generated replay fixtures stay at v1 and this document is the target contract.
+The replay runner (`ingester/src/replay_session.ts`) accepts both
+`schemaVersion: 1` and `schemaVersion: 2`. Legacy v1 fixtures replay with the
+original actions and leave the new race-pack tables empty; v2 packs add the
+`track`, `track_sample`, `interval`, and `weather` actions. Track samples are
+batched into one replay action per simulated second. The SQLite tables and
+migration to existing caches are implemented in `ingester/src/db.ts` and
+`ingester/src/store.ts`; see
+[`ingester/SCHEMA.md`](../ingester/SCHEMA.md) for the schema. The committed
+Jolpica-derived replay fixtures stay at v1, and the generated core packs in
+`ingester/replay/packs/` are v2.
 
 ## 3. Provenance and licensing
 
@@ -327,9 +330,8 @@ capture, and no download is required to replay the season.
 
 The committed replay material in `ingester/replay/fixtures/` is still v1: two
 hand-authored synthetic fixtures and three Jolpica-derived full-race fixtures.
-They stay in place so the existing demo and Playwright paths do not change
-until v2 parsing lands in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
+They stay in place so the existing demo and Playwright paths do not change;
+the replay runner accepts them alongside v2 packs.
 
 The first v2 core packs now live in `ingester/replay/packs/`, produced by
 [#95](https://github.com/mayjailerrr/f1-race-reasoner/issues/95):
@@ -344,7 +346,7 @@ The first v2 core packs now live in `ingester/replay/packs/`, produced by
 three with no errors or warnings. Provenance, checksums, pack notes, and the
 rebuild recipe are in
 [`ingester/replay/packs/README.md`](../ingester/replay/packs/README.md). The
-ingester and replay runner learn to read these packs in
+ingester and replay runner read these v2 packs in
 [#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96);
 [#99](https://github.com/mayjailerrr/f1-race-reasoner/issues/99) builds the
 season archive.
@@ -387,9 +389,9 @@ authorizes those edits.
 
 * [data-sources.md](data-sources.md): source policy and historical capture
   windows.
-* [data-model.md](data-model.md): planned SQLite tables and columns.
-* [replay.md](replay.md): replay runner semantics and v1 fixture format.
-* [../ingester/SCHEMA.md](../ingester/SCHEMA.md): current and planned cache
-  schema.
+* [data-model.md](data-model.md): SQLite tables and columns.
+* [replay.md](replay.md): replay runner semantics and fixture format.
+* [../ingester/SCHEMA.md](../ingester/SCHEMA.md): cache schema including race-pack
+  tables.
 * [../ingester/replay/fixtures/README.md](../ingester/replay/fixtures/README.md):
   provenance and rebuild recipe for the committed fixtures.

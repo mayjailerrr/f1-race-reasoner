@@ -370,7 +370,156 @@ test(stream_client_disconnect_keeps_server_alive) :-
     get_json('/api/v1/health', 200, Dict),
     get_dict(status, Dict, "ok").
 
+test(session_scope_filters_by_season_and_round) :-
+    get_json('/api/v1/live/sessions/current?season=2024&round=2', 200, Session),
+    get_dict(sessionKey, Session, 9001),
+    get_dict(round, Session, 2),
+    get_dict(trackSource, Session, "synthetic"),
+    get_json('/api/v1/live/sessions/current?season=2024&round=1', 200, First),
+    get_dict(sessionKey, First, 8998),
+    get_dict(round, First, null),
+    get_json('/api/v1/live/sessions/current?season=2024&round=9',
+             404,
+             Missing),
+    get_dict(error, Missing, Error),
+    get_dict(code, Error, "NOT_FOUND").
+
+test(scope_requires_season_and_round_together) :-
+    get_json('/api/v1/live/sessions/current?season=2024', 422, MissingRound),
+    get_dict(error, MissingRound, MissingRoundError),
+    get_dict(code, MissingRoundError, "VALIDATION_ERROR"),
+    get_json('/api/v1/live/sessions/current?round=2', 422, MissingSeason),
+    get_dict(error, MissingSeason, MissingSeasonError),
+    get_dict(code, MissingSeasonError, "VALIDATION_ERROR"),
+    get_json('/api/v1/live/sessions/current?season=abc&round=2',
+             422,
+             BadSeason),
+    get_dict(error, BadSeason, BadSeasonError),
+    get_dict(code, BadSeasonError, "VALIDATION_ERROR"),
+    get_json('/api/v1/live/sessions/current?season=2024&round=0',
+             422,
+             BadRound),
+    get_dict(error, BadRound, BadRoundError),
+    get_dict(code, BadRoundError, "VALIDATION_ERROR").
+
+test(timing_scope_filters_by_season_and_round) :-
+    get_json('/api/v1/live/timing?season=2024&round=2', 200, Latest),
+    get_dict(session, Latest, LatestSession),
+    get_dict(sessionKey, LatestSession, 9001),
+    get_dict(timing, Latest, Rows),
+    length(Rows, 3),
+    get_json('/api/v1/live/timing?season=2024&round=1', 200, First),
+    get_dict(session, First, FirstSession),
+    get_dict(sessionKey, FirstSession, 8998),
+    get_dict(timing, First, []),
+    get_dict(clock, First, Clock),
+    get_dict(simElapsedMs, Clock, 7200000),
+    get_dict(weather, First, Weather),
+    get_dict(condition, Weather, "dry"),
+    get_json('/api/v1/live/timing?season=2024&round=9', 404, Missing),
+    get_dict(error, Missing, MissingError),
+    get_dict(code, MissingError, "NOT_FOUND").
+
+test(events_scope_filters_by_season_and_round) :-
+    get_json('/api/v1/live/events?since=0&season=2024&round=2',
+             200,
+             Latest),
+    get_dict(events, Latest, Events),
+    length(Events, 9),
+    get_json('/api/v1/live/events?since=0&season=2024&round=1',
+             200,
+             First),
+    get_dict(cursor, First, 0),
+    get_dict(events, First, []),
+    get_json('/api/v1/live/events?since=0&season=2024&round=9',
+             404,
+             Missing),
+    get_dict(error, Missing, MissingError),
+    get_dict(code, MissingError, "NOT_FOUND").
+
+test(stream_scope_filters_by_season_and_round) :-
+    test_url('/api/v1/live/stream?season=2024&round=1', URL),
+    http_open(URL, Stream, [status_code(Status)]),
+    Status == 200,
+    set_stream(Stream, timeout(6)),
+    call_cleanup(
+        (   read_sse_event(Stream, session, Session),
+            get_dict(sessionKey, Session, 8998),
+            read_sse_event(Stream, timing, TimingData),
+            get_dict(initial, TimingData, true),
+            get_dict(timing, TimingData, []),
+            read_sse_event(Stream, clock, ClockData),
+            get_dict(simElapsedMs, ClockData, 7200000)
+        ),
+        close(Stream)
+    ).
+
+test(stream_rejects_incomplete_scope) :-
+    get_json('/api/v1/live/stream?season=2024', 422, Dict),
+    get_dict(error, Dict, Error),
+    get_dict(code, Error, "VALIDATION_ERROR").
+
+test(stream_emits_track_and_interval_diffs) :-
+    test_url('/api/v1/live/stream', URL),
+    call_cleanup(
+        (   seed_stream_pack_rows,
+            http_open(URL, Stream, [status_code(Status)]),
+            Status == 200,
+            set_stream(Stream, timeout(8)),
+            call_cleanup(
+                (   read_sse_event(Stream, session, Session),
+                    get_dict(sessionKey, Session, 9001),
+                    read_sse_event(Stream, timing, _),
+                    read_sse_event(Stream, clock, _),
+                    read_sse_event(Stream, track, TrackData),
+                    get_dict(initial, TrackData, true),
+                    get_dict(track, TrackData, Track),
+                    get_dict(source, Track, "real"),
+                    get_dict(viewBox, Track, "0 0 1000 700"),
+                    get_dict(path, Track, [FirstPoint|_]),
+                    get_dict(x, FirstPoint, 0),
+                    read_sse_event(Stream, interval, IntervalData),
+                    get_dict(initial, IntervalData, true),
+                    get_dict(interval, IntervalData, InitialIntervals),
+                    length(InitialIntervals, 2),
+                    live_db:query(
+                        "INSERT INTO interval (session_key, driver_number, date, gap_to_leader, interval) VALUES (9001, 16, '2024-01-02T15:06:00+00:00', 1.5, 1.5)",
+                        _),
+                    read_sse_event(Stream, clock, ClockDiff),
+                    get_dict(simElapsedMs, ClockDiff, 7560000),
+                    read_sse_event(Stream, interval, DiffData),
+                    get_dict(interval, DiffData, Changed),
+                    member(ChangedRow, Changed),
+                    get_dict(driverNumber, ChangedRow, 16),
+                    get_dict(gapToLeader, ChangedRow, 1.5),
+                    get_dict(interval, ChangedRow, 1.5),
+                    get_dict(removed, DiffData, [])
+                ),
+                close(Stream)
+            )
+        ),
+        cleanup_stream_pack_rows
+    ).
+
 :- end_tests(live_endpoints).
+
+
+seed_stream_pack_rows :-
+    live_db:query(
+        "INSERT INTO track (session_key, path_json, view_box, source) VALUES (9001, '[{\"x\":0,\"y\":0},{\"x\":10,\"y\":20},{\"x\":0,\"y\":0}]', '0 0 1000 700', 'real')",
+        _),
+    live_db:query(
+        "INSERT INTO interval (session_key, driver_number, date, gap_to_leader, interval) VALUES (9001, 4, '2024-01-02T13:05:00+00:00', 0.0, 0.0)",
+        _),
+    live_db:query(
+        "INSERT INTO interval (session_key, driver_number, date, gap_to_leader, interval) VALUES (9001, 16, '2024-01-02T13:05:00+00:00', 1.2, 1.2)",
+        _).
+
+cleanup_stream_pack_rows :-
+    forall(member(Table, [track, interval, weather, track_sample]),
+           (   format(atom(Sql), "DELETE FROM ~w WHERE session_key = 9001", [Table]),
+               live_db:query(Sql, _)
+           )).
 
 setup_live :-
     live_fixture:setup_live_db,

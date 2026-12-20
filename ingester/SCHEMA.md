@@ -17,6 +17,10 @@ session 1───* position
 session 1───* stint
 session 1───* event
 session 1───* car_data
+session 1───* track_sample
+session 1───* interval
+session 1───* weather
+session 1───1 track
 compound 1──* stint
 ```
 
@@ -35,6 +39,8 @@ One row per ingested session.
 | `session_key` | INTEGER PK | Adapter session key; Jolpica uses `year * 1000 + round`. |
 | `meeting_key` | INTEGER | Source meeting key; Jolpica uses the race round. |
 | `year` | INTEGER | Season. |
+| `round` | INTEGER | Calendar round within the season; nullable for sessions without a known round. |
+| `track_source` | TEXT | `real`, `derived`, or `synthetic`; labels how track geometry and progress were produced. Nullable. |
 | `session_name` | TEXT | e.g. `Race`, `Practice 2`. |
 | `session_type` | TEXT | e.g. `Race`, `Practice`. |
 | `country_name` | TEXT | Host country. |
@@ -207,60 +213,77 @@ The runner initializes `state = playing` and `speed = REPLAY_SPEED` when
 `REPLAY_RESET=true`, then polls the table before each frame. The API validates
 writes: `setSpeed` accepts `0.1` through `1000`.
 
-## Planned race-pack schema additions ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
+## Race-pack tables ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
 
-The race-pack contract in [`docs/race-packs.md`](../docs/race-packs.md) adds
-four tables and two `session` columns. They are **not implemented yet**;
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) adds them to
-`ingester/src/db.ts`, `ingester/src/store.ts`, and
-`ingester/src/replay_session.ts`.
+The v2 race-pack data defined in
+[`docs/race-packs.md`](../docs/race-packs.md) is stored in four tables plus the
+two nullable `session` columns listed above. `initDb` migrates existing cache
+files: it checks `PRAGMA table_info(session)` and adds missing `round` and
+`track_source` columns with `ALTER TABLE session ADD COLUMN`.
 
-```sql
--- session gains:
---   round        INTEGER
---   track_source TEXT   -- real | derived | synthetic
+### `track_sample`
 
-CREATE TABLE track_sample (
-  session_key   INTEGER,
-  driver_number INTEGER,
-  date          TEXT,
-  lap_number    INTEGER,
-  progress      REAL,
-  PRIMARY KEY (session_key, driver_number, date)
-);
+Progress along the captured circuit centreline, replayed in per-simulated-second
+batches.
 
-CREATE TABLE interval (
-  session_key   INTEGER,
-  driver_number INTEGER,
-  date          TEXT,
-  gap_to_leader REAL,
-  interval      REAL,
-  PRIMARY KEY (session_key, driver_number, date)
-);
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `date` | TEXT PK | UTC sample time; pack field `date`. |
+| `lap_number` | INTEGER | Lap the sample belongs to. |
+| `progress` | REAL | Fraction `p` in `[0, 1]` along the lap; pack field `p` is mapped to `progress`. |
 
-CREATE TABLE weather (
-  session_key   INTEGER,
-  date          TEXT,
-  air_temp      REAL,
-  track_temp    REAL,
-  rainfall      INTEGER,
-  humidity      REAL,
-  wind_speed    REAL,
-  wind_direction REAL,
-  PRIMARY KEY (session_key, date)
-);
+Primary key: `(session_key, driver_number, date)`.
 
-CREATE TABLE track (
-  session_key INTEGER PRIMARY KEY,
-  path_json   TEXT,
-  view_box    TEXT,
-  source      TEXT
-);
-```
+### `interval`
 
-Planned indexes: `track_sample(session_key, date)`, `interval(session_key,
-date)`, `weather(session_key, date)`. Replay actions and validation rules are
-specified in [race-packs.md](../docs/race-packs.md) §2 and §4.
+Exact broadcast intervals when a pack provides them. When no row exists the
+timing board derives gaps from cumulative lap times.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `driver_number` | INTEGER PK | Driver. |
+| `date` | TEXT PK | UTC sample time. |
+| `gap_to_leader` | REAL | Seconds; nullable. |
+| `interval` | REAL | Seconds to the car ahead; nullable. |
+
+Primary key: `(session_key, driver_number, date)`.
+
+### `weather`
+
+Chronological weather samples from the pack `weather` array.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `date` | TEXT PK | UTC sample time. |
+| `air_temp` | REAL | Air temperature; nullable. |
+| `track_temp` | REAL | Track temperature; nullable. |
+| `rainfall` | INTEGER | `0` or `1`; nullable. |
+| `humidity` | REAL | Relative humidity; nullable. |
+| `wind_speed` | REAL | Wind speed; nullable. |
+| `wind_direction` | REAL | Wind direction in degrees; nullable. |
+
+Primary key: `(session_key, date)`.
+
+### `track`
+
+Circuit geometry, one row per session.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_key` | INTEGER PK, FK | References `session`. |
+| `path_json` | TEXT | JSON array of `{x, y}` points forming a closed loop; source pack field `path` is serialized here. |
+| `view_box` | TEXT | SVG-style viewBox, e.g. `0 0 1000 700`; pack field `viewBox` maps to `view_box`. |
+| `source` | TEXT | `real`, `derived`, or `synthetic`. |
+
+Replay writes these tables through the v2 `track`, `track_sample`, `interval`,
+and `weather` actions in `ingester/src/replay_session.ts`; v1 fixtures continue
+to replay with the v1 actions and leave the new tables empty. Validation rules
+and pack field definitions are in [race-packs.md](../docs/race-packs.md) §2 and
+§4.
 
 ## Indexes
 
@@ -270,6 +293,9 @@ position(session_key, date)
 stint(session_key)
 event(session_key, date)
 car_data(session_key, date)
+track_sample(session_key, date)
+interval(session_key, date)
+weather(session_key, date)
 ```
 
 ## Source endpoints

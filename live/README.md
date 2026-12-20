@@ -5,8 +5,10 @@ by [`ingester/`](../ingester/). It exposes the same scenario contract as
 `data/base_scenario.pl`, so the API can select `scenario=live` without changing
 `src/` or the static scenarios.
 
-The adapter reads the **latest cached session** for live timing and the latest
-cached race season for the calendar and championship standings. It does not poll
+The adapter reads the **latest cached session** for live timing by default and
+the latest cached race season for the calendar and championship standings. The
+`/api/v1/live/*` endpoints can instead scope session, timing, events, and the
+SSE stream to a calendar race with `?season=&round=`. It does not poll
 a network source. It is not a live network feed: the source-agnostic ingester
 owns collection and normalization, and the replay runner can write the same
 cache from a deterministic fixture. The domain still consumes plain Prolog
@@ -104,9 +106,13 @@ The adapter reads these ingester tables and columns:
 | `event/4` | `event.lap_number`, `event.category`, `event.flag`, `event.sector`, `event.message` |
 | `track_status/2` | `event.message` containing `SAFETY CAR` or `VIRTUAL SAFETY CAR` |
 | `compound_pace/3` | Baseline dry pace table; the cache stores compound identity, not pace |
-| `compound_pace/4` | Same baseline pace; the cache has no weather timeline, so `Lap` is ignored |
+| `compound_pace/4` | Same baseline pace; the cache has a weather timeline, but strategy wiring is tracked in [#98](https://github.com/mayjailerrr/f1-race-reasoner/issues/98) |
 | `live_championship:calendar/1` | `session` rows where `session_type = 'Race'`, grouped by the latest `year` |
 | `live_championship:standings/2` | Final `position` row per driver in every race of the latest `year` |
+| `live_timing:track_board/1` | `track.path_json`, `track.view_box`, `track.source` for SSE circuit geometry |
+| `live_timing:intervals/1` | Latest `interval` row per driver for the session |
+| `live_timing:weather_timeline/1` | `weather` rows ordered by date |
+| `live_timing:current_clock/1` | Latest timestamp across laps, positions, events, track samples, intervals, weather, and session end |
 
 Session selection uses:
 
@@ -162,12 +168,14 @@ The live suite builds an in-memory SQLite fixture and never calls the network:
 swipl -g run_tests -t halt live/tests/run_tests.pl
 ```
 
-Expected count: 19 tests. The fixture uses a temporary working directory because
+Expected count: 27 tests. The fixture uses a temporary working directory because
 `prosqlite` treats `:memory:` as a filename when opening a connection.
 
 ## Limitations
 
-- Live timing exposes only the latest session in the cache.
+- Domain facts and `/live/timing` without `?season=&round=` read only the latest
+  session in the cache; the live HTTP endpoints accept optional `season`/`round`
+  scoping for session metadata, timing, events, and the SSE stream.
 - Calendar and standings expose only the latest cached race season.
 - Standings use final classified positions and the standard top-ten points scale;
   sprint points and fastest-lap points are not applied.

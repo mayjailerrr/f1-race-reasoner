@@ -54,6 +54,7 @@ export function mapSession(
     session_key: sessionKey,
     meeting_key: sessionKey,
     year,
+    round: integer(race.round),
     session_name: "Race",
     session_type: "Race",
     country_name: race.Circuit.Location.country ?? null,

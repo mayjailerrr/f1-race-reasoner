@@ -10,7 +10,8 @@ import {
 import { Store } from "./store";
 import type { JsonRecord, Logger } from "./types";
 
-export const REPLAY_SCHEMA_VERSION = 1;
+export const REPLAY_SCHEMA_VERSION = 2;
+export const LEGACY_REPLAY_SCHEMA_VERSION = 1;
 export const DEFAULT_REPLAY_RACE = "replay_2024_monza";
 export const DEFAULT_REPLAY_SPEED = 10;
 export const REPLAY_CONTROL_POLL_MS = 100;
@@ -18,12 +19,17 @@ export const REPLAY_CONTROL_POLL_MS = 100;
 export interface ReplayFixture {
   schemaVersion: number;
   race: string;
+  provenance?: JsonRecord;
   session: JsonRecord;
   drivers: JsonRecord[];
   stints: JsonRecord[];
   laps: JsonRecord[];
   positions: JsonRecord[];
   raceControl: JsonRecord[];
+  weather?: JsonRecord[];
+  intervals?: JsonRecord[];
+  track?: JsonRecord | null;
+  progress?: JsonRecord[];
 }
 
 export interface ReplayConfig {
@@ -49,6 +55,10 @@ type ReplayAction =
   | { at: number; order: number; sequence: number; kind: "stint"; record: JsonRecord }
   | { at: number; order: number; sequence: number; kind: "lap"; record: JsonRecord }
   | { at: number; order: number; sequence: number; kind: "position"; record: JsonRecord }
+  | { at: number; order: number; sequence: number; kind: "track"; record: JsonRecord }
+  | { at: number; order: number; sequence: number; kind: "track_sample"; records: JsonRecord[] }
+  | { at: number; order: number; sequence: number; kind: "interval"; record: JsonRecord }
+  | { at: number; order: number; sequence: number; kind: "weather"; record: JsonRecord }
   | { at: number; order: number; sequence: number; kind: "event"; record: JsonRecord }
   | { at: number; order: number; sequence: number; kind: "session_end"; record: JsonRecord };
 
@@ -107,15 +117,17 @@ export function parseReplayFixture(payload: unknown, source = "replay fixture"):
   if (!isRecord(payload)) {
     throw new ReplayError(`${source} must contain a JSON object`);
   }
-  if (payload.schemaVersion !== REPLAY_SCHEMA_VERSION) {
+  const schemaVersion = payload.schemaVersion;
+  if (schemaVersion !== LEGACY_REPLAY_SCHEMA_VERSION && schemaVersion !== REPLAY_SCHEMA_VERSION) {
     throw new ReplayError(
-      `${source} must use schemaVersion ${REPLAY_SCHEMA_VERSION}`,
+      `${source} must use schemaVersion ${LEGACY_REPLAY_SCHEMA_VERSION} or ${REPLAY_SCHEMA_VERSION}`,
     );
   }
   const race = requiredString(payload, "race", source);
   const session = requireRecord(payload, "session", source);
   const sessionKey = requiredInt(session, "session_key", "session");
   const meetingKey = intOrNull(session.meeting_key);
+  const provenance = optionalRecord(payload, "provenance", source);
   const drivers = requireArray(payload, "drivers", source).map((record, index) =>
     withSession(record, `drivers[${index}]`, sessionKey, meetingKey),
   );
@@ -131,16 +143,47 @@ export function parseReplayFixture(payload: unknown, source = "replay fixture"):
   const raceControl = requireArray(payload, "race_control", source).map((record, index) =>
     withSession(record, `race_control[${index}]`, sessionKey, meetingKey),
   );
+  const weather = optionalArray(payload, "weather", source).map((record, index) =>
+    withSession(record, `weather[${index}]`, sessionKey, meetingKey),
+  );
+  const intervals = optionalArray(payload, "intervals", source).map((record, index) =>
+    withSession(record, `intervals[${index}]`, sessionKey, meetingKey),
+  );
+  const progress = optionalArray(payload, "progress", source).map((record, index) => {
+    const child = withSession(record, `progress[${index}]`, sessionKey, meetingKey);
+    return {
+      ...child,
+      progress: child.progress ?? child.p,
+    };
+  });
+  const rawTrack = optionalRecord(payload, "track", source);
+  const track =
+    rawTrack === null
+      ? null
+      : withSession(
+          {
+            ...rawTrack,
+            view_box: rawTrack.view_box ?? rawTrack.viewBox,
+          },
+          "track",
+          sessionKey,
+          meetingKey,
+        );
 
   return {
-    schemaVersion: REPLAY_SCHEMA_VERSION,
+    schemaVersion,
     race,
+    ...(provenance === null ? {} : { provenance }),
     session,
     drivers,
     stints,
     laps,
     positions,
     raceControl,
+    weather,
+    intervals,
+    track,
+    progress,
   };
 }
 
@@ -164,6 +207,16 @@ export function buildReplayTimeline(fixture: ReplayFixture): ReplayFrame[] {
       sequence: actions.length,
       kind: "drivers",
       records: fixture.drivers,
+    });
+  }
+  const track = fixture.track ?? null;
+  if (track !== null) {
+    actions.push({
+      at: start,
+      order: 1,
+      sequence: actions.length,
+      kind: "track",
+      record: track,
     });
   }
 
@@ -209,6 +262,52 @@ export function buildReplayTimeline(fixture: ReplayFixture): ReplayFrame[] {
       sequence: actions.length,
       kind: "position",
       record: position,
+    });
+  }
+
+  const trackBuckets = new Map<number, JsonRecord[]>();
+  for (const sample of fixture.progress ?? []) {
+    const at = timestamp(sample.date, "progress.date");
+    const bucket = Math.max(0, Math.floor((at - start) / 1000));
+    const records = trackBuckets.get(bucket);
+    if (records) {
+      records.push(sample);
+    } else {
+      trackBuckets.set(bucket, [sample]);
+    }
+  }
+  const orderedBuckets = [...trackBuckets.entries()].sort(
+    (left, right) => left[0] - right[0],
+  );
+  for (const [bucket, records] of orderedBuckets) {
+    actions.push({
+      at: start + bucket * 1000,
+      order: 3,
+      sequence: actions.length,
+      kind: "track_sample",
+      records,
+    });
+  }
+
+  for (const interval of fixture.intervals ?? []) {
+    const at = timestamp(interval.date, "interval.date");
+    actions.push({
+      at,
+      order: 3,
+      sequence: actions.length,
+      kind: "interval",
+      record: interval,
+    });
+  }
+
+  for (const sample of fixture.weather ?? []) {
+    const at = timestamp(sample.date, "weather.date");
+    actions.push({
+      at,
+      order: 3,
+      sequence: actions.length,
+      kind: "weather",
+      record: sample,
     });
   }
 
@@ -430,6 +529,18 @@ function applyAction(store: Store, sessionKey: number, action: ReplayAction): vo
     case "position":
       store.upsertPositions(sessionKey, [action.record]);
       break;
+    case "track":
+      store.upsertTrack(sessionKey, action.record);
+      break;
+    case "track_sample":
+      store.upsertTrackSamples(sessionKey, action.records);
+      break;
+    case "interval":
+      store.upsertIntervals(sessionKey, [action.record]);
+      break;
+    case "weather":
+      store.upsertWeather(sessionKey, [action.record]);
+      break;
     case "event":
       store.upsertEvents(sessionKey, [action.record]);
       break;
@@ -439,6 +550,10 @@ function applyAction(store: Store, sessionKey: number, action: ReplayAction): vo
 function resetReplayCache(store: Store): void {
   store.db.exec(`
     DELETE FROM car_data;
+    DELETE FROM track_sample;
+    DELETE FROM interval;
+    DELETE FROM weather;
+    DELETE FROM track;
     DELETE FROM event;
     DELETE FROM stint;
     DELETE FROM "position";
@@ -499,12 +614,42 @@ function requireRecord(
   return record;
 }
 
+function optionalRecord(
+  value: JsonRecord,
+  key: string,
+  source: string,
+): JsonRecord | null {
+  const raw = value[key];
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (!isRecord(raw)) {
+    throw new ReplayError(`${source}.${key} must be a JSON object`);
+  }
+  return raw;
+}
+
 function requireArray(
   value: JsonRecord,
   key: string,
   source: string,
 ): unknown[] {
   const array = value[key];
+  if (!Array.isArray(array)) {
+    throw new ReplayError(`${source}.${key} must be a JSON array`);
+  }
+  return array;
+}
+
+function optionalArray(
+  value: JsonRecord,
+  key: string,
+  source: string,
+): unknown[] {
+  const array = value[key];
+  if (array === undefined || array === null) {
+    return [];
+  }
   if (!Array.isArray(array)) {
     throw new ReplayError(`${source}.${key} must be a JSON array`);
   }

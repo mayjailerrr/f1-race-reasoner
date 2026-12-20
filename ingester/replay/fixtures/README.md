@@ -19,10 +19,11 @@ short demo fixtures. They are intentionally kept small for the default demo and
 Playwright replay test. The Jolpica-derived Monza fixture is
 `replay_2024_monza_jolpica.json` so replacing it does not break those tests.
 
-The generated fixtures are schema v1. The v2 race-pack contract (provenance,
-track, progress, weather, intervals) is in
-[`docs/race-packs.md`](../../../docs/race-packs.md); v2 parsing is tracked in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96).
+The generated fixtures are schema v1 and remain supported by the replay runner.
+The v2 race-pack contract (provenance, track, progress, weather, intervals) is
+in [`docs/race-packs.md`](../../../docs/race-packs.md); the runner accepts both
+v1 fixtures and the v2 packs under `ingester/replay/packs/`
+([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96)).
 
 ## Source and provenance
 

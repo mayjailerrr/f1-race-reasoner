@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS session (
     session_key INTEGER PRIMARY KEY,
     meeting_key INTEGER,
     year INTEGER,
+    round INTEGER,
+    track_source TEXT,
     session_name TEXT,
     session_type TEXT,
     country_name TEXT,
@@ -125,11 +127,51 @@ CREATE TABLE IF NOT EXISTS replay_control (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS track_sample (
+    session_key INTEGER NOT NULL REFERENCES session(session_key) ON DELETE CASCADE,
+    driver_number INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    lap_number INTEGER,
+    progress REAL,
+    PRIMARY KEY (session_key, driver_number, date)
+);
+
+CREATE TABLE IF NOT EXISTS interval (
+    session_key INTEGER NOT NULL REFERENCES session(session_key) ON DELETE CASCADE,
+    driver_number INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    gap_to_leader REAL,
+    interval REAL,
+    PRIMARY KEY (session_key, driver_number, date)
+);
+
+CREATE TABLE IF NOT EXISTS weather (
+    session_key INTEGER NOT NULL REFERENCES session(session_key) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    air_temp REAL,
+    track_temp REAL,
+    rainfall INTEGER,
+    humidity REAL,
+    wind_speed REAL,
+    wind_direction REAL,
+    PRIMARY KEY (session_key, date)
+);
+
+CREATE TABLE IF NOT EXISTS track (
+    session_key INTEGER PRIMARY KEY REFERENCES session(session_key) ON DELETE CASCADE,
+    path_json TEXT,
+    view_box TEXT,
+    source TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_lap_session ON lap(session_key);
 CREATE INDEX IF NOT EXISTS idx_position_session_date ON "position"(session_key, date);
 CREATE INDEX IF NOT EXISTS idx_stint_session ON stint(session_key);
 CREATE INDEX IF NOT EXISTS idx_event_session_date ON event(session_key, date);
 CREATE INDEX IF NOT EXISTS idx_car_data_session_date ON car_data(session_key, date);
+CREATE INDEX IF NOT EXISTS idx_track_sample_session_date ON track_sample(session_key, date);
+CREATE INDEX IF NOT EXISTS idx_interval_session_date ON interval(session_key, date);
+CREATE INDEX IF NOT EXISTS idx_weather_session_date ON weather(session_key, date);
 `;
 
 export const COMPOUNDS: Record<string, [string, number, number]> = {
@@ -159,8 +201,22 @@ export function connect(path: string): DatabaseSync {
 export function initDb(path: string): DatabaseSync {
   const db = connect(path);
   db.exec(SCHEMA_SQL);
+  migrateDb(db);
   seedCompounds(db);
   return db;
+}
+
+function migrateDb(db: DatabaseSync): void {
+  const columns = db
+    .prepare("PRAGMA table_info(session)")
+    .all() as Array<{ name: string }>;
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("round")) {
+    db.exec("ALTER TABLE session ADD COLUMN round INTEGER");
+  }
+  if (!names.has("track_source")) {
+    db.exec("ALTER TABLE session ADD COLUMN track_source TEXT");
+  }
 }
 
 export function seedCompounds(db: DatabaseSync): void {

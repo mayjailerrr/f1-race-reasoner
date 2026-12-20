@@ -123,14 +123,14 @@ vocabulary, `pit_stop/3` is inferred from consecutive stints with duration
 timeline. The adapter is not a live OpenF1 feed and does not modify `src/` or
 `data/`. See [../live/README.md](../live/README.md) for the schema mapping.
 
-The cache has no progress, interval, weather, or track tables yet. Those
-additions are planned in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96) and specified
-in §5 and [race-packs.md](race-packs.md). The timing work in
+The cache stores progress, interval, weather, and track data in the race-pack
+tables specified in §5 and [race-packs.md](race-packs.md), added in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). The timing
+work in
 [#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) exposes timing
-correctness only (`lapStartedAt`, `lapDuration`, derived `gap`/`interval`, and
-the session `clock`); `trackSource` is deferred until the track/progress tables
-exist.
+correctness (`lapStartedAt`, `lapDuration`, derived `gap`/`interval`, and the
+session `clock`); the live session also exposes `trackSource` once v2 packs
+populate the new tables.
 
 ### 2.6 Replay
 
@@ -306,13 +306,13 @@ event(10, vsc_delta,      verstappen, delta(0.8)).
 event(10, vsc_delta,      leclerc, delta(0.0)).
 event(12, overtake,       verstappen, overtook(leclerc)).
 
-## 5. Planned race-pack cache extensions ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
+## 5. Race-pack cache extensions ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96))
 
 These entities are part of the race-pack contract frozen in
-[race-packs.md](race-packs.md) §2 and §5.2. They are **planned in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96)** and are
-not present in `ingester/src/db.ts` or the current replay path yet. They extend
-the live cache only; no scenario predicate in `src/` or `data/` changes.
+[race-packs.md](race-packs.md) §2 and §5.2. They are implemented in
+`ingester/src/db.ts`, `ingester/src/store.ts`, and the v2 replay actions in
+`ingester/src/replay_session.ts`. They extend the live cache only; no scenario
+predicate in `src/` or `data/` changes.
 
 ### 5.1 Session columns
 
@@ -375,14 +375,16 @@ Semantics:
   no row exists, the timing board derives gaps from cumulative lap times, as
   the timing work in
   [#92](https://github.com/mayjailerrr/f1-race-reasoner/issues/92) does today.
-* `weather` is the timeline of track/air conditions that will feed
-  `compound_pace/4` and strategy once
+* `weather` is the timeline of track/air conditions that feeds
+  `compound_pace/4` and strategy when
   [#98](https://github.com/mayjailerrr/f1-race-reasoner/issues/98) wires the
   adapter.
 * `track.path_json` is the ordered `{x, y}` path (closed loop) in
   `track.view_box`; `track.source` matches `session.track_source`.
 
-Packs are loaded into these tables by new replay/ingest actions in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). The runtime
-remains offline: the ingester reads validated local packs, never a remote API.
+Packs are loaded into these tables by the replay actions in
+[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). Existing
+caches are migrated by adding `session.round` and `session.track_source` when
+`initDb` runs. The runtime remains offline: the ingester reads validated local
+packs, never a remote API.
 

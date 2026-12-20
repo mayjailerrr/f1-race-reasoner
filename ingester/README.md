@@ -237,7 +237,7 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 65 Vitest tests. The suite uses local fixtures only. It never
+Expected count: 72 Vitest tests. The suite uses local fixtures only. It never
 calls an external API, so it is safe for CI and offline development.
 
 ## Schema and data flow

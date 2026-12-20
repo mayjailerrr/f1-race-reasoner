@@ -345,9 +345,9 @@ scenario names. See [docs/replay.md](docs/replay.md) and
 
 Three schema v2 core race packs (Bahrain dry, Canada wet, and Qatar
 safety-car-heavy) live in `ingester/replay/packs/`. They were captured at build
-time from OpenF1 and contain derived track geometry and progress samples only;
-v2 parsing and replay actions are tracked in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). Build and
+time from OpenF1 and contain derived track geometry and progress samples only.
+The replay runner reads both schema v1 fixtures and these v2 packs
+([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96)). Build and
 validation commands live under `tools/capture/`; see
 [ingester/replay/packs/README.md](ingester/replay/packs/README.md) and
 [docs/race-packs.md](docs/race-packs.md).
@@ -434,7 +434,7 @@ swipl -g run_tests -t halt api/tests/run_api_tests.pl
 swipl -g run_tests -t halt live/tests/run_tests.pl
 ```
 
-Expected counts: 110 domain tests, 109 API tests, and 17 live adapter tests.
+Expected counts: 199 domain tests, 206 API tests, and 27 live adapter tests.
 The live suite needs the `prosqlite` pack and uses an in-memory fixture; see
 [live/README.md](live/README.md).
 
@@ -461,7 +461,7 @@ npm run typecheck
 npm test
 ```
 
-Expected count: 59 Vitest tests.
+Expected count: 72 Vitest tests.
 
 ## Project History
 

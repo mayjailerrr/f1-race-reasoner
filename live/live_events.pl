@@ -10,7 +10,8 @@
     event/4,
     event_mapping/6,
     track_status/2,
-    current_weather/2
+    current_weather/2,
+    current_weather/3
 ]).
 
 :- use_module(library(lists), [member/2]).
@@ -137,10 +138,14 @@ turn_number(Message, _, Turn) :-
 %  message exists the session defaults to dry.
 %
 current_weather(Lap, Condition) :-
-    with_connection(current_weather_db(Lap, Condition)).
+    with_connection(
+        ( live_db:latest_session_key(SessionKey),
+          current_weather_db(SessionKey, Lap, Condition) )).
 
-current_weather_db(Lap, Condition) :-
-    live_db:latest_session_key(SessionKey),
+current_weather(SessionKey, Lap, Condition) :-
+    with_connection(current_weather_db(SessionKey, Lap, Condition)).
+
+current_weather_db(SessionKey, Lap, Condition) :-
     format(atom(Sql),
            "SELECT lap_number, message FROM event WHERE session_key = ~w AND lap_number IS NOT NULL AND message IS NOT NULL ORDER BY lap_number DESC, rowid DESC",
            [SessionKey]),

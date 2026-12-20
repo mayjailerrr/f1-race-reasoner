@@ -124,14 +124,14 @@ writes, and it only updates the replay control table.
 
 | Method | Path                                      | Returns                                      |
 | ------ | ----------------------------------------- | -------------------------------------------- |
-| GET    | `/api/v1/live/sessions/current`           | Metadata for the latest cached session.      |
+| GET    | `/api/v1/live/sessions/current`           | Metadata for the latest cached session, or `?season=&round=` scoped. |
 | GET    | `/api/v1/live/calendar`                   | Race calendar for the latest cached season.  |
 | GET    | `/api/v1/live/standings?type=<type>`      | Driver or constructor championship standings. |
-| GET    | `/api/v1/live/timing`                     | Current timing board ordered by position.    |
-| GET    | `/api/v1/live/events?since=<id>`          | Race-control events after an opaque cursor.  |
+| GET    | `/api/v1/live/timing`                     | Current timing board ordered by position, or scoped. |
+| GET    | `/api/v1/live/events?since=<id>`          | Race-control events after an opaque cursor, or scoped. |
 | GET    | `/api/v1/live/control`                    | Replay play/pause state and speed.           |
 | POST   | `/api/v1/live/control`                    | Play, pause, or change replay speed.         |
-| GET    | `/api/v1/live/stream`                     | SSE stream of session, timing, event, and penalty diffs. |
+| GET    | `/api/v1/live/stream`                     | SSE stream of session, clock, track, timing, interval, event, and penalty diffs; accepts `?season=&round=`. |
 
 ```bash
 curl http://localhost:8080/api/v1/live/sessions/current
@@ -167,19 +167,38 @@ position of each driver in every cached race, using the standard 25-18-15-12-10-
 `/api/v1/live/timing` returns the session, the current weather, and the ordered
 timing board. The weather comes from the latest weather-related race-control
 message and defaults to `{"lap":0,"condition":"dry"}` when none has been seen.
+`/api/v1/live/sessions/current`, `/api/v1/live/timing`,
+`/api/v1/live/events`, and `/api/v1/live/stream` accept optional `season` and
+`round` query parameters together to select the race shown in the calendar. When
+both are omitted, the endpoints keep the historical behavior of using the latest
+cached session. Supplying only one, or a non-positive/non-integer value, returns
+`422 VALIDATION_ERROR`; an unknown race returns `404 NOT_FOUND`. If a cached
+session has no stored `round`, the value is resolved from the cached race
+calendar order. The session object includes nullable `round` and `trackSource`.
 The `since` cursor is the `cursor` value returned by the previous events
 response. It is an opaque non-negative integer; clients should not derive it
 from timestamps. An empty page returns the same cursor.
 
 ### SSE diff strategy
 
-`/api/v1/live/stream` sends one initial `session` event and one full `timing`
-snapshot when the client connects. After that it polls SQLite every three
-seconds and emits only changes:
+`/api/v1/live/stream` sends one initial `session` event, one full `timing`
+snapshot, and one `clock` event when the client connects. If the session has
+captured circuit geometry it then sends an initial `track` event; if it has
+exact interval rows it sends an initial `interval` snapshot. After that it polls
+SQLite every three seconds and emits only changes:
 
 - `session` when session metadata changes; the data is the session object.
+- `clock` when the simulated session clock changes:
+  `{"simElapsedMs": N}`.
+- `track` when circuit geometry changes:
+  `{"track": {"source": ..., "viewBox": ..., "path": [{"x": ..., "y": ...}]}}`.
+  Initial snapshots include `initial: true`.
 - `timing` with only the rows whose driver state changed, plus `removed`
   driver numbers. The initial snapshot includes `initial: true`.
+- `interval` with only added or changed latest interval rows, plus `removed`
+  driver numbers: `{"interval": [...], "removed": [...]}`. Initial snapshots
+  include `initial: true`. Each row has `driverNumber`, `date`, `gapToLeader`,
+  and `interval`.
 - `event` for each new race-control row after the stream cursor.
 - `penalty` when a new event yields a penalty through the live scenario.
 - `: keep-alive` comment frames between polls so disconnected clients are

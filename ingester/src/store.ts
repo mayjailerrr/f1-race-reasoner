@@ -34,13 +34,16 @@ export class Store {
       .prepare(
         `
         INSERT INTO session (
-            session_key, meeting_key, year, session_name, session_type,
-            country_name, location, circuit_short_name, date_start, date_end,
-            is_cancelled, source, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            session_key, meeting_key, year, round, track_source,
+            session_name, session_type, country_name, location,
+            circuit_short_name, date_start, date_end, is_cancelled,
+            source, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(session_key) DO UPDATE SET
             meeting_key = excluded.meeting_key,
             year = excluded.year,
+            round = excluded.round,
+            track_source = excluded.track_source,
             session_name = excluded.session_name,
             session_type = excluded.session_type,
             country_name = excluded.country_name,
@@ -57,6 +60,8 @@ export class Store {
         requiredInt(record, "session_key"),
         intOrNull(record.meeting_key),
         intOrNull(record.year),
+        intOrNull(record.round),
+        textOrNull(record.track_source),
         textOrNull(record.session_name),
         textOrNull(record.session_type),
         textOrNull(record.country_name),
@@ -345,6 +350,119 @@ export class Store {
       count += 1;
     }
     return count;
+  }
+
+  upsertTrackSamples(sessionKey: number, records: JsonRecord[]): number {
+    const statement = this.db.prepare(`
+      INSERT INTO track_sample (
+          session_key, driver_number, date, lap_number, progress
+      ) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(session_key, driver_number, date) DO UPDATE SET
+          lap_number = excluded.lap_number,
+          progress = excluded.progress
+    `);
+    let count = 0;
+    for (const record of records) {
+      const driverNumber = intOrNull(record.driver_number);
+      const date = textOrNull(record.date);
+      if (driverNumber === null || date === null) {
+        continue;
+      }
+      statement.run(
+        sessionKey,
+        driverNumber,
+        date,
+        intOrNull(record.lap_number),
+        floatOrNull(record.progress ?? record.p),
+      );
+      count += 1;
+    }
+    return count;
+  }
+
+  upsertIntervals(sessionKey: number, records: JsonRecord[]): number {
+    const statement = this.db.prepare(`
+      INSERT INTO interval (
+          session_key, driver_number, date, gap_to_leader, interval
+      ) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(session_key, driver_number, date) DO UPDATE SET
+          gap_to_leader = excluded.gap_to_leader,
+          interval = excluded.interval
+    `);
+    let count = 0;
+    for (const record of records) {
+      const driverNumber = intOrNull(record.driver_number);
+      const date = textOrNull(record.date);
+      if (driverNumber === null || date === null) {
+        continue;
+      }
+      statement.run(
+        sessionKey,
+        driverNumber,
+        date,
+        floatOrNull(record.gap_to_leader),
+        floatOrNull(record.interval),
+      );
+      count += 1;
+    }
+    return count;
+  }
+
+  upsertWeather(sessionKey: number, records: JsonRecord[]): number {
+    const statement = this.db.prepare(`
+      INSERT INTO weather (
+          session_key, date, air_temp, track_temp, rainfall, humidity,
+          wind_speed, wind_direction
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(session_key, date) DO UPDATE SET
+          air_temp = excluded.air_temp,
+          track_temp = excluded.track_temp,
+          rainfall = excluded.rainfall,
+          humidity = excluded.humidity,
+          wind_speed = excluded.wind_speed,
+          wind_direction = excluded.wind_direction
+    `);
+    let count = 0;
+    for (const record of records) {
+      const date = textOrNull(record.date);
+      if (date === null) {
+        continue;
+      }
+      statement.run(
+        sessionKey,
+        date,
+        floatOrNull(record.air_temp),
+        floatOrNull(record.track_temp),
+        intOrNull(record.rainfall),
+        floatOrNull(record.humidity),
+        floatOrNull(record.wind_speed),
+        floatOrNull(record.wind_direction),
+      );
+      count += 1;
+    }
+    return count;
+  }
+
+  upsertTrack(sessionKey: number, record: JsonRecord): number {
+    const statement = this.db.prepare(`
+      INSERT INTO track (session_key, path_json, view_box, source)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(session_key) DO UPDATE SET
+          path_json = excluded.path_json,
+          view_box = excluded.view_box,
+          source = excluded.source
+    `);
+    const pathJson =
+      record.path_json !== undefined
+        ? textOrNull(record.path_json)
+        : jsonArray(record.path);
+    statement.run(
+      sessionKey,
+      pathJson,
+      textOrNull(record.view_box ?? record.viewBox),
+      textOrNull(record.source),
+    );
+    return 1;
   }
 
   lastPositionDate(sessionKey: number): string | null {

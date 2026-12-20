@@ -119,7 +119,8 @@ describe("replay fixtures", () => {
   });
 
   it("rejects malformed fixtures", () => {
-    expect(() => parseReplayFixture({ schemaVersion: 2 })).toThrow(/schemaVersion/);
+    expect(() => parseReplayFixture({ schemaVersion: 2, race: "x" })).toThrow(/session/);
+    expect(() => parseReplayFixture({ schemaVersion: 3 })).toThrow(/schemaVersion/);
     expect(() => parseReplayFixture({ schemaVersion: 1, race: "x" })).toThrow(/session/);
     expect(() =>
       parseReplayFixture({
@@ -132,6 +133,70 @@ describe("replay fixtures", () => {
         positions: [],
       }),
     ).toThrow(/race_control/);
+  });
+
+  it("parses v2 packs and normalizes pack fields", () => {
+    const replay = parseReplayFixture({
+      ...rawFixture(),
+      schemaVersion: 2,
+      provenance: { source: "synthetic", sourceUrl: "synthetic" },
+      session: {
+        ...fixture().session,
+        round: 5,
+        track_source: "derived",
+      },
+      weather: [
+        {
+          date: "2024-01-01T00:00:00Z",
+          air_temp: 20,
+          track_temp: 25,
+          rainfall: 0,
+        },
+      ],
+      intervals: [
+        {
+          date: "2024-01-01T00:00:00Z",
+          driver_number: 1,
+          gap_to_leader: 0,
+          interval: 0,
+        },
+      ],
+      track: {
+        source: "derived",
+        viewBox: "0 0 1000 700",
+        path: [
+          { x: 1, y: 2 },
+          { x: 3, y: 4 },
+          { x: 1, y: 2 },
+        ],
+      },
+      progress: [
+        {
+          driver_number: 1,
+          date: "2024-01-01T00:00:00.500Z",
+          lap_number: 1,
+          p: 0.25,
+        },
+      ],
+    });
+
+    expect(replay.schemaVersion).toBe(2);
+    expect(replay.session.round).toBe(5);
+    expect(replay.session.track_source).toBe("derived");
+    expect(replay.weather).toHaveLength(1);
+    expect(replay.intervals).toHaveLength(1);
+    expect(replay.progress?.[0]?.progress).toBe(0.25);
+    expect(replay.track?.view_box).toBe("0 0 1000 700");
+    expect(replay.track?.path).toHaveLength(3);
+  });
+
+  it("defaults missing v2 fields to empty", () => {
+    const replay = parseReplayFixture(rawFixture({ schemaVersion: 2 }));
+
+    expect(replay.weather).toEqual([]);
+    expect(replay.intervals).toEqual([]);
+    expect(replay.progress).toEqual([]);
+    expect(replay.track).toBeNull();
   });
 });
 
@@ -189,6 +254,58 @@ describe("replay timeline", () => {
     expect(finishEvents).toHaveLength(1);
   });
 
+  it("batches v2 track samples per simulated second", () => {
+    const v2 = fixture({
+      schemaVersion: 2,
+      weather: [
+        {
+          date: "2024-01-01T00:00:01Z",
+          air_temp: 20,
+          track_temp: 24,
+          rainfall: 0,
+          humidity: 50,
+          wind_speed: 1.5,
+          wind_direction: 90,
+        },
+      ],
+      intervals: [
+        {
+          date: "2024-01-01T00:00:01Z",
+          driver_number: 1,
+          gap_to_leader: 0,
+          interval: 0,
+        },
+      ],
+      track: {
+        source: "real",
+        viewBox: "0 0 1000 700",
+        path: [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+          { x: 0, y: 0 },
+        ],
+      },
+      progress: [
+        { driver_number: 1, date: "2024-01-01T00:00:00.100Z", lap_number: 1, p: 0.1 },
+        { driver_number: 1, date: "2024-01-01T00:00:00.900Z", lap_number: 1, p: 0.2 },
+        { driver_number: 1, date: "2024-01-01T00:00:01.200Z", lap_number: 1, p: 0.3 },
+      ],
+    });
+    const frames = buildReplayTimeline(v2);
+    const actions = frames.flatMap((frame) => frame.actions);
+
+    expect(frames[0]?.actions.map((action) => action.kind)).toContain("track");
+    const trackSamples = actions.filter((action) => action.kind === "track_sample");
+    expect(trackSamples).toHaveLength(2);
+    expect(trackSamples[0]?.at).toBe(Date.parse("2024-01-01T00:00:00Z"));
+    if (trackSamples[0]?.kind === "track_sample") {
+      expect(trackSamples[0].records).toHaveLength(2);
+    }
+    expect(trackSamples[1]?.at).toBe(Date.parse("2024-01-01T00:00:01Z"));
+    expect(actions.some((action) => action.kind === "weather")).toBe(true);
+    expect(actions.some((action) => action.kind === "interval")).toBe(true);
+  });
+
   it("rejects a stint without a matching lap start", () => {
     expect(() =>
       buildReplayTimeline(
@@ -209,6 +326,70 @@ describe("replay timeline", () => {
 });
 
 describe("replay execution", () => {
+  it("replays a committed v2 race pack into all new tables", async () => {
+    const dir = makeTempDir();
+    const dbPath = join(dir, "replay.db");
+    try {
+      const replay = await readReplayFixture(
+        join(process.cwd(), "replay", "packs", "2024_qatar_safety_car.json"),
+      );
+      expect(replay.schemaVersion).toBe(2);
+      expect(replay.session.round).toBe(23);
+      expect(replay.session.track_source).toBe("real");
+      expect(replay.track?.view_box).toBe("0 0 1000 700");
+      expect(replay.progress?.length).toBeGreaterThan(0);
+      expect(replay.intervals?.length).toBeGreaterThan(0);
+      expect(replay.weather?.length).toBeGreaterThan(0);
+
+      const frames = buildReplayTimeline(replay);
+      const trackBatches = frames
+        .flatMap((frame) => frame.actions)
+        .filter((action) => action.kind === "track_sample");
+      const buckets = new Set(
+        (replay.progress ?? []).map((sample) =>
+          Math.floor(
+            (Date.parse(String(sample.date)) -
+              Date.parse(String(replay.session.date_start))) /
+              1000,
+          ),
+        ),
+      );
+      expect(trackBatches).toHaveLength(buckets.size);
+
+      const stats = await runReplaySession({
+        fixture: replay,
+        dbPath,
+        speed: 1000,
+        logger: silentLogger,
+        wait: async () => false,
+      });
+      expect(stats.sessionKey).toBe(9655);
+      const db = new DatabaseSync(dbPath);
+      try {
+        expect(countRows(db, "track_sample")).toBe(replay.progress?.length);
+        expect(countRows(db, "interval")).toBe(replay.intervals?.length);
+        expect(countRows(db, "weather")).toBe(replay.weather?.length);
+        expect(countRows(db, "track")).toBe(1);
+        const session = db
+          .prepare("SELECT round, track_source FROM session WHERE session_key = 9655")
+          .get() as { round: number; track_source: string };
+        expect(session).toEqual({ round: 23, track_source: "real" });
+        const track = db.prepare("SELECT * FROM track WHERE session_key = 9655").get() as {
+          source: string;
+          view_box: string;
+          path_json: string;
+        };
+        expect(track.source).toBe("real");
+        expect(track.view_box).toBe("0 0 1000 700");
+        expect(JSON.parse(track.path_json)).toEqual(replay.track?.path);
+      } finally {
+        db.close();
+      }
+    } finally {
+      removeTempDir(dir);
+    }
+  });
+
   it("writes the replay timeline to SQLite", async () => {
     const dir = makeTempDir();
     const dbPath = join(dir, "replay.db");

@@ -449,7 +449,8 @@ handle_explain_strategy_v2(Request) :-
 
 handle_live_session(Request) :-
     api_endpoint(Request, [get],
-                 (   (   live_timing:current_session(Session)
+                 (   live_scope(Request, Scope),
+                     (   live_timing:session_for_scope(Scope, Session)
                      ->  reply_json_dict(Session)
                      ;   api_error(not_found,
                                   "No live session is available.")
@@ -477,10 +478,13 @@ handle_live_standings(Request) :-
 
 handle_live_timing(Request) :-
     api_endpoint(Request, [get],
-                 (   (   live_timing:current_session(Session)
-                     ->  live_timing:timing_board(Timing),
-                         live_timing:current_clock(Clock),
-                         live_events:current_weather(WeatherLap, Weather),
+                 (   live_scope(Request, Scope),
+                     (   live_timing:session_for_scope(Scope, Session)
+                     ->  get_dict(sessionKey, Session, SessionKey),
+                         live_timing:timing_board(SessionKey, Timing),
+                         live_timing:current_clock(SessionKey, Clock),
+                         live_events:current_weather(SessionKey,
+                                                     WeatherLap, Weather),
                          reply_json_dict(_{session: Session,
                                            clock: _{simElapsedMs: Clock},
                                            weather: _{lap: WeatherLap,
@@ -493,9 +497,12 @@ handle_live_timing(Request) :-
 
 handle_live_events(Request) :-
     api_endpoint(Request, [get],
-                 (   (   live_timing:current_session(_)
-                     ->  since_cursor(Request, Cursor),
-                         live_timing:events_since(Cursor, Events, NextCursor),
+                 (   live_scope(Request, Scope),
+                     (   live_timing:session_for_scope(Scope, Session)
+                     ->  get_dict(sessionKey, Session, SessionKey),
+                         since_cursor(Request, Cursor),
+                         live_timing:events_since(SessionKey, Cursor,
+                                                  Events, NextCursor),
                          reply_json_dict(_{cursor: NextCursor,
                                            events: Events})
                      ;   api_error(not_found,
@@ -559,7 +566,12 @@ handle_live_stream(Request) :-
     (   Method == options
     ->  format("~n", [])
     ;   Method == get
-    ->  live_stream:stream(Request)
+    ->  catch(
+            (   live_scope(Request, Scope),
+                live_stream:stream(Scope)
+            ),
+            Error,
+            reply_exception(Error))
     ;   reply_error(405,
                   api_error(bad_request,
                             "HTTP method not allowed for this endpoint."))
@@ -611,6 +623,40 @@ handle_not_found(Request) :-
     (   option(method(options), Request)
     ->  format("~n")
     ;   reply_error(404, api_error(not_found, "No such endpoint."))
+    ).
+
+%% live_scope(+Request, -Scope) is det.
+%
+%  Read optional ?season= and ?round= query parameters. Supplying
+%  neither selects the latest cached session, preserving the historical
+%  behavior. Supplying one without the other is a validation error so a
+%  request can never silently fall back to the wrong race.
+%
+live_scope(Request, Scope) :-
+    (   memberchk(search(Params), Request)
+    ->  true
+    ;   Params = []
+    ),
+    (   memberchk(season=RawSeason, Params)
+    ->  HasSeason = true
+    ;   HasSeason = false,
+        RawSeason = ''
+    ),
+    (   memberchk(round=RawRound, Params)
+    ->  HasRound = true
+    ;   HasRound = false,
+        RawRound = ''
+    ),
+    (   HasSeason == true,
+        HasRound == true
+    ->  parse_year(RawSeason, Season),
+        parse_round(RawRound, Round),
+        Scope = scope(Season, Round)
+    ;   HasSeason == false,
+        HasRound == false
+    ->  Scope = latest
+    ;   api_error(validation_error,
+                  "Query parameters 'season' and 'round' must be supplied together.")
     ).
 
 %% query_field(+Name, +Request, -Value) is det.

@@ -7,11 +7,11 @@ the small, curated tier described in
 wet, and safety-car-heavy replays without a network, a hosted database, or
 full-season data in git.
 
-The ingester and replay runner still read schema v1 fixtures today; v2 parsing
-and replay actions are tracked in
-[#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96). The packs are
-data files only. Capture tools live under `tools/capture/`, run at build time,
-and are never called by tests, CI, or the runtime.
+The replay runner reads both legacy schema v1 fixtures and these schema v2
+packs, replaying `track`, `track_sample`, `interval`, and `weather` actions into
+the corresponding SQLite tables ([#96](https://github.com/mayjailerrr/f1-race-reasoner/issues/96)).
+The packs are data files only. Capture tools live under `tools/capture/`, run at
+build time, and are never called by tests, CI, or the runtime.
 
 ## Committed packs
 
